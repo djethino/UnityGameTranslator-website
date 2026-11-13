@@ -337,7 +337,87 @@ export function editorCore(config) {
          * Main's for the Main, a contribution's own for a contribution, the local file for the local
          * column…), or null on a screen that reads none. A link points at a line of its own file.
          */
-        termDictionary(side) { return null; },
+        termDictionary(side) {
+            const file = this.termFile(side);
+            return file ? (key) => file[key] : null;
+        },
+
+        /** Page hook: the lines of a side's file, as an object key → line — what the term window scans. */
+        termFile(side) { return null; },
+
+        // ── The term window (read only) ────────────────────────────────────
+        //
+        // A click on the words of a term opens it: its translation, its forms, the sentences that cite
+        // it. It opens OVER the edit window when that is open (decision of 2026-11-13), and holds no
+        // act: reading only. The sentences are found once, when it opens — one pass over the side's
+        // file — never when a cell is drawn.
+        termWindow: { open: false, key: '', side: '' },
+        termWindowData: { exists: true, translation: '', forms: [], uses: [] },
+
+        openTerm(key, side) {
+            const file = this.termFile(side);
+            const dictionary = this.termDictionary(side);
+            const line = dictionary ? dictionary(key) : undefined;
+            const entry = typeof line === 'string' ? { v: line } : (line ?? null);
+
+            const forms = [];
+            if (entry?.forms && typeof entry.forms === 'object') {
+                for (const [id, text] of Object.entries(entry.forms)) forms.push({ id, text });
+            }
+
+            const uses = [];
+            if (file) {
+                for (const [useKey, useLine] of Object.entries(file)) {
+                    if (useLine === null || typeof useLine !== 'object' || !Array.isArray(useLine.links)) continue;
+                    if (useLine.links.some((link) => link.to === key)) uses.push(useKey);
+                }
+                uses.sort();
+            }
+
+            this.termWindowData = {
+                exists: entry !== null,
+                translation: entry === null ? '' : String(entry.v ?? ''),
+                forms,
+                uses: uses.map((useKey) => ({ key: useKey, text: this.entryText(file[useKey], side) })),
+            };
+            this.termWindow = { open: true, key, side };
+        },
+
+        closeTerm() {
+            this.termWindow = { open: false, key: '', side: '' };
+        },
+
+        /** Escape closes the term window and nothing under it: one layer at a time, innermost first. */
+        closeTermOnEscape(event) {
+            if (!this.termWindow.open) return;
+            event.stopImmediatePropagation();
+            this.closeTerm();
+        },
+
+        /**
+         * A click (or Enter, or Space) on the words of a term, from the document: delegated, because the
+         * cells are written by `x-safe-html` and carry no handler of their own — and in the CAPTURE phase,
+         * so the cell around the words (which selects its column, or opens its editor) never hears it.
+         */
+        initTermWindow() {
+            const passageOf = (event) => (event.target instanceof Element ? event.target.closest('.term-passage') : null);
+            const open = (event, passage) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this.openTerm(passage.dataset.term ?? '', passage.dataset.side ?? '');
+            };
+
+            document.addEventListener('click', (event) => {
+                const passage = passageOf(event);
+                if (passage) open(event, passage);
+            }, true);
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                const passage = passageOf(event);
+                if (passage) open(event, passage);
+            }, true);
+        },
 
         /** The table is a chunk of its own: asked for only when a file really holds a link. */
         _askForTermCasing() {
@@ -362,10 +442,12 @@ export function editorCore(config) {
 
             this._askForTermCasing();
 
-            return readLine(entry, (key) => {
+            const view = readLine(entry, (key) => {
                 const line = dictionary(key);
                 return typeof line === 'string' ? { v: line } : (line ?? undefined);
             }, { fileFormat: 2, casing: this.termCasing });
+
+            return { ...view, passages: view.passages.map((passage) => ({ ...passage, side })) };
         },
 
         /**
@@ -496,6 +578,7 @@ export function editorCore(config) {
         initEditorCore() {
             this._forgetStaleSittings();
             this.initFreshness();
+            this.initTermWindow();
             this.initEditorWorkbench();
             this.initTextMode();
             this.restoreUiState();
@@ -1487,8 +1570,9 @@ export function editorCore(config) {
             const review = passage.needsReview === true;
             const title = review && this.termLabels.reviewTooltip
                 ? ' title="' + this.escapeHtml(this.termLabels.reviewTooltip) + '"' : '';
-            return '<span class="term-passage text-cyan-300' + (review ? ' term-review' : '') + '" data-term="'
-                + this.escapeHtml(passage.to ?? '') + '"' + title + '>' + inner + '</span>';
+            // A button for the keyboard too: it opens the term (openTerm), delegated from the document
+            return '<span class="term-passage text-cyan-300' + (review ? ' term-review' : '') + '" role="button" tabindex="0" data-term="'
+                + this.escapeHtml(passage.to ?? '') + '" data-side="' + this.escapeHtml(passage.side ?? '') + '"' + title + '>' + inner + '</span>';
         },
 
         /**

@@ -844,6 +844,8 @@
             </div>
         </div>
 
+        <x-editor.term-window />
+
         {{-- Edit Modal --}}
         <div x-show="editModal.open" x-cloak
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
@@ -1703,6 +1705,13 @@ document.addEventListener('alpine:init', () => {
 
             const branch = this.branches.find((b) => 'branch_' + b.id === side);
             return (key) => branch?.content[key] ?? this.mainData[key];
+        },
+
+        /** Core hook: the lines the term window scans for the sentences that cite a term. */
+        termFile(side) {
+            if (side === 'main') return this.mainData;
+
+            return this.branches.find((b) => 'branch_' + b.id === side)?.content ?? null;
         },
 
         /** Main value cell HTML: highlighted, or the empty-value marker. */

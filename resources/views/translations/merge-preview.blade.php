@@ -530,6 +530,8 @@
         </form>
     </div>
 
+    <x-editor.term-window />
+
     {{-- Edit Modal --}}
     <div x-show="editModal.open" x-cloak
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
@@ -1241,8 +1243,8 @@ const { lineFields, takenLine } = window.UGT;
         },
 
         /** Core hook: a side's links are read against that side's own file. */
-        termDictionary(side) {
-            return (key) => (side === 'local' ? this.localData : this.onlineData)[key];
+        termFile(side) {
+            return side === 'local' ? this.localData : this.onlineData;
         },
 
         localValueHtml(key) { return this.valueHtmlOf(key, 'local'); },

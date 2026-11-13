@@ -330,4 +330,23 @@ class EditorScriptSanityTest extends TestCase
             }
         }
     }
+
+    /**
+     * 🔴 What the term marks need from each screen, on the three: where a side's lines are (the
+     * dictionary of its links and what the term window scans), which line of a row is the one the
+     * screen writes (« needs review »), the page's wording, and the window itself, once (its z-index puts it over the edit window). A screen that forgets one draws a term with nothing behind it, or a window bound to
+     * nothing, without a word.
+     */
+    public function test_each_editor_gives_the_core_what_the_term_marks_need(): void
+    {
+        foreach (self::SCREENS as $relative) {
+            $source = file_get_contents(base_path($relative));
+
+            foreach (['termFile(side) {', 'reviewEntries(key) {', "termLabels: @include('components.editor.term-labels')"] as $needle) {
+                $this->assertStringContainsString($needle, $source, "$relative does not give the core: $needle");
+            }
+
+            $this->assertStringContainsString('<x-editor.term-window />', $source, "$relative has no term window");
+        }
+    }
 }

@@ -478,6 +478,8 @@
         </div>
     </div>
 
+    <x-editor.term-window />
+
     {{-- Edit Modal --}}
     <div x-show="editModal.open" x-cloak
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
@@ -753,8 +755,8 @@ document.addEventListener('alpine:init', () => {
         },
 
         /** Links are read against the one file this session holds. */
-        termDictionary(side) {
-            return (key) => this.data[key];
+        termFile(side) {
+            return this.data;
         },
 
         rowPassesFilters(key) {

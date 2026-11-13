@@ -63,7 +63,7 @@ test('a sentence is drawn in clear, its term in a span, and no marker is left', 
     const html = core.entryHtml(sentence(), 'file');
 
     assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
-    assert.ok(html.includes('<span class="term-passage text-cyan-300" data-term="Star Coin">pièces d&#039;étoile</span>'), html);
+    assert.ok(html.includes('<span class="term-passage text-cyan-300" role="button" tabindex="0" data-term="Star Coin" data-side="file">pièces d&#039;étoile</span>'), html);
     assert.ok(!html.includes('[!g'));
     assert.equal(balanced(html), true);
 });
@@ -120,7 +120,7 @@ test('a search match inside a term stays inside it, and a mark across its edge s
 
     core._debouncedQuery = 'pièces';
     const inside = core.entryHtml(sentence(), 'file');
-    assert.ok(inside.includes('<span class="term-passage text-cyan-300" data-term="Star Coin"><mark class="search-mark">pièces</mark>'), inside);
+    assert.ok(inside.includes('<span class="term-passage text-cyan-300" role="button" tabindex="0" data-term="Star Coin" data-side="file"><mark class="search-mark">pièces</mark>'), inside);
 });
 
 test('a placeholder inside a term keeps its left-to-right island, and the nesting stays whole', () => {
@@ -140,7 +140,7 @@ test('a right-to-left sentence keeps its words in logical order: the spans cut e
     const html = core.entryHtml(line, 'file');
 
     assert.equal(textOf(html), 'لا توجد عملات كافية');
-    assert.ok(html.includes('data-term="Coin">عملات</span>'), html);
+    assert.ok(html.includes('data-term="Coin" data-side="file">عملات</span>'), html);
     assert.equal(balanced(html), true);
     // What cannot be proved here: how a browser orders the runs — it is a browser's to look at
 });
@@ -267,4 +267,104 @@ test('a row being reworded is not asked: the person is reading it', () => {
     core.reviewEntries = () => [];
 
     assert.equal(core.rowNeedsReview('old'), false);
+});
+
+// ── The term window (read only) ────────────────────────────────────────────────────────────────
+
+test('opening a term gives its translation, its forms and the sentences that cite it, found in one pass', () => {
+    const file = {
+        'Star Coin': terms['Star Coin'],
+        'Not enough Star Coins!': sentence(),
+        'Two coins': { v: '[!g*0] et [!g*1]', t: 'A', links: [{ to: 'Star Coin', by: 'A', was: "Pièce d'étoile" }, { to: 'Key', by: 'A', was: 'Touche' }] },
+        Other: { v: 'Autre', t: 'A', links: [{ to: 'Key', by: 'A', was: 'Touche' }] },
+        Key: terms.Key,
+    };
+    const core = editor({ dictionary: (key) => file[key] });
+    core.termFile = () => file;
+
+    core.openTerm('Star Coin', 'file');
+
+    assert.deepEqual(core.termWindow, { open: true, key: 'Star Coin', side: 'file' });
+    assert.equal(core.termWindowData.exists, true);
+    assert.equal(core.termWindowData.translation, "Pièce d'étoile");
+    assert.deepEqual(core.termWindowData.forms, [{ id: 'f1', text: "pièces d'étoile" }]);
+    assert.deepEqual(core.termWindowData.uses.map((use) => use.key), ['Not enough Star Coins!', 'Two coins']);
+    assert.equal(core.termWindowData.uses[1].text, "Pièce d'étoile et Touche", 'each sentence in clear, never a marker');
+
+    core.closeTerm();
+    assert.equal(core.termWindow.open, false);
+});
+
+test('a term that no longer exists is said so, and still lists what cites it', () => {
+    const file = { 'Not enough Star Coins!': sentence() };
+    const core = editor({ dictionary: (key) => file[key] });
+    core.termFile = () => file;
+
+    core.openTerm('Star Coin', 'file');
+
+    assert.equal(core.termWindowData.exists, false);
+    assert.deepEqual(core.termWindowData.forms, []);
+    assert.deepEqual(core.termWindowData.uses.map((use) => use.key), ['Not enough Star Coins!']);
+});
+
+test('the window reads the file of the SIDE the click came from', () => {
+    const left = { 'Star Coin': terms['Star Coin'], S: sentence() };
+    const right = { 'Star Coin': { v: 'Autre pièce', t: 'V' } };
+    const core = editor();
+    core.termFile = (side) => (side === 'left' ? left : right);
+    core.termDictionary = (side) => { const file = core.termFile(side); return (key) => file[key]; };
+
+    core.openTerm('Star Coin', 'right');
+    assert.equal(core.termWindowData.translation, 'Autre pièce');
+    assert.deepEqual(core.termWindowData.uses, []);
+
+    core.openTerm('Star Coin', 'left');
+    assert.equal(core.termWindowData.uses.length, 1);
+});
+
+test('Escape closes the term window alone, once, and does nothing when it is shut', () => {
+    const core = editor();
+    core.termFile = () => ({});
+    let stopped = 0;
+    const event = { stopImmediatePropagation: () => { stopped++; } };
+
+    core.closeTermOnEscape(event);
+    assert.equal(stopped, 0, 'shut: the key is left to the layers under');
+
+    core.openTerm('Star Coin', 'file');
+    core.closeTermOnEscape(event);
+    assert.equal(core.termWindow.open, false);
+    assert.equal(stopped, 1, 'open: the key stops here, the edit window under it stays');
+});
+
+test('every passage carries the side it was drawn on, so a click knows where to read the term', () => {
+    const core = editor();
+
+    assert.ok(core.entryHtml(sentence(), 'branch_7').includes('data-side="branch_7"'));
+});
+
+test('the cost on a file of 100 000 lines: lines with no link are one read each, and a term is searched once when it opens', () => {
+    const lines = {};
+    for (let i = 0; i < 100000; i++) {
+        lines[`k${i}`] = i % 50 === 0
+            ? { v: '[!g*0] ici', t: 'A', links: [{ to: 'Star Coin', by: 'A', was: "Pièce d'étoile" }] }
+            : { v: `texte ${i}`, t: 'A' };
+    }
+    lines['Star Coin'] = terms['Star Coin'];
+    const core = reviewEditor(lines, (key) => lines[key]);
+    core.termFile = () => lines;
+
+    const started = performance.now();
+    for (const key of core.allKeys) core.rowNeedsReview(key);
+    const counted = performance.now() - started;
+
+    const opened = performance.now();
+    core.openTerm('Star Coin', 'file');
+    const open = performance.now() - opened;
+
+    assert.equal(core.termWindowData.uses.length, 2000);
+    // Not a benchmark: a ceiling that only a per-cell rescan would cross, generous for a slow machine
+    assert.ok(counted < 5000, `counting 100 000 rows took ${counted} ms`);
+    assert.ok(open < 5000, `opening a term over 100 000 lines took ${open} ms`);
+    console.log(`# 100 000 lines: review count ${counted.toFixed(0)} ms, term opened in ${open.toFixed(0)} ms`);
 });
