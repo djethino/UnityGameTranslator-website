@@ -16,6 +16,7 @@ import * as placeholders from './placeholders.js';
 import { isMetadataKey, isLine } from './translation-file.js';
 import * as lineEndings from './line-endings.js';
 import * as lineMarkers from './line-markers.js';
+import * as linkReading from './link-reading.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -36,6 +37,17 @@ const held = {
     'line_markers/closed_slots': (i) => lineMarkers.closedSlots(i.text ?? null),
     'line_markers/open_slots': (i) => lineMarkers.openSlots(i.text ?? null),
     'line_markers/open_slot_ref': (i) => lineMarkers.openSlotRef(i.agrees ?? null),
+    // The corpus's `casing: first-letter` is a stand-in (first UTF-16 character, invariant) that its
+    // cases are written for; the page gives the browser's (line-view.js firstLetterCasing).
+    'link_reading/read': (i) => {
+        const casing = i.casing === 'first-letter' ? {
+            upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),
+            lowerFirst: (t) => t.slice(0, 1).toLowerCase() + t.slice(1),
+        } : {};
+        const read = linkReading.readLink(i.link, (key) => i.entries?.[key], casing);
+        return { text: read.text, source: read.source, case_not_applied: read.caseNotApplied };
+    },
+    'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
     'placeholders/frozen_sequences': (i) => placeholders.frozenSequences(i.source ?? ''),
     'placeholders/accepts_edit': (i) => placeholders.acceptsEdit(i.source ?? '', i.edited ?? ''),
     'placeholders/tokens': (i) => placeholders.tokens(i.text ?? ''),
@@ -49,14 +61,14 @@ const held = {
  * ratchet: it fails the day one of them is held, until it is taken off this list, and it fails if
  * the list names something the manifest does not.
  *
- * - `line_writes`, `template_ids`, `link_reading`: with the colour of a term and the term window.
+ * - `line_writes`, `template_ids`: with the editing of a term (`template_ids` is only needed to
+ *   CALCULATE an id, which reading never does: `use` and `class` carry them).
  * - `term_changes`, `text_diff`, `passage_border`, `link_editing`: NOT to be ported yet — the
  *   definition of the diff is going to change (its memory cost), and the rest rests on it.
  */
 const WAITING = [
     'line_writes/refusal',
     'template_ids/of',
-    'link_reading/read', 'link_reading/needs_review',
     'term_changes/impact',
     'text_diff/hunks',
     'passage_border/touches', 'passage_border/straddles',

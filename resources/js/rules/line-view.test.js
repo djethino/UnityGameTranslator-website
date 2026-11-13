@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readLine, firstLetterCasing } from './line-view.js';
+
+const entries = {
+    'Star Coin': { v: "Pièce d'étoile", t: 'V', term: true, forms: { f1: "pièces d'étoile", f2: "de la pièce d'étoile" } },
+    Key: { v: 'Touche', t: 'V' },
+};
+const entryOf = (key) => entries[key];
+const sentence = {
+    v: 'Pas assez de [!g*0] et de [!g*1] !',
+    t: 'A',
+    links: [
+        { to: 'Star Coin', form: 'f1', by: 'A', was: "pièces d'étoile" },
+        { to: 'Key', case: 'lower-first', by: 'H', was: 'touche' },
+    ],
+};
+
+test('the text is in clear, never a marker, and each passage sits where its text is', () => {
+    const { text, passages } = readLine(sentence, entryOf, { casing: firstLetterCasing('fr') });
+
+    assert.equal(text, "Pas assez de pièces d'étoile et de touche !");
+    assert.ok(!text.includes('[!g'));
+    assert.deepEqual(passages.map((p) => text.slice(p.start, p.start + p.length)), ["pièces d'étoile", 'touche']);
+    assert.deepEqual(passages.map((p) => [p.link, p.to, p.source, p.needsReview]),
+        [[0, 'Star Coin', 'Form', false], [1, 'Key', 'Entry', false]]);
+});
+
+test('a term that changed under a sentence marks it to read again, and says what it reads now', () => {
+    const moved = { ...entries, 'Star Coin': { ...entries['Star Coin'], forms: { f1: 'pièces stellaires' } } };
+    const { text, passages } = readLine(sentence, (k) => moved[k], { casing: firstLetterCasing('fr') });
+
+    assert.equal(text, 'Pas assez de pièces stellaires et de touche !');
+    assert.equal(passages[0].needsReview, true);
+    assert.equal(passages[1].needsReview, false);
+});
+
+test('a marker with no link shows nothing, and a link no marker shows is ignored', () => {
+    assert.deepEqual(readLine({ v: 'a [!g*3] b', t: 'A', links: [] }, entryOf), { text: 'a  b', passages: [] });
+    assert.deepEqual(readLine({ v: 'a', t: 'A', links: [{ to: 'Key', by: 'A', was: 'x' }] }, entryOf), { text: 'a', passages: [] });
+});
+
+test('a line of the format 1 is the same string and no work, whatever it holds', () => {
+    const line = { v: 'Hello [!g*0] [!note]', t: 'H' };
+    assert.deepEqual(readLine(line, entryOf, { fileFormat: 1 }), { text: 'Hello [!g*0] [!note]', passages: [] });
+    assert.deepEqual(readLine('old bare string', entryOf, { fileFormat: 1 }), { text: 'old bare string', passages: [] });
+    assert.deepEqual(readLine(line, entryOf, { fileFormat: 2 }), { text: 'Hello  [!note]', passages: [] });
+    assert.deepEqual(readLine({ v: null, t: 'H' }, entryOf), { text: '', passages: [] });
+});
+
+test('a line of the format 2 with no marker is the same string', () => {
+    assert.deepEqual(readLine({ v: 'Jouer', t: 'A', term: true }, entryOf), { text: 'Jouer', passages: [] });
+});
+
+test('positions are UTF-16 units, so astral text before a passage is counted as two', () => {
+    const line = { v: '😀 [!g*0]', t: 'A', links: [{ to: 'Key', by: 'A', was: 'Touche' }] };
+    const { text, passages } = readLine(line, entryOf);
+
+    assert.equal(passages[0].start, 3);
+    assert.equal(text.slice(passages[0].start, passages[0].start + passages[0].length), 'Touche');
+});
+
+test('the browser casing moves a letter with its mark and leaves a script with no case alone', () => {
+    const fr = firstLetterCasing('fr');
+    assert.equal(fr.upperFirst('élan'), 'Élan');
+    assert.equal(fr.lowerFirst('Élan'), 'élan');
+    assert.equal(fr.upperFirst('日本語'), '日本語');
+    assert.equal(firstLetterCasing('tr').upperFirst('iş'), 'İş', 'the language decides, not the machine');
+    assert.equal(fr.upperFirst(''), '');
+});
