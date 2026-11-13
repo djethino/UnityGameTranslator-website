@@ -992,6 +992,7 @@ document.addEventListener('alpine:init', () => {
             'invented' => __('merge.placeholder_invented'),
             'blocked' => __('merge.placeholder_blocked'),
         ]),
+        termLabels: @include('components.editor.term-labels'),
         // ⚠ Named after the SITUATIONS the core counts (`catNew`, `catDiffering`, `catSame`), not
         // after boxes this screen invented. `catSame` also carries `onlyOnTarget` here — see
         // categoryFilter below, where that fold is stated once.
@@ -1681,15 +1682,27 @@ document.addEventListener('alpine:init', () => {
          * whole line is new, and underlining all of it would say nothing.
          */
         branchValueHtml(branch, key) {
-            const mine = this.getValue(branch.content[key]);
-            const other = key in this.mainData ? this.getValue(this.mainData[key]) : null;
-            return this.highlightDifference(mine, other);
+            return this.differenceHtml(
+                branch.content[key], 'branch_' + branch.id,
+                key in this.mainData ? this.mainData[key] : null, 'main');
+        },
+
+        /**
+         * Core hook: where a column's links are read — a link points at a line of ITS OWN file, so the
+         * Main's column reads the Main's lines and a contribution reads its own, falling back on the
+         * Main's for a term it does not carry.
+         */
+        termDictionary(side) {
+            if (side === 'main') return (key) => this.mainData[key];
+
+            const branch = this.branches.find((b) => 'branch_' + b.id === side);
+            return (key) => branch?.content[key] ?? this.mainData[key];
         },
 
         /** Main value cell HTML: highlighted, or the empty-value marker. */
         mainValueHtml(key) {
             const value = this.getValue(this.mainData[key]);
-            return value !== '' ? this.highlightValue(value) : this.escapeHtml(@js(__('merge.empty_value')));
+            return value !== '' ? this.entryHtml(this.mainData[key], 'main') : this.escapeHtml(@js(__('merge.empty_value')));
         },
 
         /** Core hook: a staged manual edit becomes a 'manual' selection.

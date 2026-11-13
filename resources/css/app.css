@@ -449,6 +449,22 @@ span.editor-text[dir] { display: block; text-align: start; }
     text-decoration-thickness: 1px;
 }
 
+/* The words of a TERM inside a sentence (a link, shown in clear: js/rules/line-view.js).
+ *
+ * The hue is the palette's own, as a utility on the span (`text-cyan-300`, next to the cyan of the
+ * scope badge): no tag, no search mark and no difference uses it. A hue alone is not enough, for
+ * somebody who tells hues apart badly, so a term is also WEIGHTIER than the text around it.
+ *
+ * « Needs review » — the term changed after the sentence was written — is a LINE under the words, not
+ * another colour: a dashed one, so it reads next to the wavy purple underline of a difference
+ * (`.diff-word`) and the yellow background of a search without being any of them. The tooltip says what
+ * it means. */
+.term-passage { font-weight: 600; }
+.term-review {
+    border-bottom: 2px dashed currentColor;
+    cursor: help;
+}
+
 /* Hover affordances: pencil (edit) and trash (delete) revealed on the cell,
  * because a double-click alone is never discoverable */
 .edit-affordance { position: absolute; top: 0.25rem; right: 0.25rem; display: none; gap: 0.25rem; }

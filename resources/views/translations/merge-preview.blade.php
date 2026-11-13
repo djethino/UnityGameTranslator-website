@@ -694,6 +694,7 @@ const { lineFields, takenLine } = window.UGT;
             'invented' => __('merge.placeholder_invented'),
             'blocked' => __('merge.placeholder_blocked'),
         ]),
+        termLabels: @include('components.editor.term-labels'),
         // 🔴 Open on what needs DECIDING: what the other side is offering, and where the two
         // disagree. What only the result already holds, and what both say identically, ask nothing.
         //
@@ -1213,8 +1214,29 @@ const { lineFields, takenLine } = window.UGT;
              disagree about which text is being compared. --}}
         valueHtmlOf(key, id) {
             const facing = id === 'local' ? 'online' : 'local';
-            const other = this.entryOf(key, facing) === undefined ? null : this.sideValue(key, facing);
-            return this.highlightDifference(this.sideValue(key, id), other);
+            const other = this.entryOf(key, facing) === undefined ? null : this.sideText(key, facing);
+
+            // A rewording waiting on the target is plain text the person typed: no term in it
+            if (this.isEditedSide(key, id)) return this.highlightDifference(this.editedValues[key], other);
+
+            const entry = this.entryOf(key, id);
+            const view = this.lineViewOf(entry, id);
+
+            return this.highlightDifference(view?.text ?? this.getValue(entry), other, view?.passages ?? []);
+        },
+
+        /** The text of a side as it is read: a rewording waiting on the target, else the line in clear. */
+        sideText(key, id) {
+            return this.isEditedSide(key, id) ? this.editedValues[key] : this.entryText(this.entryOf(key, id), id);
+        },
+
+        isEditedSide(key, id) {
+            return id === this.targetSource() && this.isEdited(key);
+        },
+
+        /** Core hook: a side's links are read against that side's own file. */
+        termDictionary(side) {
+            return (key) => (side === 'local' ? this.localData : this.onlineData)[key];
         },
 
         localValueHtml(key) { return this.valueHtmlOf(key, 'local'); },

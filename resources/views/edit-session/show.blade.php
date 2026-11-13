@@ -305,7 +305,7 @@
                                 <span class="break-words"
                                     :class="[isEdited(key) ? 'text-purple-300' : '', isDeleted(key) ? 'line-through opacity-40' : '']">
                                     <span class="editor-text" x-show="isEdited(key)" x-safe-html="highlightValue(editedValues[key])"></span>
-                                    <span class="editor-text" x-show="!isEdited(key)" x-safe-html="highlightValue(getValue(data[key]))"></span>
+                                    <span class="editor-text" x-show="!isEdited(key)" x-safe-html="entryHtml(data[key], 'file')"></span>
                                 </span>
                             </td>
                         </tr>
@@ -629,6 +629,7 @@ document.addEventListener('alpine:init', () => {
             'invented' => __('merge.placeholder_invented'),
             'blocked' => __('merge.placeholder_blocked'),
         ]),
+        termLabels: @include('components.editor.term-labels'),
         filters: {
             tagH: true,
             tagV: true,
@@ -744,6 +745,11 @@ document.addEventListener('alpine:init', () => {
         },
 
         // ── Shared-core callbacks ────────────────────────────────────────
+
+        /** Links are read against the one file this session holds. */
+        termDictionary(side) {
+            return (key) => this.data[key];
+        },
 
         rowPassesFilters(key) {
             if (this.sessionNewOnly && !this.sessionNew[key]) {

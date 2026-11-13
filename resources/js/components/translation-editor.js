@@ -27,6 +27,7 @@ import { editorPin } from './editor-pin.js';
 import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
+import { readLine } from '../rules/line-view.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -312,6 +313,81 @@ export function editorCore(config) {
         // The page's wording for a broken placeholder (sequence, count, invented, blocked), in
         // its own language — see placeholderProblemText. The rule itself has no screen.
         placeholderLabels: { ...(config.placeholderLabels ?? {}) },
+
+        // ── Terms in clear (rules/line-view.js) ───────────────────────────
+        //
+        // 🔴 A sentence that holds links is SHOWN in clear: each `[!g*N]` is replaced by the words its
+        // link reads today (rules/link-reading.js), and those words are drawn as a term (`.term-passage`).
+        // Never a marker, never a number. A line with no link — every line of a file of the format 1,
+        // which cannot hold one — takes the old path untouched: this costs it one property read.
+        //
+        // The page's wording for the term marks (the tooltip of « needs review »), in its own language.
+        termLabels: { ...(config.termLabels ?? {}) },
+
+        /** The socle's case rule, once its table is loaded (rules/casing.js); none before, and for a file with no link. */
+        termCasing: {},
+        _termCasingRequested: false,
+
+        /**
+         * Page hook: where the links of a side are read. A function key → line of THAT side's file (the
+         * Main's for the Main, a contribution's own for a contribution, the local file for the local
+         * column…), or null on a screen that reads none. A link points at a line of its own file.
+         */
+        termDictionary(side) { return null; },
+
+        /**
+         * What a stored line shows, as the clear text and its passages — or null when the line holds no
+         * link (then nothing differs from the plain value). Not cached: it is a regex over one text and a
+         * few lookups, and a cache would go stale the moment a term is edited.
+         */
+        lineViewOf(entry, side) {
+            if (entry === null || typeof entry !== 'object' || !Array.isArray(entry.links) || entry.links.length === 0) return null;
+
+            const dictionary = this.termDictionary(side);
+            if (!dictionary) return null;
+
+            // The table is a chunk of its own: asked for only when a file really holds a link
+            if (!this._termCasingRequested) {
+                this._termCasingRequested = true;
+                window.UGT.loadCasing().then((casing) => { this.termCasing = casing; });
+            }
+
+            return readLine(entry, (key) => {
+                const line = dictionary(key);
+                return typeof line === 'string' ? { v: line } : (line ?? undefined);
+            }, { fileFormat: 2, casing: this.termCasing });
+        },
+
+        /** The text of a stored line as a person reads it: clear when it holds links, the plain value otherwise. */
+        entryText(entry, side) {
+            return this.lineViewOf(entry, side)?.text ?? this.getValue(entry);
+        },
+
+        /** A stored line as the HTML of a cell: its passages in colour, search marks and islands as ever. */
+        entryHtml(entry, side) {
+            const view = this.lineViewOf(entry, side);
+            return view ? this._render(view.text, this.searchScope !== 'keys', view.passages)
+                : this.highlightValue(this.getValue(entry));
+        },
+
+        /** The same, with the words that differ from the line facing it underlined — compared in clear on both sides. */
+        differenceHtml(entry, side, otherEntry, otherSide) {
+            const view = this.lineViewOf(entry, side);
+            const text = view?.text ?? this.getValue(entry);
+            const other = otherEntry === null || otherEntry === undefined ? null : this.entryText(otherEntry, otherSide);
+            return this.highlightDifference(text, other, view?.passages ?? []);
+        },
+
+        /** The passages of a text that lie in [from, to), moved to start at `from`. */
+        _passagesWithin(passages, from, to) {
+            const inside = [];
+            for (const p of passages) {
+                const start = Math.max(p.start, from);
+                const end = Math.min(p.start + p.length, to);
+                if (start < end) inside.push({ ...p, start: start - from, length: end - start });
+            }
+            return inside;
+        },
 
         // ── Search / filters / sort (persisted across refreshes) ─────────
         // 🔴 brokenOnly declared HERE, whatever the page lists: restoreUiState only puts back
@@ -1302,7 +1378,7 @@ export function editorCore(config) {
          * Search marks may start or end inside an island, so the text is cut at every boundary of
          * both and each piece opens or closes what it needs: <mark> always nests INSIDE <bdi>.
          */
-        _render(text, withSearch) {
+        _render(text, withSearch, passages = []) {
             const value = String(text ?? '');
             const query = withSearch ? this._debouncedQuery.toLowerCase().trim() : '';
 
@@ -1319,10 +1395,15 @@ export function editorCore(config) {
                     marks.push(snapToGraphemes(value, idx, idx + query.length));
                 }
             }
-            if (islands.length === 0 && marks.length === 0) return this.escapeHtml(value);
+            // The words of a term, as spans of the clear text (a cluster is never cut, like a search mark)
+            const terms = passages.map((p) => ({
+                ...snapToGraphemes(value, p.start, p.start + p.length),
+                term: p,
+            }));
+            if (islands.length === 0 && marks.length === 0 && terms.length === 0) return this.escapeHtml(value);
 
             const cuts = new Set([0, value.length]);
-            for (const span of [...islands, ...marks]) { cuts.add(span.start); cuts.add(span.end); }
+            for (const span of [...islands, ...marks, ...terms]) { cuts.add(span.start); cuts.add(span.end); }
             const points = [...cuts].sort((a, b) => a - b);
             const covers = (list, at) => list.some(span => at >= span.start && at < span.end);
 
@@ -1333,10 +1414,26 @@ export function editorCore(config) {
                 const island = covers(islands, from);
                 if (island !== inIsland) { html += island ? '<bdi dir="ltr">' : '</bdi>'; inIsland = island; }
                 const piece = this.escapeHtml(value.slice(from, points[i + 1]));
-                html += covers(marks, from) ? '<mark class="search-mark">' + piece + '</mark>' : piece;
+                const shown = covers(marks, from) ? '<mark class="search-mark">' + piece + '</mark>' : piece;
+                const term = terms.find((span) => from >= span.start && from < span.end);
+                html += term ? this._termSpan(term.term, shown) : shown;
             }
             if (inIsland) html += '</bdi>';
             return html;
+        },
+
+        /**
+         * A passage of a term around what is drawn for it: a class for the colour, the term's key for the
+         * window that will open on it (a delegated click reads `data-term`), and — when the term changed
+         * after the sentence was written — a second class (a line under it, not another hue) and the
+         * page's tooltip.
+         */
+        _termSpan(passage, inner) {
+            const review = passage.needsReview === true;
+            const title = review && this.termLabels.reviewTooltip
+                ? ' title="' + this.escapeHtml(this.termLabels.reviewTooltip) + '"' : '';
+            return '<span class="term-passage text-cyan-300' + (review ? ' term-review' : '') + '" data-term="'
+                + this.escapeHtml(passage.to ?? '') + '"' + title + '>' + inner + '</span>';
         },
 
         /**
@@ -1358,8 +1455,8 @@ export function editorCore(config) {
         },
 
         /** Highlight helpers honoring the search scope. */
-        highlightValue(text) {
-            return this._render(text, this.searchScope !== 'keys');
+        highlightValue(text, passages = []) {
+            return this._render(text, this.searchScope !== 'keys', passages);
         },
 
         // ── Difference highlighting ───────────────────────────────────────
@@ -1441,17 +1538,24 @@ export function editorCore(config) {
          * then NOTHING is marked. Marking every word of a brand new line says
          * nothing: a marker that applies everywhere stops marking.
          */
-        highlightDifference(text, other) {
+        highlightDifference(text, other, passages = []) {
             const value = String(text ?? '');
-            if (other === null || other === undefined) return this.highlightValue(text);
+            if (other === null || other === undefined) return this.highlightValue(text, passages);
 
             const otherValue = String(other);
-            if (value === otherValue) return this.highlightValue(text);
+            if (value === otherValue) return this.highlightValue(text, passages);
 
+            // The segments rebuild `value` exactly, so a running offset places each one in it, and the
+            // passages that fall in a segment go with it
+            let at = 0;
             return this._diffSegments(value, otherValue)
-                .map(seg => seg.same
-                    ? this.highlightValue(seg.text)
-                    : '<span class="diff-word">' + this.highlightValue(seg.text) + '</span>')
+                .map((seg) => {
+                    const inside = this._passagesWithin(passages, at, at + seg.text.length);
+                    at += seg.text.length;
+                    return seg.same
+                        ? this.highlightValue(seg.text, inside)
+                        : '<span class="diff-word">' + this.highlightValue(seg.text, inside) + '</span>';
+                })
                 .join('');
         },
 

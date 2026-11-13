@@ -1,0 +1,179 @@
+/**
+ * What the editors draw for a sentence that holds links: its clear text with the words of each term as
+ * a span — never a marker — and, for a line with no link, exactly what was drawn before.
+ *
+ * Runs the shared core's own methods (`entryHtml`, `differenceHtml`, `_render`) with the few globals
+ * the factory touches stubbed: no browser, so what is checked is the HTML (balanced, escaped, the
+ * right words in the right spans), not how it LOOKS — colours, the right-to-left order of a sentence
+ * and the underline of « needs review » are for a browser (analyse/smart-suivi-site.md, « À voir au
+ * navigateur »).
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { makeCasing } from './casing.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const table = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8'));
+
+let casingRequests = 0;
+globalThis.window = {
+    location: { search: '' },
+    history: { state: { ugtWork: 'testsitting' }, replaceState() {} },
+    crypto: globalThis.crypto,
+    UGT: { loadCasing: () => { casingRequests++; return Promise.resolve(makeCasing(table)); } },
+};
+
+const { editorCore } = await import('../components/translation-editor.js');
+
+const terms = {
+    'Star Coin': { v: "Pièce d'étoile", t: 'V', term: true, forms: { f1: "pièces d'étoile" } },
+    Key: { v: 'Touche', t: 'V' },
+};
+
+function editor({ labels = {}, dictionary = (key) => terms[key] } = {}) {
+    const core = editorCore({ view: 'test', termLabels: labels });
+    const asked = [];
+    core.termDictionary = (side) => { asked.push(side); return dictionary; };
+    core.asked = asked;
+    core._debouncedQuery = '';
+    return core;
+}
+
+/** The text a reader sees: the HTML with its tags removed and its entities decoded. */
+const textOf = (html) => html.replace(/<[^>]*>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&');
+
+/** Every tag closed by the right one, in order. */
+function balanced(html) {
+    const stack = [];
+    for (const match of html.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) {
+        if (match[1] === '') stack.push(match[2]);
+        else if (stack.pop() !== match[2]) return false;
+    }
+    return stack.length === 0;
+}
+
+const sentence = (links = [{ to: 'Star Coin', form: 'f1', by: 'A', was: "pièces d'étoile" }], v = 'Pas assez de [!g*0] !') => ({ v, t: 'A', links });
+
+test('a sentence is drawn in clear, its term in a span, and no marker is left', () => {
+    const core = editor();
+    const html = core.entryHtml(sentence(), 'file');
+
+    assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
+    assert.ok(html.includes('<span class="term-passage text-cyan-300" data-term="Star Coin">pièces d&#039;étoile</span>'), html);
+    assert.ok(!html.includes('[!g'));
+    assert.equal(balanced(html), true);
+});
+
+test('a line with no link takes the old path and does no work: the dictionary is never asked, nor the case table', () => {
+    const core = editor();
+    casingRequests = 0;
+    const lines = [
+        { v: 'Hello [!g*0] [!note]', t: 'H' },        // the game's own text in a file of the format 1
+        { v: 'Jouer', t: 'A', term: true },             // a format 2 line with no link
+        { v: 'Jouer', t: 'A', links: [] },
+        'a bare string of an old file',
+        { v: null, t: 'H' },
+    ];
+
+    for (const line of lines) {
+        assert.equal(core.entryHtml(line, 'file'), core.highlightValue(core.getValue(line)));
+        assert.equal(core.entryText(line, 'file'), core.getValue(line));
+    }
+    assert.deepEqual(core.asked, [], 'no dictionary was looked up');
+    assert.equal(casingRequests, 0, 'the case table was not fetched');
+});
+
+test('a term that changed after the sentence was written is marked, by a class and a tooltip, not by hue alone', () => {
+    const core = editor({ labels: { reviewTooltip: 'A term changed after this text was written.' } });
+    const moved = sentence([{ to: 'Star Coin', form: 'f1', by: 'A', was: 'anciennes pièces' }]);
+    const html = core.entryHtml(moved, 'file');
+
+    assert.ok(html.includes('class="term-passage text-cyan-300 term-review"'), html);
+    assert.ok(html.includes('title="A term changed after this text was written."'));
+    assert.ok(!core.entryHtml(sentence(), 'file').includes('term-review'));
+    assert.ok(!core.entryHtml(moved, 'file').includes('title=""'));
+});
+
+test('what is in the term is escaped, in the text and in the attribute', () => {
+    const odd = { 'A "<b>" & co': { v: '<i>x</i> & "y"', t: 'V' } };
+    const core = editor({ dictionary: (key) => odd[key] });
+    const html = core.entryHtml({ v: '[!g*0]', t: 'A', links: [{ to: 'A "<b>" & co', by: 'A', was: '<i>x</i> & "y"' }] }, 'file');
+
+    assert.ok(!html.includes('<i>'), html);
+    assert.ok(html.includes('data-term="A &quot;&lt;b&gt;&quot; &amp; co"'), html);
+    assert.equal(textOf(html), '<i>x</i> & "y"');
+    assert.equal(balanced(html), true);
+});
+
+test('a search match inside a term stays inside it, and a mark across its edge splits cleanly', () => {
+    const core = editor();
+    core._debouncedQuery = "s d'é";
+    const html = core.entryHtml(sentence(), 'file');
+
+    assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
+    assert.equal(balanced(html), true);
+    assert.ok(html.includes('<mark class="search-mark">'));
+
+    core._debouncedQuery = 'pièces';
+    const inside = core.entryHtml(sentence(), 'file');
+    assert.ok(inside.includes('<span class="term-passage text-cyan-300" data-term="Star Coin"><mark class="search-mark">pièces</mark>'), inside);
+});
+
+test('a placeholder inside a term keeps its left-to-right island, and the nesting stays whole', () => {
+    const marked = { Tag: { v: 'a [!v*0] b', t: 'V' } };
+    const core = editor({ dictionary: (key) => marked[key] });
+    const html = core.entryHtml({ v: 'x [!g*0] y', t: 'A', links: [{ to: 'Tag', by: 'A', was: 'a [!v*0] b' }] }, 'file');
+
+    assert.equal(textOf(html), 'x a [!v*0] b y');
+    assert.equal(balanced(html), true);
+    assert.ok(html.includes('<bdi dir="ltr">'));
+});
+
+test('a right-to-left sentence keeps its words in logical order: the spans cut exactly the words of the term', () => {
+    const arabic = { Coin: { v: 'عملة', t: 'V', forms: { f1: 'عملات' } } };
+    const core = editor({ dictionary: (key) => arabic[key] });
+    const line = { v: 'لا توجد [!g*0] كافية', t: 'A', links: [{ to: 'Coin', form: 'f1', by: 'A', was: 'عملات' }] };
+    const html = core.entryHtml(line, 'file');
+
+    assert.equal(textOf(html), 'لا توجد عملات كافية');
+    assert.ok(html.includes('data-term="Coin">عملات</span>'), html);
+    assert.equal(balanced(html), true);
+    // What cannot be proved here: how a browser orders the runs — it is a browser's to look at
+});
+
+test('the difference is found on the clear texts, and the terms survive being cut into segments', () => {
+    const core = editor();
+    const mine = sentence();
+    const theirs = { v: 'Pas assez de pièces !', t: 'A' };
+    const html = core.differenceHtml(mine, 'branch', theirs, 'main');
+
+    assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
+    assert.equal(balanced(html), true);
+    assert.ok(html.includes('diff-word'));
+    assert.ok(html.includes('data-term="Star Coin"'));
+    assert.ok(!html.includes('[!g'));
+
+    // Two lines that read the same in clear are the same: a term moving form is not a difference by itself
+    const same = core.differenceHtml(mine, 'branch', { v: "Pas assez de pièces d'étoile !", t: 'A' }, 'main');
+    assert.ok(!same.includes('diff-word'));
+});
+
+test('the dictionary asked is the one of the SIDE the line is shown on', () => {
+    const core = editor();
+    core.entryHtml(sentence(), 'branch_7');
+    core.entryHtml(sentence(), 'main');
+
+    assert.deepEqual(core.asked, ['branch_7', 'main']);
+});
+
+test('a link whose term is not in the dictionary still shows what it read when it was set', () => {
+    const core = editor({ dictionary: () => undefined });
+    const html = core.entryHtml(sentence(), 'file');
+
+    assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
+    assert.ok(html.includes('term-review'), 'and it is to read again: the term is gone');
+});
