@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "text_diff", "passage_border", "link_editing"],
+  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "text_diff", "passage_border", "link_editing"],
   "sides": {
     "site": {
       "sync": ["content_hash"],
@@ -20,10 +20,11 @@
       "line_writes": ["refusal"],
       "template_ids": ["of"],
       "term_changes": ["impact"],
-      "text_diff": ["hunks"],
+      "text_diff": ["hunk"],
       "line_endings": ["to_lf", "of_line"],
-      "passage_border": ["touches", "straddles"],
-      "link_editing": ["show", "view", "reconcile", "next_question", "answer", "unlink", "link_to", "mark_as_read", "resume"],
+      "casing": ["upper_first", "lower_first"],
+      "passage_border": ["touches", "straddles", "stays_open", "absorbed_at"],
+      "link_editing": ["show", "view", "step", "settle", "next_question", "answer", "unlink", "link_to", "mark_as_read", "resume"],
       "translation_file_keys": ["is_metadata_key", "is_line"],
       "placeholders": ["frozen_sequences", "accepts_edit", "tokens", "invented", "tally"]
     }
