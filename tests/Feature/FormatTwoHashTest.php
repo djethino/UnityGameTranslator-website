@@ -102,6 +102,23 @@ class FormatTwoHashTest extends TestCase
         }
     }
 
+    public function test_the_line_separators_are_written_as_themselves_like_the_mods_do(): void
+    {
+        // Built by hand, not by json_encode: the document the mods hash, U+2028 and U+2029 literal.
+        $expected = hash('sha256', '{"_uuid":"u","a":{"v":"x' . "\u{2028}" . 'y' . "\u{2029}" . '","t":"A"},"b' . "\u{2028}" . '":{"v":"z","t":"H"}}');
+        $document = ['_uuid' => 'u', 'a' => ['v' => "x\u{2028}y\u{2029}", 't' => 'A'], "b\u{2028}" => ['v' => 'z', 't' => 'H']];
+
+        $this->assertSame($expected, (new TranslationService())->computeHash($document));
+
+        $relative = 'translations/format2-hash-test-' . uniqid() . '.json';
+        $this->stored = storage_path('app/private/' . $relative);
+        if (!is_dir(dirname($this->stored))) {
+            mkdir(dirname($this->stored), 0777, true);
+        }
+        file_put_contents($this->stored, json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS));
+        $this->assertSame($expected, (new Translation(['file_path' => $relative]))->computeHash());
+    }
+
     public function test_zero_is_a_value_not_an_empty_one(): void
     {
         $held = LineFields::held(['forms' => ['1' => '0'], 'oracle' => '0']);

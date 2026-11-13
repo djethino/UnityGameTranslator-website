@@ -154,4 +154,33 @@ class BackfillDerivedColumnsTest extends TestCase
         $this->assertSame($gameBefore, $translation->game->refresh()->updated_at->timestamp,
             'and the game it belongs to was not touched either');
     }
+
+    /**
+     * 🔴 For a fingerprint RULE that moved: look first, then rewrite only what is concerned — and
+     * leave every date where it was, as the plain run does.
+     */
+    public function test_a_dry_run_writes_nothing_and_changed_only_leaves_the_rest_and_the_dates(): void
+    {
+        $stale = $this->makeTranslation(['Hello' => ['v' => "Bonjour\u{2028}", 't' => 'H']]);
+        $right = $this->makeTranslation(['Hello' => ['v' => 'Salut', 't' => 'H']]);
+        $this->artisan('translations:recalculate-hashes')->assertSuccessful();
+
+        $stale->forceFill(['file_hash' => 'old-rule'])->saveQuietly();
+        $stale->refresh();
+        $right->refresh();
+        $staleAt = $stale->updated_at->timestamp;
+        $rightHash = $right->file_hash;
+
+        $this->artisan('translations:recalculate-hashes', ['--dry-run' => true])
+            ->expectsOutputToContain("#{$stale->id}: would change file_hash")
+            ->assertSuccessful();
+        $this->assertSame('old-rule', $stale->fresh()->file_hash, 'a dry run writes nothing');
+
+        $this->travel(2)->days();
+        $this->artisan('translations:recalculate-hashes', ['--changed-only' => true])->assertSuccessful();
+
+        $this->assertSame($stale->computeHash(), $stale->fresh()->file_hash);
+        $this->assertSame($staleAt, $stale->fresh()->updated_at->timestamp, 'a repair never moves a date');
+        $this->assertSame($rightHash, $right->fresh()->file_hash);
+    }
 }

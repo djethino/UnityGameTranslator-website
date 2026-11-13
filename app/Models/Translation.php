@@ -262,8 +262,8 @@ class Translation extends Model
 
         // Sort keys for deterministic hash
         ksort($hashData);
-        // Use same flags as C# Newtonsoft.Json: no unicode escaping, no slash escaping
-        $normalized = json_encode($hashData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // Same flags as the upload's fingerprint and as the mods (see HASH_JSON_FLAGS)
+        $normalized = json_encode($hashData, TranslationService::HASH_JSON_FLAGS);
 
         return hash('sha256', $normalized);
     }

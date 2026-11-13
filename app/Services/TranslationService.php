@@ -1332,6 +1332,17 @@ class TranslationService
         return $this->hashDocument($json, '', withSettings: true);
     }
 
+    /**
+     * How the fingerprint's JSON is written — the ONE place, read by both hashing paths.
+     *
+     * 🔴 **U+2028 and U+2029 stay literal** (decided 2026-11-13): PHP escapes them even under
+     * JSON_UNESCAPED_UNICODE unless told not to, while `Sync.ContentHash` writes them as
+     * themselves, as every mod and Manager in the field does. Before this, a text holding one had
+     * a different fingerprint here and in the game, and read as modified for ever. Moving the
+     * fingerprint of published files: see `translations:recalculate-hashes --changed-only`.
+     */
+    public const HASH_JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS;
+
     /** Where the settings that travel inside the file live. Same six as SETTING_SECTION_KEYS. */
     private const HASHED_SETTINGS_KEYS = [
         '_fonts', '_font_overrides', '_image_replacements',
@@ -1400,7 +1411,7 @@ class TranslationService
         }
 
         ksort($hashData);
-        $normalized = json_encode($hashData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $normalized = json_encode($hashData, self::HASH_JSON_FLAGS);
 
         return hash('sha256', $normalized);
     }
