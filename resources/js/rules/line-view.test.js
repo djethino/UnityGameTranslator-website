@@ -1,17 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readLine } from './line-view.js';
+import { makeCasing } from './casing.js';
 
 const entries = {
     'Star Coin': { v: "Pièce d'étoile", t: 'V', term: true, forms: { f1: "pièces d'étoile", f2: "de la pièce d'étoile" } },
     Key: { v: 'Touche', t: 'V' },
 };
 const entryOf = (key) => entries[key];
-// A stand-in for the socle's case rule, as the corpus uses (first UTF-16 character, invariant)
-const casing = {
-    upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),
-    lowerFirst: (t) => t.slice(0, 1).toLowerCase() + t.slice(1),
-};
+// The socle's rule, from ITS table (the corpus file): never the runtime's toUpperCase
+const casing = makeCasing(JSON.parse(fs.readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8')));
 const sentence = {
     v: 'Pas assez de [!g*0] et de [!g*1] !',
     t: 'A',
@@ -65,10 +67,19 @@ test('positions are UTF-16 units, so astral text before a passage is counted as 
     assert.equal(text.slice(passages[0].start, passages[0].start + passages[0].length), 'Touche');
 });
 
-test('without a case rule a link that asks for a case shows its text as written, and says so', () => {
-    const line = { v: '[!g*0]', t: 'A', links: [{ to: 'Key', case: 'lower-first', by: 'A', was: 'touche' }] };
-    const { text, passages } = readLine(line, entryOf);
+test('a case word this reader does not know shows the text as written, and says so', () => {
+    const line = { v: '[!g*0]', t: 'A', links: [{ to: 'Key', case: 'title', by: 'A', was: 'Touche' }] };
+    const { text, passages } = readLine(line, entryOf, { casing });
 
     assert.equal(text, 'Touche');
     assert.equal(passages[0].caseNotApplied, true);
+});
+
+test('the case comes from the socle table, so a digraph takes its titlecase, whatever the language of the page', () => {
+    const entry = { Digraph: { v: 'ǆemal', t: 'V' } };
+    const line = { v: '[!g*0]', t: 'A', links: [{ to: 'Digraph', case: 'upper-first', by: 'A', was: 'ǅemal' }] };
+    const { text, passages } = readLine(line, (key) => entry[key], { casing });
+
+    assert.equal(text, 'ǅemal');
+    assert.equal(passages[0].needsReview, false);
 });

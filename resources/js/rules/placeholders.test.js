@@ -20,6 +20,7 @@ import * as linkReading from './link-reading.js';
 import * as textDiff from './text-diff.js';
 import * as passageBorder from './passage-border.js';
 import * as linkEditing from './link-editing.js';
+import { makeCasing } from './casing.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -30,10 +31,6 @@ const read = (relative) => JSON.parse(fs.readFileSync(path.join(corpus, relative
 // a passage with no `origin` is as it was shown, `open` false, `order` its position, a lost one's
 // reason `Deleted`); the library holds camelCase and every link with its six members. The executor
 // does the translation, the rules do not know it.
-const casingOf = (i) => (i.casing === 'first-letter' ? {
-    upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),
-    lowerFirst: (t) => t.slice(0, 1).toLowerCase() + t.slice(1),
-} : {});
 const entriesOf = (i) => (key) => i.entries?.[key];
 const stateIn = (s) => ({
     text: s.text ?? '',
@@ -67,6 +64,9 @@ const snake = (value) => {
 };
 const act = (result) => snake(result);
 
+const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'first-letter.json'), 'utf8')));
+const casingOf = (i) => (i.casing === 'first-letter' ? casing : {});
+
 /** rule/op → what the EDITOR answers. One line per operation, calling the rule and nothing else. */
 const held = {
     'translation_file_keys/is_metadata_key': (i) => isMetadataKey(i.key ?? ''),
@@ -82,14 +82,12 @@ const held = {
     'line_markers/closed_slots': (i) => lineMarkers.closedSlots(i.text ?? null),
     'line_markers/open_slots': (i) => lineMarkers.openSlots(i.text ?? null),
     'line_markers/open_slot_ref': (i) => lineMarkers.openSlotRef(i.agrees ?? null),
-    // The corpus's `casing: first-letter` is a stand-in (first UTF-16 character, invariant) that its
-    // cases are written for; the page will give the socle's rule once it is written (no language, no browser).
+    // `casing: first-letter` hands in the socle's rule, read from ITS table (casing.js): the editor's
+    // answers are the table's, never the runtime's `toUpperCase`.
+    'casing/upper_first': (i) => casing.upperFirst(i.text ?? null),
+    'casing/lower_first': (i) => casing.lowerFirst(i.text ?? null),
     'link_reading/read': (i) => {
-        const casing = i.casing === 'first-letter' ? {
-            upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),
-            lowerFirst: (t) => t.slice(0, 1).toLowerCase() + t.slice(1),
-        } : {};
-        const read = linkReading.readLink(i.link, (key) => i.entries?.[key], casing);
+        const read = linkReading.readLink(i.link, (key) => i.entries?.[key], casingOf(i));
         return { text: read.text, source: read.source, case_not_applied: read.caseNotApplied };
     },
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),

@@ -112,7 +112,8 @@ import { createViewer } from './components/translation-viewer.js';
 import { attachGamePicker, pickOf } from './components/game-picker.js';
 // Which entries of a file are lines — one rule, held to the corpus (rules/translation-file.js).
 import { isLineEntry, lineFields, takenLine } from './rules/translation-file.js';
-window.UGT = { composeEditor, normalizeLineEndings, createLiveSync, createViewer, attachGamePicker, pickOf, isLineEntry, lineFields, takenLine };
+import { loadCasing } from './rules/casing.js';
+window.UGT = { composeEditor, normalizeLineEndings, createLiveSync, createViewer, attachGamePicker, pickOf, isLineEntry, lineFields, takenLine, loadCasing };
 
 // Flowing text or line breaks. The three editors get it by composing the editor
 // core; this registration is for any other screen that lists translation lines

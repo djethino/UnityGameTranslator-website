@@ -17,12 +17,9 @@ const LINK_MARKER = /\[!g\*(0|[1-9][0-9]{0,8})\]/gu;
 /**
  * @param line the line as the file holds it: {v, links?, …}, or a bare string, or null
  * @param entryOf (key) => the line of that entry, or undefined
- * @param options {fileFormat: number, casing: {upperFirst?, lowerFirst?}} — the case functions come
- *        from the socle's rule (generated Unicode tables, no language, one pinned version), not from
- *        the browser: until that rule is written and ported, none is given and a link that asks for a
- *        case shows its text as written, `caseNotApplied` saying so
- * @returns {{text: string, passages: Array<{start: number, length: number, link: number, to: string,
- *           source: string, needsReview: boolean, caseNotApplied: boolean}>}}
+ * @param options {fileFormat: number, casing: {upperFirst?, lowerFirst?}} — the case functions are the
+ *        socle's rule, read from its table (casing.js `makeCasing`, never the browser's `toUpperCase`); a
+ *        link that asks for a case with none given shows its text as written, `caseNotApplied` saying so
  */
 export function readLine(line, entryOf, { fileFormat = 2, casing = {} } = {}) {
     const value = typeof line === 'string' ? line : (line?.v ?? '');
