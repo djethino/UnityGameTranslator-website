@@ -1281,19 +1281,73 @@ class TranslationService
     }
 
     /**
-     * Build a rewritten {v, t} entry, carrying over the ordering index "i"
-     * from the previous entry when present. Server-side rewrites must never
-     * silently drop "i": the mod assigns it at capture time and the editors
-     * use it to sort entries chronologically.
+     * The ONE place a line is rebuilt when somebody changes it (live edit, merge, comparison).
+     *
+     * 🔴 **It keeps what it does not understand.** It used to build `{v, t}` plus the ordering
+     * index "i" and nothing else, so every edit erased the terms, forms and links of the line it
+     * touched — and any field a newer writer had added. The line is now the PREVIOUS one with its
+     * `v` and `t` replaced, whatever else it holds staying where it was.
+     *
+     * "i" is kept in every case: the mod assigns it at capture time and the editors use it to sort
+     * entries chronologically, and it belongs to the file being written, never to the line a
+     * value was taken from.
+     *
+     * @param mixed $previous the line as the file holds it (an array, a bare string, or null when new)
+     * @param array<string, mixed>|null $fields 🔴 null = the person changed the line itself: its
+     *        fields stay. An array (possibly empty) = the line was TAKEN from another file, and
+     *        these are all the fields it holds there: they REPLACE the target's, so that the text
+     *        of a sentence and the links it shows never come from two different files.
      */
-    public static function rebuildEntry(mixed $previous, ?string $value, string $tag): array
+    public static function rebuildEntry(mixed $previous, ?string $value, string $tag, ?array $fields = null): array
     {
         $entry = ['v' => $value, 't' => $tag];
         if (is_array($previous) && isset($previous['i'])) {
             $entry['i'] = $previous['i'];
         }
 
+        $held = $fields ?? (is_array($previous) ? $previous : []);
+        foreach ($held as $name => $field) {
+            if ($name === 'v' || $name === 't' || $name === 'i') {
+                continue;
+            }
+            $entry[$name] = $field;
+        }
+
         return $entry;
+    }
+
+    /**
+     * The fields of a line a page took from another side, as it sent them with the selection —
+     * null when the selection says nothing of the kind (a line changed in place, or an older page).
+     *
+     * ⚠ Only a selection that NAMES a side (`local`, `online`, `branch_N`) carries them: a manual
+     * edit and a tag change are about the line where it stands, and keep its own fields whatever
+     * the request says. A malformed value is refused, never ignored.
+     *
+     * @param array<string, mixed> $selection one entry of `selections`
+     * @return array<string, mixed>|null
+     * @throws \InvalidArgumentException
+     */
+    public static function takenFields(array $selection): ?array
+    {
+        if (in_array($selection['source'] ?? null, ['manual', 'tagchange'], true)) {
+            return null;
+        }
+        $raw = $selection['fields'] ?? $selection['fields_json'] ?? null;
+        if ($raw === null) {
+            return null;
+        }
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true, 12);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw new \InvalidArgumentException('The fields of a taken line are not valid JSON.');
+            }
+        }
+        if (!is_array($raw) || ($raw !== [] && array_is_list($raw))) {
+            throw new \InvalidArgumentException('The fields of a taken line must be an object.');
+        }
+
+        return $raw;
     }
 
     /**

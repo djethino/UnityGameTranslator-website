@@ -1,0 +1,313 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ApiToken;
+use App\Models\EditSessionToken;
+use App\Models\Game;
+use App\Models\MergePreviewToken;
+use App\Models\Translation;
+use App\Models\User;
+use App\Services\TranslationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * 🔴 No path of the site may damage a file that carries the format 2.
+ *
+ * Every place that rewrites a line used to rebuild it as `{v, t, i}` and nothing else, so an edit
+ * in the browser, a merge or a comparison erased terms, forms and links in silence. The proof is
+ * one per path (the inventory is in analyse/smart-suivi-site.md): the file comes out of the write
+ * holding every field it held, except on the line the person changed, which holds what they chose
+ * — and a file of the format 1 comes out byte for byte as it always did.
+ */
+class FormatTwoSurvivesWritesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $createdFiles = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->createdFiles as $file) {
+            @unlink($file);
+        }
+        parent::tearDown();
+    }
+
+    /** A file of the format 2: a term with a form, a sentence linked to it, a plain line, a template. */
+    private static function document(): array
+    {
+        return [
+            '_uuid' => 'format-two-uuid',
+            '_engine_version' => 2,
+            'Star Coin' => ['v' => 'Pièce d\'étoile', 't' => 'V', 'i' => 1, 'term' => true,
+                'forms' => ['f1' => 'pièces d\'étoile', 'f2' => 'de la pièce d\'étoile']],
+            'Not enough Star Coins!' => ['v' => 'Pas assez de [!g*0] !', 't' => 'A', 'i' => 2,
+                'links' => [['to' => 'Star Coin', 'form' => 'f1', 'case' => 'upper-first', 'by' => 'A', 'was' => 'pièces d\'étoile']]],
+            'The key is stuck.' => ['v' => 'La touche est coincée.', 't' => 'H', 'i' => 3, 'unlinked' => [['to' => 'Key']]],
+            'Play' => ['v' => 'Jouer', 't' => 'A', 'i' => 4],
+            'Quit' => ['v' => 'Quitter', 't' => 'A', 'i' => 5],
+        ];
+    }
+
+    private function makeTranslation(User $user, array $content, string $visibility = 'public', ?string $uuid = null): Translation
+    {
+        $game = Game::firstOrCreate(['slug' => 'format-two-game'], ['name' => 'Format Two Game']);
+
+        $dir = storage_path('app/private/translations');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        $relativePath = 'translations/test_' . uniqid('', true) . '.json';
+        $fullPath = storage_path('app/private/' . $relativePath);
+        file_put_contents($fullPath, json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->createdFiles[] = $fullPath;
+
+        $translation = new Translation();
+        $translation->forceFill([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'source_language' => 'English',
+            'target_language' => 'French',
+            'file_path' => $relativePath,
+            'file_uuid' => $uuid ?? (string) \Illuminate\Support\Str::uuid(),
+            'visibility' => $visibility,
+            'line_count' => count($content),
+        ])->save();
+
+        return $translation;
+    }
+
+    private function stored(Translation $translation): array
+    {
+        $real = storage_path('app/private/' . $translation->file_path);
+
+        // A file the code under test stored went to the fake disk; one the test wrote is on the real one
+        return json_decode(is_file($real) ? file_get_contents($real) : Storage::disk('local')->get($translation->file_path), true);
+    }
+
+    // ── the one reconstructor ────────────────────────────────────────────
+
+    public function test_rebuilding_a_line_keeps_what_it_does_not_understand(): void
+    {
+        $previous = ['v' => 'a', 't' => 'A', 'i' => 7, 'term' => true, 'forms' => ['f1' => 'x'], 'from_a_newer_writer' => ['k' => 1]];
+
+        $this->assertSame(
+            ['v' => 'b', 't' => 'H', 'i' => 7, 'term' => true, 'forms' => ['f1' => 'x'], 'from_a_newer_writer' => ['k' => 1]],
+            TranslationService::rebuildEntry($previous, 'b', 'H')
+        );
+    }
+
+    public function test_a_line_taken_from_another_side_brings_its_own_fields_and_keeps_the_target_order_index(): void
+    {
+        $previous = ['v' => 'a', 't' => 'A', 'i' => 7, 'term' => true, 'forms' => ['f1' => 'x']];
+
+        $this->assertSame(
+            ['v' => 'b', 't' => 'V', 'i' => 7, 'links' => [['to' => 'K', 'was' => 'k']]],
+            TranslationService::rebuildEntry($previous, 'b', 'V', ['links' => [['to' => 'K', 'was' => 'k']], 'i' => 99, 'v' => 'no', 't' => 'no'])
+        );
+        $this->assertSame(
+            ['v' => 'b', 't' => 'V', 'i' => 7],
+            TranslationService::rebuildEntry($previous, 'b', 'V', []),
+            'a taken line that holds no field takes the fields away: it is the whole line that is taken'
+        );
+    }
+
+    public function test_a_line_of_the_format_1_is_rebuilt_exactly_as_before(): void
+    {
+        foreach ([
+            [['v' => 'a', 't' => 'A', 'i' => 3], '{"v":"b","t":"H","i":3}'],
+            [['i' => 3, 't' => 'A', 'v' => 'a'], '{"v":"b","t":"H","i":3}'],
+            [['v' => 'a', 't' => 'A'], '{"v":"b","t":"H"}'],
+            ['a bare string', '{"v":"b","t":"H"}'],
+            [null, '{"v":"b","t":"H"}'],
+        ] as [$previous, $expected]) {
+            $this->assertSame($expected, json_encode(TranslationService::rebuildEntry($previous, 'b', 'H')));
+        }
+    }
+
+    // ── the browser, live (EditSessionController::save) ──────────────────
+
+    public function test_a_live_edit_leaves_every_field_of_the_file_alone(): void
+    {
+        $this->postJson('/api/v1/edit-session/init', ['content' => self::document(), 'game_name' => 'G',
+            'source_language' => 'English', 'target_language' => 'French'])->assertOk();
+        $session = EditSessionToken::first();
+
+        // A file of the format 2 comes out of the session's own copy untouched
+        $this->assertSame(self::document(), json_decode(file_get_contents($session->getContentFilePath()), true));
+
+        $this->get('/edit-session/' . $session->token);
+        $this->withCookie('ugt_edit_session', $session->token);
+        $this->withCredentials();
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Play', 'value' => 'Lancer', 'tag' => 'A', 'source' => 'manual'],
+            ['key' => 'Not enough Star Coins!', 'value' => 'Pas assez de [!g*0], vraiment !', 'tag' => 'A', 'source' => 'manual'],
+            ['key' => 'Star Coin', 'value' => 'Pièce d\'étoile', 'tag' => 'A', 'source' => 'local'],
+        ]])->assertOk()->assertJson(['saved' => 3]);
+
+        $expected = self::document();
+        $expected['Play'] = ['v' => 'Lancer', 't' => 'H', 'i' => 4];
+        $expected['Not enough Star Coins!']['v'] = 'Pas assez de [!g*0], vraiment !';
+        $expected['Not enough Star Coins!']['t'] = 'H';
+        $expected['Star Coin']['t'] = 'A';
+
+        $this->assertSame($expected, json_decode(file_get_contents($session->getContentFilePath()), true));
+    }
+
+    // ── the Main's merge (MergeController::apply) ────────────────────────
+
+    public function test_a_merge_keeps_the_fields_of_the_main_and_takes_the_whole_line_of_a_contribution(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $document = self::document();
+        $main = $this->makeTranslation($owner, $document);
+
+        $taken = ['links' => [['to' => 'Star Coin', 'form' => 'f2', 'by' => 'H', 'was' => 'de la pièce']]];
+
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([
+                // taken from a contribution: its own line, fields included
+                ['key' => 'Not enough Star Coins!', 'value' => 'Pas assez de [!g*0] !', 'tag' => 'H', 'source' => 'branch_9', 'auto' => false,
+                    'base' => 'Pas assez de [!g*0] !', 'fields' => $taken],
+                // reworded by hand: the Main's own fields stay
+                ['key' => 'Star Coin', 'value' => 'Pièce stellaire', 'tag' => 'H', 'source' => 'manual', 'auto' => false, 'base' => 'Pièce d\'étoile'],
+                // a plain line taken from a contribution that holds no field
+                ['key' => 'Play', 'value' => 'Lancer', 'tag' => 'H', 'source' => 'branch_9', 'auto' => false, 'base' => 'Jouer', 'fields' => (object) []],
+            ]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasNoErrors();
+
+        $expected = $document;
+        $expected['Not enough Star Coins!'] = ['v' => 'Pas assez de [!g*0] !', 't' => 'H', 'i' => 2] + $taken;
+        $expected['Star Coin']['v'] = 'Pièce stellaire';
+        $expected['Star Coin']['t'] = 'H';
+        $expected['Play'] = ['v' => 'Lancer', 't' => 'H', 'i' => 4];
+
+        $this->assertSame($expected, $this->stored($main));
+    }
+
+    public function test_a_merge_of_a_file_of_the_format_1_changes_nothing_but_the_line(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $v1 = ['_uuid' => 'u1', 'Hello' => ['v' => 'Bonjour', 't' => 'A', 'i' => 1], 'Play' => ['v' => 'Jouer', 't' => 'A', 'i' => 2]];
+        $main = $this->makeTranslation($owner, $v1);
+
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => 'Hello', 'value' => 'Salut', 'tag' => 'H', 'source' => 'manual', 'auto' => false, 'base' => 'Bonjour']]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasNoErrors();
+
+        $expected = $v1;
+        $expected['Hello'] = ['v' => 'Salut', 't' => 'H', 'i' => 1];
+        $this->assertSame(json_encode($expected), json_encode($this->stored($main)), 'same bytes, same order');
+    }
+
+    // ── the comparison, published and into the game ──────────────────────
+
+    private function openComparison(User $user, Translation $translation, array $local, string $destination): string
+    {
+        $apiToken = ApiToken::createForUser($user);
+        $token = $this->postJson('/api/v1/merge-preview/init', [
+            'translation_id' => $translation->id,
+            'local_content' => $local,
+            'destination' => $destination,
+        ], ['Authorization' => 'Bearer ' . $apiToken->plain_token])->assertOk()->json('token');
+        $this->get("/translations/{$translation->id}/merge-preview?token={$token}")->assertStatus(303);
+
+        return $token;
+    }
+
+    public function test_publishing_a_comparison_keeps_the_fields_and_takes_the_whole_line_of_the_player(): void
+    {
+        $user = User::factory()->create()->refresh();
+        $document = self::document();
+        $translation = $this->makeTranslation($user, $document);
+
+        $local = $document;
+        $local['Not enough Star Coins!']['links'][0]['form'] = 'f2';
+        $this->openComparison($user, $translation, $local, 'server');
+
+        $this->post(route('translations.merge-preview.apply', $translation), ['selections' => [
+            // the player's line, fields included, travels as JSON: types matter (`term` is a boolean)
+            ['key' => 'Not enough Star Coins!', 'value' => 'Pas assez de [!g*0] !', 'tag' => 'A', 'source' => 'local', 'auto' => '0',
+                'fields_json' => json_encode(['links' => $local['Not enough Star Coins!']['links']])],
+            ['key' => 'Play', 'value' => 'Lancer', 'tag' => 'A', 'source' => 'manual', 'auto' => '0'],
+        ]])->assertRedirect();
+
+        $expected = $document;
+        $expected['Not enough Star Coins!']['links'][0]['form'] = 'f2';
+        $expected['Not enough Star Coins!']['t'] = 'V';
+        $expected['Play'] = ['v' => 'Lancer', 't' => 'H', 'i' => 4];
+
+        $this->assertSame($expected, $this->stored($translation));
+    }
+
+    public function test_a_comparison_into_the_game_keeps_the_players_file_and_brings_the_taken_line_whole(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $player = User::factory()->create()->refresh();
+        $main = $this->makeTranslation($owner, self::document());
+
+        $local = self::document();
+        $local['Play'] = ['v' => 'Lance', 't' => 'H', 'i' => 4];
+        $local['Star Coin']['forms']['f1'] = 'mes pièces';
+        $token = $this->openComparison($player, $main, $local, 'local');
+
+        $this->post(route('translations.merge-preview.apply-local', $main), ['selections' => [
+            ['key' => 'Star Coin', 'value' => 'Pièce d\'étoile', 'tag' => 'V', 'source' => 'online', 'auto' => '0',
+                'fields_json' => json_encode(['term' => true, 'forms' => self::document()['Star Coin']['forms']])],
+        ]])->assertRedirect();
+
+        $result = json_decode(Storage::disk('local')->get(MergePreviewToken::CONTENT_DIR . '/' . $token . '.json'), true);
+        $expected = $local;
+        $expected['Star Coin'] = self::document()['Star Coin'];
+
+        $this->assertSame($expected, $result);
+        $this->assertSame(self::document(), $this->stored($main), 'and the published file did not move');
+    }
+
+    // ── what is only read and written back ───────────────────────────────
+
+    public function test_a_comparison_session_hands_the_file_back_as_it_was_sent(): void
+    {
+        $user = User::factory()->create()->refresh();
+        $translation = $this->makeTranslation($user, self::document());
+
+        $token = $this->openComparison($user, $translation, self::document(), 'server');
+
+        $this->assertSame(
+            self::document(),
+            json_decode(Storage::disk('local')->get(MergePreviewToken::CONTENT_DIR . '/' . $token . '.json'), true)
+        );
+    }
+
+    public function test_leaving_a_lineage_copies_the_file_with_every_field(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $contributor = User::factory()->create()->refresh();
+        $uuid = 'lineage-' . uniqid();
+        $this->makeTranslation($owner, ['_uuid' => $uuid, 'Play' => ['v' => 'Jouer', 't' => 'A']], 'public', $uuid);
+        $branch = $this->makeTranslation($contributor, ['_uuid' => $uuid] + array_slice(self::document(), 2), 'branch', $uuid);
+        $branch->forceFill(['parent_id' => Translation::where('file_uuid', $uuid)->where('visibility', 'public')->value('id')])->save();
+
+        $this->actingAs($contributor)->post(route('translations.convert-to-fork', $branch))->assertSessionHasNoErrors();
+
+        $fork = Translation::where('user_id', $contributor->id)->where('visibility', 'public')->latest('id')->first();
+        $this->assertNotNull($fork, 'the branch left its lineage');
+        $expected = json_decode(json_encode($this->stored($branch)), true);
+        $expected['_uuid'] = $fork->file_uuid;
+        $this->assertSame($expected, $this->stored($fork));
+    }
+}

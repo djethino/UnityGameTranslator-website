@@ -40,3 +40,23 @@ export function isLine(key, isShaped) {
 export function isLineEntry(key, value) {
     return isLine(key, lineShaped(value));
 }
+
+/**
+ * Every field of a line other than `v`, `t` and `i`: what the format 2 adds to it (term, forms,
+ * links…) and anything a newer writer put there.
+ *
+ * 🔴 A line TAKEN from another file must bring these with it — a sentence's text shows `[!g*0]`,
+ * and the link that stands behind the marker is one of them. The page sends them with the pick
+ * (the server's TranslationService::rebuildEntry replaces the target's with these), and a file
+ * built in the browser takes them from the same side as the text.
+ */
+export function lineFields(entry) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return {};
+    const { v, t, i, ...fields } = entry;
+    return fields;
+}
+
+/** A line as the file holds it: its text and tag, then the fields of the side it was taken from. */
+export function takenLine(entry, value, tag) {
+    return { v: value, t: tag, ...lineFields(entry) };
+}

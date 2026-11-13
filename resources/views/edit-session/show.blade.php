@@ -1221,7 +1221,8 @@ document.addEventListener('alpine:init', () => {
                         // Keep the ordering index "i" of the previous entry
                         // (the server-side save preserves it the same way)
                         const prevEntry = this.data[sel.key];
-                        const newEntry = { v: sel.value, t: tag };
+                        // Every other field of the line stays (terms, forms, links): the server keeps them too
+                        const newEntry = { ...window.UGT.lineFields(prevEntry), v: sel.value, t: tag };
                         if (prevEntry && typeof prevEntry === 'object' && Number.isInteger(prevEntry.i)) {
                             newEntry.i = prevEntry.i;
                         }

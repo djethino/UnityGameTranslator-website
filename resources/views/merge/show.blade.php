@@ -1822,6 +1822,18 @@ document.addEventListener('alpine:init', () => {
             return branch ? branch.content[key] : undefined;
         },
 
+        /**
+         * The fields a selection sends when it TAKES a line from a contribution — `{ fields }`, or
+         * nothing at all. Nothing for the Main's own column, for a hand edit and for a tag set by
+         * hand: those are about the line where it stands, and the server keeps its fields.
+         */
+        takenFieldsOf(key, data, tagged) {
+            if (tagged || data.source === 'manual' || data.source === 'main') return {};
+            const taken = this.entryOf(key, data.source);
+
+            return taken === undefined ? {} : { fields: window.UGT.lineFields(taken) };
+        },
+
 
         /** Core hook: this screen's rows are the Main's. */
         entryOnFile(key) {
@@ -2094,6 +2106,11 @@ document.addEventListener('alpine:init', () => {
                 // Whether anybody actually claimed this row. The server promotes A to V on a pick,
                 // and this is what tells it apart from a row that merely arrived answered.
                 auto: data.auto === true,
+                // 🔴 A line taken from a contribution is taken whole: its terms, forms and links
+                // go with the text (the server replaces the Main's fields with these). Nothing
+                // is sent for the Main's own line, a hand edit or a tag: those keep what the
+                // Main holds.
+                ...this.takenFieldsOf(key, data, tagged),
                 // The value this page loaded — the common ancestor. The server
                 // refuses to overwrite a line whose stored value no longer
                 // matches it, which is how a save from here stops clobbering

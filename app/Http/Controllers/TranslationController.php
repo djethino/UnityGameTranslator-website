@@ -1394,6 +1394,9 @@ class TranslationController extends Controller
             // Whether the screen answered this row on its own — see resolveMergedTag's $claimed.
             // Optional: a client that predates it only ever sent rows somebody had picked.
             'selections.*.auto' => 'sometimes',
+            // The fields of the line taken from the other side, as a JSON object (types matter:
+            // `term` is a boolean, which a form field would turn into a string)
+            'selections.*.fields_json' => 'sometimes|nullable|string',
             'deletions' => 'sometimes|array',
             'deletions.*' => 'string',
             'settings' => 'sometimes|array',
@@ -1434,10 +1437,19 @@ class TranslationController extends Controller
             $tag = TranslationService::resolveMergedTag(
                 $sel['tag'], $sel['source'], claimed: !filter_var($sel['auto'] ?? false, FILTER_VALIDATE_BOOL));
 
+            // The line taken from the online file brings its own fields into the player's file —
+            // a sentence and the links it shows must come from the same side.
+            try {
+                $taken = TranslationService::takenFields($sel);
+            } catch (\InvalidArgumentException $e) {
+                return back()->withErrors(['error' => 'Invalid selection fields.']);
+            }
+
             $result[$key] = TranslationService::rebuildEntry(
                 $result[$key] ?? null,
                 $service->normalizeContent($sel['value']),
-                $tag
+                $tag,
+                $taken
             );
         }
 
@@ -1499,6 +1511,9 @@ class TranslationController extends Controller
             // Whether the screen answered this row on its own — see resolveMergedTag's $claimed.
             // Optional: a client that predates it only ever sent rows somebody had picked.
             'selections.*.auto' => 'sometimes',
+            // The fields of the line taken from the other side, as a JSON object (types matter:
+            // `term` is a boolean, which a form field would turn into a string)
+            'selections.*.fields_json' => 'sometimes|nullable|string',
             'deletions' => 'sometimes|array',
             'deletions.*' => 'string',
             // Only a side is accepted per setting: the entry itself is copied server-side from
@@ -1539,8 +1554,14 @@ class TranslationController extends Controller
             $tag = TranslationService::resolveMergedTag(
                 $tag, $source, claimed: !filter_var($sel['auto'] ?? false, FILTER_VALIDATE_BOOL));
 
-            // rebuildEntry keeps the ordering index "i" of the existing entry
-            $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag);
+            // The ONE reconstructor (rebuildEntry): keeps "i" and the fields the line holds, or
+            // replaces them with those of the line taken from the other side.
+            try {
+                $taken = TranslationService::takenFields($sel);
+            } catch (\InvalidArgumentException $e) {
+                return back()->withErrors(['error' => 'Invalid selection fields.']);
+            }
+            $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag, $taken);
             $modifiedCount++;
         }
 

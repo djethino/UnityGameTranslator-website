@@ -679,6 +679,7 @@ document.addEventListener('alpine:init', () => {
     // Alpine fires alpine:init, but NOT during the initial HTML parse
     const normalizeLineEndings = window.UGT.normalizeLineEndings;
 const isLineEntry = window.UGT.isLineEntry;
+const { lineFields, takenLine } = window.UGT;
     Alpine.data('mergePreview', () => window.UGT.composeEditor({
         // ⚠ One view whichever way it runs: the two directions show the same two columns and answer
         // the same question, only the target swaps. What must not be shared is the SITTING, and the
@@ -1676,6 +1677,7 @@ const isLineEntry = window.UGT.isLineEntry;
                 if (hasTagChange) {
                     // Explicit tag change wins as-is — same rule as submitResult
                     merged[key] = {
+                        ...lineFields(this.targetEntry(key)),
                         v: isEdited ? this.editedValues[key] : this.tagChanges[key].value,
                         t: this.tagChanges[key].newTag
                     };
@@ -1687,21 +1689,21 @@ const isLineEntry = window.UGT.isLineEntry;
                     if (tag !== 'M' && tag !== 'S') {
                         tag = 'H';
                     }
-                    merged[key] = { v: this.editedValues[key], t: tag };
+                    merged[key] = { ...lineFields(this.targetEntry(key)), v: this.editedValues[key], t: tag };
                 } else if (source === 'local' && key in this.localData) {
                     // Apply same tag rules as server: A → V when selected by human
                     let tag = this.getTag(this.localData[key]);
                     if (tag === 'A') {
                         tag = 'V';
                     }
-                    merged[key] = { v: this.getValue(this.localData[key]), t: tag };
+                    merged[key] = takenLine(this.localData[key], this.getValue(this.localData[key]), tag);
                 } else if (source === 'online' && key in this.onlineData) {
                     // Apply same tag rules as server: A → V when selected by human
                     let tag = this.getTag(this.onlineData[key]);
                     if (tag !== 'M' && tag !== 'S' && tag === 'A') {
                         tag = 'V';
                     }
-                    merged[key] = { v: this.getValue(this.onlineData[key]), t: tag };
+                    merged[key] = takenLine(this.onlineData[key], this.getValue(this.onlineData[key]), tag);
                 }
 
                 // Carry over the ordering index "i" — presentation metadata
@@ -1746,6 +1748,8 @@ const isLineEntry = window.UGT.isLineEntry;
                 const hasOnline = key in this.onlineData;
 
                 let value, tag, sourceType;
+                // The line this row TAKES from a side: its fields travel with it (see lineFields)
+                let takenFrom = null;
                 let isRealChange = false;
 
                 if (hasTagChange) {
@@ -1772,6 +1776,7 @@ const isLineEntry = window.UGT.isLineEntry;
                         value = this.getValue(this.onlineData[key]);
                         tag = this.getTag(this.onlineData[key]);
                         sourceType = 'online';
+                        takenFrom = this.onlineData[key];
                         isRealChange = true;
                     }
                 } else if (hasLocal && !hasOnline && source === 'local') {
@@ -1779,6 +1784,7 @@ const isLineEntry = window.UGT.isLineEntry;
                     value = this.getValue(this.localData[key]);
                     tag = this.getTag(this.localData[key]);
                     sourceType = 'local';
+                    takenFrom = this.localData[key];
                     isRealChange = true;
                 } else if (hasLocal && hasOnline && source === 'local') {
                     // Both exist, local selected — send if the value OR the tag
@@ -1789,6 +1795,7 @@ const isLineEntry = window.UGT.isLineEntry;
                         value = this.getValue(this.localData[key]);
                         tag = this.getTag(this.localData[key]);
                         sourceType = 'local';
+                        takenFrom = this.localData[key];
                         isRealChange = true;
                     }
                 }
@@ -1807,6 +1814,13 @@ const isLineEntry = window.UGT.isLineEntry;
                     // this is what tells that apart from a row the screen answered on its own.
                     { name: `selections[${i}][auto]`, value: this.isUnclaimed(key) ? '1' : '0' }
                 ];
+
+                // 🔴 A line taken from a side is taken WHOLE: its terms, forms and links go with
+                // its text, or the text arrives showing a marker with nothing behind it. A line
+                // reworded by hand or re-tagged keeps the fields it already has (no entry here).
+                if (takenFrom !== null) {
+                    inputs.push({ name: `selections[${i}][fields_json]`, value: JSON.stringify(lineFields(takenFrom)) });
+                }
 
                 for (const input of inputs) {
                     const el = document.createElement('input');

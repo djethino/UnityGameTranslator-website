@@ -271,6 +271,13 @@ class MergeController extends Controller
             if ($sel['source'] === 'tagchange' && !in_array($sel['tag'], ['V', 'A', 'S'], true)) {
                 return back()->withErrors(['error' => 'Invalid tag change value.']);
             }
+            // The fields of a line taken from a contribution travel with it, or the line arrives
+            // without its terms and links. A malformed object is refused, never dropped.
+            try {
+                TranslationService::takenFields($sel);
+            } catch (\InvalidArgumentException $e) {
+                return back()->withErrors(['error' => 'Invalid selection fields.']);
+            }
         }
         // ⚠ **The old separate channel, kept for reading only.** The page stopped filling it: a tag
         // set by hand travels in its row's own entry above. What still arrives here comes from a tab
@@ -376,8 +383,10 @@ class MergeController extends Controller
                 $tag = TranslationService::resolveMergedTag(
                     $tag, $source, claimed: !($sel['auto'] ?? false));
 
-                // rebuildEntry keeps the ordering index "i" of the existing entry
-                $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag);
+                // The ONE reconstructor: keeps "i" and every field the line already holds, or
+                // — for a line taken from a contribution — replaces them with the ones it came with
+                $content[$key] = TranslationService::rebuildEntry(
+                    $content[$key] ?? null, $value, $tag, TranslationService::takenFields($sel));
                 $modifiedCount++;
             }
         }
