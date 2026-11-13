@@ -1298,7 +1298,7 @@ class TranslationService
      */
     public function computeHash(array $json): string
     {
-        return $this->hashDocument($json, (string) ($json['_uuid'] ?? ''));
+        return $this->hashDocument($json, (string) ($json['_uuid'] ?? ''), keepLineEndings: true);
     }
 
     /**
@@ -1329,7 +1329,7 @@ class TranslationService
      */
     public function computeContentHash(array $json): string
     {
-        return $this->hashDocument($json, '', withSettings: true);
+        return $this->hashDocument($json, '', withSettings: true, keepLineEndings: false);
     }
 
     /**
@@ -1371,20 +1371,27 @@ class TranslationService
         return $out;
     }
 
-    private function hashDocument(array $json, string $uuid, bool $withSettings = false): string
+    /**
+     * @param bool $keepLineEndings 🔴 true for file_hash: a carriage return in a text is hashed AS IT
+     *        IS, like `Sync.ContentHash` and like Translation::hashFile (the stored file) do — the
+     *        corpus vector `backspace-formfeed-return-short-forms` holds it. Before (2026-11-13) this
+     *        path turned CR into LF and the two paths of one file disagreed. false for the
+     *        fingerprint that asks « is this somebody else's file », which keeps ignoring line endings.
+     */
+    private function hashDocument(array $json, string $uuid, bool $withSettings = false, bool $keepLineEndings = false): string
     {
         $hashData = [];
         foreach ($json as $key => $value) {
             // Translation keys only — the uuid is written below, at the value this call asks for.
             if (TranslationFileKeys::isLineEntry($key, $value)) {
-                // Normalize keys for cross-platform consistency
-                $normalizedKey = $this->normalizeLineEndings($key);
+                $normalizedKey = $keepLineEndings ? $key : $this->normalizeLineEndings($key);
 
-                // Normalize values (for translation entries with {v, t} format)
-                if (is_array($value) && isset($value['v']) && is_string($value['v'])) {
-                    $value['v'] = $this->normalizeLineEndings($value['v']);
-                } elseif (is_string($value)) {
-                    $value = $this->normalizeLineEndings($value);
+                if (!$keepLineEndings) {
+                    if (is_array($value) && isset($value['v']) && is_string($value['v'])) {
+                        $value['v'] = $this->normalizeLineEndings($value['v']);
+                    } elseif (is_string($value)) {
+                        $value = $this->normalizeLineEndings($value);
+                    }
                 }
 
                 $hashData[$normalizedKey] = self::hashableEntry($value);

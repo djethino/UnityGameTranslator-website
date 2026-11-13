@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Translation;
 use App\Services\TranslationService;
 use App\Support\Placeholders;
+use App\Support\TemplateIds;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFormat;
 use PHPUnit\Framework\TestCase;
@@ -37,6 +38,8 @@ class CorpusTest extends TestCase
         return [
             'sync/content_hash' => fn (array $in) => (new TranslationService())
                 ->computeHash(($in['lines'] ?? []) + ['_uuid' => $in['uuid'] ?? '']),
+            'template_ids/of' => fn (array $in) => TemplateIds::of($in['key'] ?? ''),
+            'template_ids/collision' => fn (array $in) => TemplateIds::collision($in['keys'] ?? [])['code'] ?? null,
             'translation_file_keys/is_metadata_key' => fn (array $in) => TranslationFileKeys::isMetadata($in['key'] ?? ''),
             'translation_file_keys/is_line' => fn (array $in) => TranslationFileKeys::isLine($in['key'] ?? '', (bool) ($in['line_shaped'] ?? false)),
             'settings/all' => fn (array $in) => Translation::SETTINGS_SECTIONS,
