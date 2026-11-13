@@ -449,8 +449,9 @@ class MergeViewStateTest extends TestCase
         // ⚠ A contribution can be a TAG and not a word: reading the Main's machine translation
         // and marking it correct changes no text. Comparing values alone dropped every one of
         // them — seventeen on that lineage, none ever settled.
+        // Now the socle's `same` — the tag, the words AND the fields of the format 2 — not the two compared by hand.
         $this->assertStringContainsString(
-            'this.getTag(entry) === this.getTag(mainEntry)) continue;', $html);
+            "this.linesAgree(entry, 'branch_' + branch.id, mainEntry, 'main')) continue;", $html);
 
         // ⚠ The button counts what it is about to answer with the SAME method that answers it.
         // Counting every unanswered key instead offered to settle 2480 lines both sides already
