@@ -85,6 +85,18 @@
              above. Shown only while there is something to find, or while it is on: a box that
              vanished with the last repair would leave the filter on and the grid empty, with
              nothing to uncheck. --}}
+        {{-- Rows whose term changed after the sentence was written. A facet on top of the others, shown
+             only while there is something to find or while it is on (the same rule as the box beside). --}}
+        <div class="flex items-center gap-x-3 shrink-0" x-show="tagCounts.review > 0 || filters.reviewOnly" x-cloak>
+            <label class="flex items-center gap-2 cursor-pointer" title="{{ __('editor.review_tooltip') }}">
+                <input type="checkbox" :checked="filters.reviewOnly" @change="toggleFilter('reviewOnly')"
+                    class="rounded bg-gray-700 border-gray-600 text-cyan-600">
+                <span class="text-cyan-300">
+                    <i class="fas fa-rotate mr-1"></i>{{ __('editor.review_filter') }}
+                    (<span x-text="tagCounts.review"></span>)
+                </span>
+            </label>
+        </div>
         <div class="flex items-center gap-x-3 shrink-0" x-show="tagCounts.broken > 0 || filters.brokenOnly" x-cloak>
             <label class="flex items-center gap-2 cursor-pointer" title="{{ __('progress.broken_placeholders') }}">
                 <input type="checkbox" :checked="filters.brokenOnly" @change="toggleFilter('brokenOnly')"

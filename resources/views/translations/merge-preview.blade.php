@@ -1234,6 +1234,12 @@ const { lineFields, takenLine } = window.UGT;
             return id === this.targetSource() && this.isEdited(key);
         },
 
+        /** « Needs review » is asked of the target side's line, the one this comparison writes, unless it is being reworded. */
+        reviewEntries(key) {
+            const id = this.targetSource();
+            return this.isEdited(key) ? [] : [[this.entryOf(key, id), id]];
+        },
+
         /** Core hook: a side's links are read against that side's own file. */
         termDictionary(side) {
             return (key) => (side === 'local' ? this.localData : this.onlineData)[key];

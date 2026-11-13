@@ -639,6 +639,7 @@
                                                 title="{{ __('merge.placeholder_repaired_hint') }}">
                                                 <i class="fas fa-check mr-1"></i>{{ __('merge.placeholder_repaired') }}
                                             </span>
+                                            <x-editor.review-badge />
                                             <span class="editor-text" x-show="isEdited(key)" x-safe-html="highlightValue(editedValues[key])"></span>
                                             <span class="editor-text" x-show="!isEdited(key)" x-safe-html="mainValueHtml(key)"></span>
                                         </span>
@@ -1685,6 +1686,11 @@ document.addEventListener('alpine:init', () => {
             return this.differenceHtml(
                 branch.content[key], 'branch_' + branch.id,
                 key in this.mainData ? this.mainData[key] : null, 'main');
+        },
+
+        /** « Needs review » is asked of the Main's line, the one this merge writes, unless it is being reworded. */
+        reviewEntries(key) {
+            return this.isEdited(key) ? [] : [[this.mainData[key], 'main']];
         },
 
         /**

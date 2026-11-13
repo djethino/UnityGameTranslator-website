@@ -136,6 +136,9 @@ export function editorCore(config) {
     /** Same, for the value ON FILE: what the broken-placeholder filter keeps listed after a fix. */
     const storedVerdicts = new Map();
 
+    // « Needs review » verdicts, one per line object (see needsReview). Closure state like the two above.
+    const termVerdicts = new WeakMap();
+
     return {
         // ── Workbench mode (see editor-workbench.js) ──────────────────────
         ...editorWorkbench(),
@@ -327,6 +330,7 @@ export function editorCore(config) {
         /** The socle's case rule, once its table is loaded (rules/casing.js); none before, and for a file with no link. */
         termCasing: {},
         _termCasingRequested: false,
+        _termCasingReady: false,
 
         /**
          * Page hook: where the links of a side are read. A function key → line of THAT side's file (the
@@ -334,6 +338,16 @@ export function editorCore(config) {
          * column…), or null on a screen that reads none. A link points at a line of its own file.
          */
         termDictionary(side) { return null; },
+
+        /** The table is a chunk of its own: asked for only when a file really holds a link. */
+        _askForTermCasing() {
+            if (this._termCasingRequested) return;
+            this._termCasingRequested = true;
+            window.UGT.loadCasing().then((casing) => {
+                this.termCasing = casing;
+                this._termCasingReady = true;
+            });
+        },
 
         /**
          * What a stored line shows, as the clear text and its passages — or null when the line holds no
@@ -346,16 +360,54 @@ export function editorCore(config) {
             const dictionary = this.termDictionary(side);
             if (!dictionary) return null;
 
-            // The table is a chunk of its own: asked for only when a file really holds a link
-            if (!this._termCasingRequested) {
-                this._termCasingRequested = true;
-                window.UGT.loadCasing().then((casing) => { this.termCasing = casing; });
-            }
+            this._askForTermCasing();
 
             return readLine(entry, (key) => {
                 const line = dictionary(key);
                 return typeof line === 'string' ? { v: line } : (line ?? undefined);
             }, { fileFormat: 2, casing: this.termCasing });
+        },
+
+        /**
+         * Page hook: the lines of this row that the file being WRITTEN holds, as [[entry, side]] — the
+         * ones « needs review » is asked of (a term moved under a sentence of the file you are about to
+         * save). Empty for a row the person is rewording: they are reading it now. The other columns are
+         * somebody else's proposals, which arbitration reads anyway.
+         */
+        reviewEntries(key) { return []; },
+
+        /** Is a term of this row's line changed since the sentence was written? */
+        rowNeedsReview(key) {
+            return this.reviewEntries(key).some(([entry, side]) => this.needsReview(entry, side));
+        },
+
+        /**
+         * One line's verdict, remembered against the line AND the term lines its links point at, so a
+         * rerender asks nothing and a term edited (a live push replaces its line) is read again. The
+         * count and the filter ask it of every row of the file on every recompute: this keeps it to one
+         * pass per change, not one per cell.
+         *
+         * ⚠ A link that asks for a case, while the case table is still on its way, would read as
+         * « changed » (its text as written is not what was confirmed): no verdict, rather than a false one.
+         */
+        needsReview(entry, side) {
+            if (entry === null || typeof entry !== 'object' || !Array.isArray(entry.links) || entry.links.length === 0) return false;
+
+            const dictionary = this.termDictionary(side);
+            if (!dictionary) return false;
+
+            this._askForTermCasing();
+            if (!this._termCasingReady && entry.links.some((link) => link.case)) return false;
+
+            const terms = entry.links.map((link) => dictionary(link.to));
+            const known = termVerdicts.get(entry);
+            if (known && known.side === side && known.casing === this.termCasing
+                && known.terms.length === terms.length && known.terms.every((term, i) => term === terms[i])) return known.answer;
+
+            const view = this.lineViewOf(entry, side);
+            const answer = view !== null && view.passages.some((passage) => passage.needsReview);
+            termVerdicts.set(entry, { side, terms, casing: this.termCasing, answer });
+            return answer;
         },
 
         /** The text of a stored line as a person reads it: clear when it holds links, the plain value otherwise. */
@@ -393,7 +445,7 @@ export function editorCore(config) {
         // 🔴 brokenOnly declared HERE, whatever the page lists: restoreUiState only puts back
         // the filters the object already has, and no page listed this one — it is set by the
         // banner — so it was the one filter a reload never brought back (2026-09-18).
-        filters: { brokenOnly: false, ...config.filters },
+        filters: { brokenOnly: false, reviewOnly: false, ...config.filters },
         searchQuery: '',
         // Debounced copy actually used by the filtering pipeline: on large
         // RPG files (tens of thousands of keys) re-filtering on every
@@ -435,7 +487,7 @@ export function editorCore(config) {
         // ── filteredKeys memoization (see the getter) ─────────────────────
         _fkVersion: 0,
         _fkCache: [],
-        _tagCounts: { H: 0, V: 0, A: 0, S: 0, M: 0, total: 0, broken: 0 },
+        _tagCounts: { H: 0, V: 0, A: 0, S: 0, M: 0, total: 0, broken: 0, review: 0 },
 
         /**
          * Wire persistence + the memoized filter pipeline. Call from the
@@ -1116,12 +1168,15 @@ export function editorCore(config) {
             // with a "Fixed" mark in place of the warning (isRepairedUnsaved). The banner still
             // counts what is left to fix.
             const brokenOnly = this.filters.brokenOnly === true;
+            const reviewOnly = this.filters.reviewOnly === true;
             const keys = this.allKeys.filter(key => {
                 if (brokenOnly) {
                     if (!this.hasPlaceholderWarning(key) && !this.wasBrokenOnFile(key)) return false;
                 } else if (!this.rowPassesFilters(key)) {
                     return false;
                 }
+                // « Needs review »: a facet, on top of the others — it asks a question about the row, not about a tag
+                if (reviewOnly && !this.rowNeedsReview(key)) return false;
                 if (query && !this.rowMatchesSearch(key, query)) return false;
                 return true;
             });
@@ -1980,12 +2035,13 @@ export function editorCore(config) {
         rowQualityTag(key) { return null; },
 
         _computeTagCounts() {
-            const counts = { H: 0, V: 0, A: 0, S: 0, C: 0, total: 0, broken: 0 };
+            const counts = { H: 0, V: 0, A: 0, S: 0, C: 0, total: 0, broken: 0, review: 0 };
             for (const key of this.allKeys) {
                 if (this.isDeleted(key)) continue;
                 // Not a band — a line is H and broken at once — but the same pass: the banner over
                 // the grid states the projected count, the way the server's card states the saved one.
                 if (this.hasPlaceholderWarning(key)) counts.broken++;
+                if (this.rowNeedsReview(key)) counts.review++;
                 const tag = this.rowQualityTag(key);
                 // M is the mod's own interface, not the game's text. The server keeps no counter
                 // for it and neither the mod's bar nor the site's shows it, so counting it here

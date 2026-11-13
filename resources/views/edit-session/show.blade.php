@@ -291,6 +291,7 @@
                                     title="{{ __('merge.placeholder_repaired_hint') }}">
                                     <i class="fas fa-check mr-1"></i>{{ __('merge.placeholder_repaired') }}
                                 </span>
+                                <x-editor.review-badge />
                                 {{-- The player's AI is working on this line --}}
                                 <span x-show="retranslating[key]" x-cloak
                                     class="inline-block mb-1 px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300 text-xs">
@@ -745,6 +746,11 @@ document.addEventListener('alpine:init', () => {
         },
 
         // ── Shared-core callbacks ────────────────────────────────────────
+
+        /** « Needs review » is asked of the line this session will write, unless it is being reworded. */
+        reviewEntries(key) {
+            return this.isEdited(key) ? [] : [[this.data[key], 'file']];
+        },
 
         /** Links are read against the one file this session holds. */
         termDictionary(side) {

@@ -177,3 +177,94 @@ test('a link whose term is not in the dictionary still shows what it read when i
     assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
     assert.ok(html.includes('term-review'), 'and it is to read again: the term is gone');
 });
+
+// ── « Needs review » ────────────────────────────────────────────────────────────────────────────
+
+function reviewEditor(lines, dictionary) {
+    const core = editor({ dictionary });
+    core.data = lines;
+    core.allKeys = Object.keys(lines);
+    core.reviewEntries = (key) => [[core.data[key], 'file']];
+    core.rowPassesFilters = () => true;
+    core.rowMatchesSearch = () => true;
+    core.rowSortValue = () => 0;
+    return core;
+}
+
+const stale = () => sentence([{ to: 'Star Coin', form: 'f1', by: 'A', was: 'anciennes pièces' }]);
+
+test('a row needs review when a term moved under its sentence, and not otherwise', async () => {
+    const core = reviewEditor({ fresh: sentence(), old: stale(), plain: { v: 'Jouer', t: 'A' } }, (key) => terms[key]);
+    await Promise.resolve(); // the case table arrives
+
+    assert.equal(core.rowNeedsReview('fresh'), false);
+    assert.equal(core.rowNeedsReview('old'), true);
+    assert.equal(core.rowNeedsReview('plain'), false);
+});
+
+test('the verdict is remembered, and read again when the term it depends on changes', async () => {
+    let lookups = 0;
+    let moved = false;
+    const core = reviewEditor({ s: sentence() }, (key) => {
+        lookups++;
+        return moved ? { ...terms[key], forms: { f1: 'pièces stellaires' } } : terms[key];
+    });
+    await Promise.resolve();
+
+    assert.equal(core.rowNeedsReview('s'), false);
+    const once = lookups;
+    core.rowNeedsReview('s');
+    core.rowNeedsReview('s');
+    // One lookup per link to check the memo's key, none to read the line again
+    assert.equal(lookups - once, 2);
+
+    moved = true; // a live push replaced the term's line
+    assert.equal(core.rowNeedsReview('s'), true, 'the term moved: read again');
+});
+
+test('a line with no link costs the count one property read: no dictionary, no case table', () => {
+    casingRequests = 0;
+    const lines = Object.fromEntries(Array.from({ length: 2000 }, (_, i) => [`k${i}`, { v: `texte ${i}`, t: 'A' }]));
+    const core = reviewEditor(lines, (key) => terms[key]);
+    core.asked.length = 0;
+
+    for (const key of core.allKeys) core.rowNeedsReview(key);
+
+    assert.deepEqual(core.asked, []);
+    assert.equal(casingRequests, 0);
+});
+
+test('while the case table is on its way, a link that asks for a case gives no verdict rather than a false one', async () => {
+    const cased = sentence([{ to: 'Key', case: 'lower-first', by: 'A', was: 'touche' }], '[!g*0]');
+    const core = reviewEditor({ s: cased }, (key) => terms[key]);
+
+    assert.equal(core.rowNeedsReview('s'), false, 'before the table: unknown, not « changed »');
+    await Promise.resolve();
+    assert.equal(core.rowNeedsReview('s'), false, 'after: « Touche » lowered is « touche », as confirmed');
+
+    const other = reviewEditor({ s: sentence([{ to: 'Key', case: 'lower-first', by: 'A', was: 'autre' }], '[!g*0]') }, (key) => terms[key]);
+    assert.equal(other.rowNeedsReview('s'), false, 'before the table: no verdict');
+    await Promise.resolve();
+    assert.equal(other.rowNeedsReview('s'), true, 'after: it really changed');
+});
+
+test('the filter keeps the rows that need review, on top of the other filters', async () => {
+    const core = reviewEditor({ fresh: sentence(), old: stale(), plain: { v: 'Jouer', t: 'A' } }, (key) => terms[key]);
+    await Promise.resolve();
+
+    core.filters.reviewOnly = false;
+    assert.deepEqual([...core._computeFilteredKeys()].sort(), ['fresh', 'old', 'plain']);
+
+    core.filters.reviewOnly = true;
+    assert.deepEqual(core._computeFilteredKeys(), ['old']);
+
+    core.rowPassesFilters = (key) => key !== 'old';
+    assert.deepEqual(core._computeFilteredKeys(), [], 'a row another filter hides stays hidden');
+});
+
+test('a row being reworded is not asked: the person is reading it', () => {
+    const core = reviewEditor({ old: stale() }, (key) => terms[key]);
+    core.reviewEntries = () => [];
+
+    assert.equal(core.rowNeedsReview('old'), false);
+});

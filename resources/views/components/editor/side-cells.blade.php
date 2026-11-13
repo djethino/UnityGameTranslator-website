@@ -98,6 +98,7 @@
                       title="{{ __('merge.placeholder_repaired_hint') }}">
                     <i class="fas fa-check mr-1"></i>{{ __('merge.placeholder_repaired') }}
                 </span>
+                <x-editor.review-badge />
             @endif
             <span class="editor-text" x-safe-html="valueHtmlOf(key, '{{ $side }}')"></span>
         </span>

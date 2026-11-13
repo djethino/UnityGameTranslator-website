@@ -149,6 +149,14 @@
         <i class="fas fa-pen text-purple-400"></i>
     </label>
     </div>
+    {{-- Needs review: the same box as the ordinary bar's, and under the same condition (see filter-bar) --}}
+    <label class="flex items-center gap-1 text-xs cursor-pointer shrink-0" title="{{ __('editor.review_tooltip') }}"
+           x-show="tagCounts.review > 0 || filters.reviewOnly" x-cloak>
+        <input type="checkbox" :checked="filters.reviewOnly" @change="toggleFilter('reviewOnly')"
+               class="rounded bg-gray-700 border-gray-600 text-cyan-600">
+        <i class="fas fa-rotate text-cyan-300"></i>
+        <span class="text-cyan-300 tabular-nums" x-text="tagCounts.review"></span>
+    </label>
     {{-- The same box as the ordinary bar's, and under the same condition (see filter-bar) --}}
     <label class="flex items-center gap-1 text-xs cursor-pointer shrink-0" title="{{ __('progress.broken_placeholders') }}"
            x-show="tagCounts.broken > 0 || filters.brokenOnly" x-cloak>
