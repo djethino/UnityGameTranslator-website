@@ -338,6 +338,7 @@ class MergeController extends Controller
         // Normalize line endings in file content before parsing
         $rawContent = $this->translationService->normalizeContent($rawContent);
         $content = json_decode($rawContent, true);
+        $before = $content;
         if (!is_array($content)) {
             return back()->withErrors(['error' => 'Invalid translation file format.']);
         }
@@ -436,7 +437,7 @@ class MergeController extends Controller
 
         // What any writer owes the file, asked of every line this merge rebuilt — before anything is
         // written (TranslationService::refusalOfWrite). The whole merge is refused, naming the line.
-        if ($refusal = $this->translationService->refusalOfWrite($content, $modifiedKeys)) {
+        if ($refusal = $this->translationService->refusalOfWrite($content, $modifiedKeys, $before)) {
             return back()->withErrors(['error' => $refusal['words']]);
         }
 

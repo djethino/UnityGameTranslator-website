@@ -183,38 +183,94 @@ class TranslationService
      * @param list<string> $keys the keys of the lines the write touched
      * @return array{code: string, words: string}|null
      */
-    public function refusalOfWrite(array $content, array $keys): ?array
+    public function refusalOfWrite(array $content, array $keys, ?array $before = null): ?array
     {
         $fileFormat = Translation::formatOf($content);
-        $lines = [];
-        foreach ($content as $key => $value) {
-            if (TranslationFileKeys::isLineEntry($key, $value) && is_array($value)) {
-                $lines[(string) $key] = LineEndings::ofLine($value);
-            }
-        }
+        $lines = $this->linesForWriteRules($content);
         $lists = is_array($content['_lists']['lists'] ?? null) ? $content['_lists']['lists'] : [];
-        $hasList = fn (string $name) => array_key_exists($name, $lists);
-        $entryOf = fn (string $key) => $lines[$key] ?? null;
 
         $template = false;
         foreach ($keys as $key) {
             if (!isset($lines[$key])) {
                 continue;
             }
-            if ($fileFormat >= 2) {
-                $problem = LineShape::problem($lines[$key], knownMembersOnly: true);
-                if ($problem !== null) {
-                    return ['code' => 'line-shape', 'words' => "The line \"$key\": $problem."];
-                }
-            }
-            $refusal = LineWrites::refusal($key, $lines[$key], $fileFormat, $entryOf, $hasList, false, null);
+            $refusal = $this->refusalOfLine($lines, $lists, $fileFormat, $key);
             if ($refusal !== null) {
                 return $refusal;
             }
             $template = $template || LineMarkers::closedSlots($key) !== [];
         }
 
+        // 🔴 **A write may break ANOTHER line.** A term that loses a written form a sentence cites, or
+        // is turned into something a link cannot point at, leaves that sentence with a link that reads
+        // nothing: the line that breaks is not one of those written. So the sentences that link to a
+        // line written here are asked too — but only for what THIS write broke: one that already
+        // failed the same way before is not this write's fault, and must not stop an unrelated edit.
+        $touched = array_flip(array_map('strval', $keys));
+        $before = $before === null ? null : $this->linesForWriteRules($before);
+        foreach ($lines as $key => $line) {
+            $key = (string) $key;
+            if (isset($touched[$key]) || !is_array($line['links'] ?? null)) {
+                continue;
+            }
+            $cites = false;
+            foreach ($line['links'] as $link) {
+                if (is_array($link) && isset($touched[(string) ($link['to'] ?? '')])) {
+                    $cites = true;
+                    break;
+                }
+            }
+            if (!$cites) {
+                continue;
+            }
+
+            $now = $this->refusalOfLine($lines, $lists, $fileFormat, $key);
+            if ($now === null) {
+                continue;
+            }
+            $was = $before === null ? null : $this->refusalOfLine($before, $lists, $fileFormat, $key);
+            if ($was !== null && $was['code'] === $now['code']) {
+                continue;
+            }
+
+            return ['code' => $now['code'], 'words' => $now['words'] . ' (this change would break it.)'];
+        }
+
         return $template && $fileFormat >= 2 ? TemplateIds::collision(array_keys($lines)) : null;
+    }
+
+    /** The lines of a decoded file as the write rules read them: LF alone, line entries only. @return array<string, array> */
+    private function linesForWriteRules(array $content): array
+    {
+        $lines = [];
+        foreach ($content as $key => $value) {
+            if (TranslationFileKeys::isLineEntry($key, $value) && is_array($value)) {
+                $lines[(string) $key] = LineEndings::ofLine($value);
+            }
+        }
+
+        return $lines;
+    }
+
+    /** What any writer owes the file for one line: its shape (format 2) and the rules of LineWrites. */
+    private function refusalOfLine(array $lines, array $lists, int $fileFormat, string $key): ?array
+    {
+        if ($fileFormat >= 2) {
+            $problem = LineShape::problem($lines[$key], knownMembersOnly: true);
+            if ($problem !== null) {
+                return ['code' => 'line-shape', 'words' => "The line \"$key\": $problem."];
+            }
+        }
+
+        return LineWrites::refusal(
+            $key,
+            $lines[$key],
+            $fileFormat,
+            fn (string $other) => $lines[$other] ?? null,
+            fn (string $name) => array_key_exists($name, $lists),
+            false,
+            null
+        );
     }
 
     /**

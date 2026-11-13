@@ -308,6 +308,7 @@ class EditSessionController extends Controller
         $rawContent = file_get_contents($path);
         $rawContent = $service->normalizeContent($rawContent);
         $content = json_decode($rawContent, true);
+        $before = $content;
         if (!is_array($content)) {
             return response()->json(['error' => __('merge_preview.error_invalid_json')], 422);
         }
@@ -360,7 +361,7 @@ class EditSessionController extends Controller
         }
 
         // What any writer owes the file, asked of the lines just rebuilt (TranslationService::refusalOfWrite)
-        if ($refusal = $service->refusalOfWrite($content, $modifiedKeys)) {
+        if ($refusal = $service->refusalOfWrite($content, $modifiedKeys, $before)) {
             return response()->json(['message' => $refusal['words'], 'errors' => ['selections' => [$refusal['words']]]], 422);
         }
 

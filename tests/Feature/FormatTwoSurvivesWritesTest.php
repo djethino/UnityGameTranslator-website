@@ -656,4 +656,61 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $line = json_decode(file_get_contents($session->getContentFilePath()), true)[self::SENTENCE];
         $this->assertSame(['v' => 'Il manque des sous !', 't' => 'H', 'i' => 2], $line);
     }
+
+    // ── a write may break ANOTHER line: the batch is judged whole ──
+
+    public function test_taking_a_form_away_from_a_term_that_a_sentence_cites_is_refused_naming_the_sentence(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        // The sentence's link says form f1 of Star Coin; the term line is rewritten without f1
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Star Coin', 'value' => "Pièce d'étoile", 'tag' => 'V', 'source' => 'tagchange',
+                'fields' => ['term' => true, 'forms' => ['f2' => "de la pièce d'étoile"]]],
+        ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'form f1') && str_contains($m, 'would break it'));
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_a_sentence_already_broken_the_same_way_does_not_stop_an_unrelated_change_to_its_term(): void
+    {
+        $document = self::document();
+        $document[self::SENTENCE]['links'][0]['form'] = 'f9'; // cites a form the term never had: broken BEFORE
+        $session = $this->openLiveSession($document);
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Star Coin', 'value' => 'Pièce rare', 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertOk();
+
+        $this->assertSame('Pièce rare', json_decode(file_get_contents($session->getContentFilePath()), true)['Star Coin']['v']);
+    }
+
+    public function test_marking_a_sentence_that_shows_a_link_as_a_term_is_refused(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        // A term does not cite another term: a sentence turned into one may not hold a marker
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => 'Pas assez de [!g*0] !', 'tag' => 'A', 'source' => 'tagchange',
+                'fields' => ['term' => true, 'links' => self::document()[self::SENTENCE]['links']]],
+        ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'a term does not cite another term'));
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_putting_a_marker_in_a_cited_term_is_refused_at_the_sentence_that_cites_it(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        // The term now shows a link marker of its own: the sentence that cites it would show a marker
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Star Coin', 'value' => "Pièce [!g*0] d'étoile", 'tag' => 'V', 'source' => 'tagchange',
+                'fields' => ['term' => true, 'forms' => ['f1' => "pièces d'étoile"]]],
+        ]])->assertStatus(422);
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
 }
