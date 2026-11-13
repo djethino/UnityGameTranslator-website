@@ -324,6 +324,7 @@ class EditSessionController extends Controller
         }
 
         $modifiedCount = 0;
+        $modifiedKeys = [];
         foreach ($request->input('selections', []) as $sel) {
             $key = $service->normalizeContent($sel['key']);
 
@@ -346,7 +347,13 @@ class EditSessionController extends Controller
 
             // rebuildEntry keeps the ordering index "i" of the existing entry
             $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag);
+            $modifiedKeys[] = $key;
             $modifiedCount++;
+        }
+
+        // What any writer owes the file, asked of the lines just rebuilt (TranslationService::refusalOfWrite)
+        if ($refusal = $service->refusalOfWrite($content, $modifiedKeys)) {
+            return response()->json(['message' => $refusal['words'], 'errors' => ['selections' => [$refusal['words']]]], 422);
         }
 
         // Deletions — same guard as selections: metadata keys are untouchable

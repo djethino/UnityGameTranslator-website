@@ -341,6 +341,7 @@ class MergeController extends Controller
 
         // Apply modifications
         $modifiedCount = 0;
+        $modifiedKeys = [];
         $conflicts = [];
         if (!empty($selections)) {
             foreach ($selections as $sel) {
@@ -387,6 +388,7 @@ class MergeController extends Controller
                 // — for a line taken from a contribution — replaces them with the ones it came with
                 $content[$key] = TranslationService::rebuildEntry(
                     $content[$key] ?? null, $value, $tag, TranslationService::takenFields($sel));
+                $modifiedKeys[] = $key;
                 $modifiedCount++;
             }
         }
@@ -423,9 +425,16 @@ class MergeController extends Controller
 
                     // Update with new tag, keep the value (and the ordering index "i")
                     $content[$key] = TranslationService::rebuildEntry($content[$key], $currentValue, $newTag);
+                    $modifiedKeys[] = $key;
                     $tagChangedCount++;
                 }
             }
+        }
+
+        // What any writer owes the file, asked of every line this merge rebuilt — before anything is
+        // written (TranslationService::refusalOfWrite). The whole merge is refused, naming the line.
+        if ($refusal = $this->translationService->refusalOfWrite($content, $modifiedKeys)) {
+            return back()->withErrors(['error' => $refusal['words']]);
         }
 
         // Settings taken from branches. Each winning entry is COPIED from the branch's own file

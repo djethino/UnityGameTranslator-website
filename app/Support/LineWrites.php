@@ -241,6 +241,9 @@ final class LineWrites
             if (is_string($link['was'] ?? null) && str_contains($link['was'], "\r")) {
                 return "the `was` of link $i";
             }
+            if (is_string($link['own'] ?? null) && str_contains($link['own'], "\r")) {
+                return "the own writing of link $i";
+            }
             if (is_string($link['to'] ?? null) && str_contains($link['to'], "\r")) {
                 return "the target of link $i";
             }
@@ -284,7 +287,7 @@ final class LineWrites
         foreach ($previous === null ? [] : self::links($previous) as $old) {
             if (($old['to'] ?? null) === ($link['to'] ?? null) && ($old['form'] ?? null) === ($link['form'] ?? null)
                 && ($old['case'] ?? null) === ($link['case'] ?? null) && ($old['by'] ?? null) === ($link['by'] ?? null)
-                && ($old['was'] ?? null) === ($link['was'] ?? null)) {
+                && ($old['was'] ?? null) === ($link['was'] ?? null) && ($old['own'] ?? null) === ($link['own'] ?? null)) {
                 return true;
             }
         }

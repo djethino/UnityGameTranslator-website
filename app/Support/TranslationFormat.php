@@ -50,6 +50,32 @@ final class TranslationFormat
         return $engineVersion !== null && $engineVersion > 1 ? $engineVersion : 1;
     }
 
+    /**
+     * The format a file must be STAMPED with (`_engine_version`): that of what it CONTAINS, never
+     * the format its writer happens to speak. 2 only when the file holds something of the format 2
+     * — a game's list section (`_lists`) or a line with a field of it — else 1.
+     *
+     * 🔴 Port of `common/TranslationFormat.OfContent`, held to the `of_content` cases of
+     * resources/corpus/rules/translation_format.json. A marker-looking text with no link is the
+     * game's own and proves nothing; a file that loses its last field of the format 2 is a format 1
+     * file again.
+     *
+     * @param iterable<array<string, mixed>|string> $lines the file's lines, decoded
+     */
+    public static function ofContent(bool $holdsGameLists, iterable $lines): int
+    {
+        if ($holdsGameLists) {
+            return 2;
+        }
+        foreach ($lines as $line) {
+            if (is_array($line) && LineFields::hasAny($line)) {
+                return 2;
+            }
+        }
+
+        return 1;
+    }
+
     public static function reads(int $readsUpTo, int $fileFormat): bool
     {
         return $fileFormat <= $readsUpTo;

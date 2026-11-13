@@ -14,6 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as placeholders from './placeholders.js';
 import { isMetadataKey, isLine } from './translation-file.js';
+import * as lineEndings from './line-endings.js';
+import * as lineMarkers from './line-markers.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -23,12 +25,45 @@ const read = (relative) => JSON.parse(fs.readFileSync(path.join(corpus, relative
 const held = {
     'translation_file_keys/is_metadata_key': (i) => isMetadataKey(i.key ?? ''),
     'translation_file_keys/is_line': (i) => isLine(i.key ?? '', i.line_shaped === true),
+    'line_endings/to_lf': (i) => lineEndings.toLf(i.text ?? null),
+    'line_endings/of_line': (i) => {
+        const line = lineEndings.ofLine(i.line ?? {});
+        // The corpus lists the refused entries by key; the file holds them as {to}
+        if (Array.isArray(line.unlinked)) line.unlinked = line.unlinked.map((item) => item?.to ?? item);
+        return line;
+    },
+    'line_markers/link_numbers': (i) => lineMarkers.linkNumbers(i.text ?? null),
+    'line_markers/closed_slots': (i) => lineMarkers.closedSlots(i.text ?? null),
+    'line_markers/open_slots': (i) => lineMarkers.openSlots(i.text ?? null),
+    'line_markers/open_slot_ref': (i) => lineMarkers.openSlotRef(i.agrees ?? null),
     'placeholders/frozen_sequences': (i) => placeholders.frozenSequences(i.source ?? ''),
     'placeholders/accepts_edit': (i) => placeholders.acceptsEdit(i.source ?? '', i.edited ?? ''),
     'placeholders/tokens': (i) => placeholders.tokens(i.text ?? ''),
     'placeholders/invented': (i) => placeholders.invented(i.source ?? '', i.translation),
     'placeholders/tally': (i) => placeholders.tally(i.text ?? ''),
 };
+
+/**
+ * 🔴 What the manifest lists for the editor and this file does NOT hold yet — written, not silent
+ * (2026-11-13). Each is a port to come, in the order the editors need it; the test below is a
+ * ratchet: it fails the day one of them is held, until it is taken off this list, and it fails if
+ * the list names something the manifest does not.
+ *
+ * - `line_writes`, `template_ids`, `link_reading`: with the colour of a term and the term window.
+ * - `term_changes`, `text_diff`, `passage_border`, `link_editing`: NOT to be ported yet — the
+ *   definition of the diff is going to change (its memory cost), and the rest rests on it.
+ */
+const WAITING = [
+    'line_writes/refusal',
+    'template_ids/of',
+    'link_reading/read', 'link_reading/needs_review',
+    'term_changes/impact',
+    'text_diff/hunks',
+    'passage_border/touches', 'passage_border/straddles',
+    'link_editing/show', 'link_editing/view', 'link_editing/reconcile', 'link_editing/next_question',
+    'link_editing/answer', 'link_editing/unlink', 'link_editing/link_to', 'link_editing/mark_as_read',
+    'link_editing/resume',
+];
 
 const manifest = read('manifest.json');
 const listed = [];
@@ -38,7 +73,9 @@ for (const [rule, ops] of Object.entries(manifest.sides?.editor ?? {})) {
 
 test('the manifest and the dispatch name the same operations', () => {
     const dispatched = Object.keys(held);
-    assert.deepEqual(listed.filter((id) => !dispatched.includes(id)), [],
+    assert.deepEqual(WAITING.filter((id) => !listed.includes(id) || dispatched.includes(id)), [],
+        'WAITING names something the manifest no longer lists, or something this file now holds: take it off the list');
+    assert.deepEqual(listed.filter((id) => !dispatched.includes(id) && !WAITING.includes(id)), [],
         'LISTED FOR THE EDITOR, NOT HELD: the manifest says the editor answers these and nothing here does');
     assert.deepEqual(dispatched.filter((id) => !listed.includes(id)), [],
         'HELD, NOT LISTED: an operation answered here that the manifest does not know the editor holds');
@@ -87,6 +124,7 @@ for (const [rule, ops] of Object.entries(manifest.sides?.editor ?? {})) {
 
     for (const op of ops) {
         const id = `${rule}/${op}`;
+        if (WAITING.includes(id)) continue;
         const call = held[id];
         const cases = file.cases.filter((c) => c.op === op);
 

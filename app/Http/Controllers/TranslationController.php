@@ -1421,6 +1421,7 @@ class TranslationController extends Controller
         // own file coming back to them, and everything they never arbitrated must survive
         // untouched — including the metadata that carries its lineage.
         $result = $local;
+        $modifiedKeys = [];
 
         foreach ($request->input('selections', []) as $i => $sel) {
             $emptyKey = $service->normalizeContent($sel['key']);
@@ -1458,6 +1459,13 @@ class TranslationController extends Controller
                 $tag,
                 $taken
             );
+            $modifiedKeys[] = $key;
+        }
+
+        // What any writer owes the file, asked of the lines this comparison rebuilt: the file goes
+        // back to the game, which would otherwise be handed a marker with no link behind it.
+        if ($refusal = $service->refusalOfWrite($result, $modifiedKeys)) {
+            return back()->withErrors(['error' => $refusal['words']]);
         }
 
         foreach ($request->input('deletions', []) as $delKey) {
@@ -1559,6 +1567,7 @@ class TranslationController extends Controller
 
         // Apply selections
         $modifiedCount = 0;
+        $modifiedKeys = [];
         foreach ($request->input('selections', []) as $sel) {
             $key = $service->normalizeContent($sel['key']);
             $value = $service->normalizeContent($sel['value']);
@@ -1578,7 +1587,13 @@ class TranslationController extends Controller
                 return back()->withErrors(['error' => 'Invalid selection fields.']);
             }
             $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag, $taken);
+            $modifiedKeys[] = $key;
             $modifiedCount++;
+        }
+
+        // What any writer owes the file (TranslationService::refusalOfWrite), before anything is written
+        if ($refusal = $service->refusalOfWrite($content, $modifiedKeys)) {
+            return back()->withErrors(['error' => $refusal['words']]);
         }
 
         // Apply deletions — metadata keys are untouchable (same rule as MergeController)

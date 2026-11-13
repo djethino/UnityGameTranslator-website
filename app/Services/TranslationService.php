@@ -3,7 +3,12 @@
 namespace App\Services;
 
 use App\Models\Translation;
+use App\Support\LineEndings;
 use App\Support\LineFields;
+use App\Support\LineMarkers;
+use App\Support\LineShape;
+use App\Support\LineWrites;
+use App\Support\TemplateIds;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
 use Illuminate\Support\Facades\Storage;
@@ -33,9 +38,7 @@ class TranslationService
 
     public static function toLf(string $text): string
     {
-        // Order is important: first \r\n, then \r
-        // Otherwise \r\n would become \n\n
-        return str_replace(["\r\n", "\r"], "\n", $text);
+        return (string) LineEndings::toLf($text);
     }
 
     /**
@@ -104,6 +107,12 @@ class TranslationService
             ]));
         }
 
+        // 🔴 What the format 2 adds is refused at the door when it is not whole — see refusalOfFormat2.
+        $refusal = $this->refusalOfFormat2($json);
+        if ($refusal !== null) {
+            throw new \InvalidArgumentException("Invalid translation format: {$refusal['words']}");
+        }
+
         // 🔴 A file with no entry at all is refused here, for every caller at once.
         //
         // Until this, `{"_uuid": …, "_game": …}` passed: valid JSON, a uuid, and validateEntries
@@ -154,6 +163,114 @@ class TranslationService
             'settings_summary' => $this->extractSettingsSummary($json),
             'normalized_content' => $content,
         ];
+    }
+
+    /**
+     * What this site would be writing wrongly: the lines it just rebuilt, asked what any writer owes.
+     *
+     * 🔴 Every path of the site that rewrites a line (live edit, merge, comparison) asks this BEFORE
+     * it writes, so that a file of the format 2 never leaves one of them with a marker and no link,
+     * a link to nothing, or a field in a file that says it is format 1 — the same refusals as the
+     * door (refusalOfFormat2), for what the site produces instead of what it receives.
+     * Only the lines in `$keys` are asked: a file already on disk that breaks a rule is still read.
+     *
+     * ⚠ The site does not RAISE a file's format by itself: a line taken with a link into a file that
+     * says format 1 is refused (format-2-field-in-format-1). Making a translation unreadable for
+     * every mod that reads the format 1 is a publication, not a side effect of a merge.
+     *
+     * @param array<string, mixed> $content the file as it is about to be written
+     * @param list<string> $keys the keys of the lines the write touched
+     * @return array{code: string, words: string}|null
+     */
+    public function refusalOfWrite(array $content, array $keys): ?array
+    {
+        $fileFormat = Translation::formatOf($content);
+        $lines = [];
+        foreach ($content as $key => $value) {
+            if (TranslationFileKeys::isLineEntry($key, $value) && is_array($value)) {
+                $lines[(string) $key] = LineEndings::ofLine($value);
+            }
+        }
+        $lists = is_array($content['_lists']['lists'] ?? null) ? $content['_lists']['lists'] : [];
+        $hasList = fn (string $name) => array_key_exists($name, $lists);
+        $entryOf = fn (string $key) => $lines[$key] ?? null;
+
+        $template = false;
+        foreach ($keys as $key) {
+            if (!isset($lines[$key])) {
+                continue;
+            }
+            if ($fileFormat >= 2) {
+                $problem = LineShape::problem($lines[$key], knownMembersOnly: true);
+                if ($problem !== null) {
+                    return ['code' => 'line-shape', 'words' => "The line \"$key\": $problem."];
+                }
+            }
+            $refusal = LineWrites::refusal($key, $lines[$key], $fileFormat, $entryOf, $hasList, false, null);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            $template = $template || LineMarkers::closedSlots($key) !== [];
+        }
+
+        return $template && $fileFormat >= 2 ? TemplateIds::collision(array_keys($lines)) : null;
+    }
+
+    /**
+     * Why a file's format 2 fields may not be taken — a code and a sentence — or null.
+     * The code is a LineWrites one, or `line-shape` when a field is not of the shape the schema gives.
+     *
+     * 🔴 The door asks what any writer owes (LineWrites::refusal, the first reason found) and
+     * whether every field is of the shape the schema gives (LineShape) — held to the `upload`
+     * verdicts of resources/spec/translation-file/cases.json. A file of the format 1 is asked only
+     * « do you hold a field of the format 2 »: its text is the game's, a `[!g*0]` in it is text.
+     *
+     * ⚠ A CR in a text of the format 2 is NOT refused: a file from elsewhere is normalised like
+     * every reader does (LineEndings::ofLine), and the hash is taken over the normalised form.
+     * LineWrites::CARRIAGE_RETURN is for what a writer of ours produces.
+     *
+     * ⚠ The site is a door and not a writer: `by_machine` is false and nothing is « previous ».
+     * What a machine may not change on a person's line is the business of the one writing it.
+     *
+     * @param array<string, mixed> $json the decoded file
+     */
+    public function refusalOfFormat2(array $json): ?array
+    {
+        $fileFormat = Translation::formatOf($json);
+
+        $lines = [];
+        foreach ($json as $key => $value) {
+            if (TranslationFileKeys::isLineEntry($key, $value) && is_array($value)) {
+                $lines[self::toLf((string) $key)] = LineEndings::ofLine($value);
+            }
+        }
+
+        $lists = is_array($json['_lists']['lists'] ?? null) ? $json['_lists']['lists'] : [];
+        $hasList = fn (string $name) => array_key_exists($name, $lists);
+        $entryOf = fn (string $key) => $lines[$key] ?? null;
+
+        foreach ($lines as $key => $line) {
+            $key = (string) $key;
+            if ($fileFormat >= 2) {
+                $problem = LineShape::problem($line, knownMembersOnly: true);
+                if ($problem !== null) {
+                    return ['code' => 'line-shape', 'words' => "The line \"$key\": $problem."];
+                }
+            }
+            $refusal = LineWrites::refusal($key, $line, $fileFormat, $entryOf, $hasList, false, null);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+        }
+
+        if ($fileFormat >= 2) {
+            $collision = TemplateIds::collision(array_map('strval', array_keys($lines)));
+            if ($collision !== null) {
+                return $collision;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1481,8 +1598,9 @@ class TranslationService
             if (!TranslationFileKeys::isLineEntry($key, $value)) {
                 continue;
             }
-            if (is_array($value) && isset($value['v']) && is_string($value['v'])) {
-                $value['v'] = self::toLf($value['v']);
+            // Every text of the line, the format 2's included (LineEndings::ofLine)
+            if (is_array($value)) {
+                $value = LineEndings::ofLine($value);
             } elseif (is_string($value)) {
                 $value = self::toLf($value);
             }

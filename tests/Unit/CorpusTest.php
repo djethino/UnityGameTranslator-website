@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Translation;
 use App\Services\TranslationService;
+use App\Support\LineEndings;
 use App\Support\LineMarkers;
 use App\Support\LineWrites;
 use App\Support\Placeholders;
@@ -56,6 +57,20 @@ class CorpusTest extends TestCase
                 (bool) ($in['by_machine'] ?? false),
                 $in['previous'] ?? null
             )['code'] ?? null,
+            'line_endings/to_lf' => fn (array $in) => LineEndings::toLf($in['text'] ?? null),
+            'line_endings/of_line' => function (array $in) {
+                $line = LineEndings::ofLine($in['line'] ?? []);
+                // The corpus lists the refused entries by key; the file holds them as {to}
+                if (is_array($line['unlinked'] ?? null)) {
+                    $line['unlinked'] = array_map(fn ($item) => $item['to'] ?? $item, $line['unlinked']);
+                }
+
+                return $line;
+            },
+            'translation_format/of_content' => fn (array $in) => TranslationFormat::ofContent(
+                (bool) ($in['holds_game_lists'] ?? false),
+                array_values($in['lines'] ?? [])
+            ),
             'template_ids/of' => fn (array $in) => TemplateIds::of($in['key'] ?? ''),
             'template_ids/collision' => fn (array $in) => TemplateIds::collision($in['keys'] ?? [])['code'] ?? null,
             'translation_file_keys/is_metadata_key' => fn (array $in) => TranslationFileKeys::isMetadata($in['key'] ?? ''),

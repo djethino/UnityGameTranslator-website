@@ -17,7 +17,9 @@ namespace App\Support;
  *   4. `class`   — an object, template ids sorted by byte.
  *   5. `oracle`  — a string, only when not empty.
  *   6. `links`   — an array in the line's own order (the position is the N of `[!g*N]`); each
- *                  link writes `to`, `form`, `case`, `by`, `was` in that order, only those held.
+ *                  link writes `to`, `form`, `case`, `by`, `was`, `own` in that order, only those held
+ *                  (`own`: the writing of THIS sentence alone, when a person kept the link but wrote the
+ *                  term otherwise here).
  *   7. `unlinked`— an array of `{"to": …}` sorted by byte on `to`.
  *
  * Nothing here knows what an id looks like: they are opaque strings the corpus gives, so a change
@@ -42,7 +44,7 @@ final class LineFields
     public const ORDER = ['term', 'forms', 'use', 'class', 'oracle', 'links', 'unlinked'];
 
     /** The members of a link, in the order they are written. */
-    private const LINK_MEMBERS = ['to', 'form', 'case', 'by', 'was'];
+    private const LINK_MEMBERS = ['to', 'form', 'case', 'by', 'was', 'own'];
 
     /**
      * The held fields of a decoded line, in writing order, ready to be appended after `v` and `t`

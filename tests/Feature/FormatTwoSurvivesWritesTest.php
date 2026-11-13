@@ -468,4 +468,55 @@ class FormatTwoSurvivesWritesTest extends TestCase
 
         $this->assertSame('S', $this->stored($main)['Captured']['t']);
     }
+
+    // ── what any writer owes the file, asked before the site writes ──────
+
+    public function test_an_edit_that_loses_the_marker_of_a_link_is_refused_and_the_file_does_not_move(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        // The sentence keeps its link and loses the [!g*0] that shows it
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Not enough Star Coins!', 'value' => 'Pas assez !', 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'link number 0'));
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_a_line_taken_with_a_link_into_a_file_of_the_format_1_is_refused(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $v1 = ['_uuid' => 'u1', 'Hello' => ['v' => 'Bonjour', 't' => 'A', 'i' => 1]];
+        $main = $this->makeTranslation($owner, $v1);
+
+        // Making the translation unreadable for every mod that reads the format 1 is a publication,
+        // not something a merge does on the side
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => 'Hello', 'value' => '[!g*0]', 't' => 'A', 'tag' => 'A', 'source' => 'branch_9', 'auto' => false,
+                'base' => 'Bonjour', 'fields' => ['links' => [['to' => 'Hello', 'by' => 'A', 'was' => 'x']]]]]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasErrors('error');
+
+        $this->assertSame($v1, $this->stored($main));
+    }
+
+    public function test_a_text_with_a_carriage_return_in_a_form_is_taken_and_hashes_as_its_line_feed_twin(): void
+    {
+        $service = new TranslationService();
+        $with = fn (string $eol) => ['_engine_version' => 2, '_uuid' => 'u',
+            'Star Coin' => ['v' => 'P', 't' => 'V', 'term' => true, 'forms' => ['f1' => "a{$eol}b"]],
+            'Sent' => ['v' => '[!g*0]', 't' => 'A', 'links' => [['to' => 'Star Coin', 'by' => 'A', 'was' => "x{$eol}y", 'own' => "o{$eol}p"]]],
+            'Key' => ['v' => 'k', 't' => 'H', 'unlinked' => [['to' => "q{$eol}r"]]]];
+
+        $parsed = $service->parseAndValidate(json_encode($with("
+")));
+
+        $this->assertSame($service->computeHash($with("
+")), $parsed['file_hash']);
+        $this->assertSame($service->computeContentHash($with("
+")), $parsed['content_hash']);
+        $this->assertSame(2, $parsed['format_version'] ?? 2);
+    }
 }
