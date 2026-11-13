@@ -1388,7 +1388,8 @@ class TranslationController extends Controller
         $request->validate([
             'selections' => 'sometimes|array',
             'selections.*.key' => 'required|string',
-            'selections.*.value' => 'present|string',
+            // Never saved empty — explicit, see EditSessionController::save
+            'selections.*.value' => 'required|string',
             'selections.*.tag' => 'required|in:H,A,V,M,S',
             'selections.*.source' => 'required|string',
             // Whether the screen answered this row on its own — see resolveMergedTag's $claimed.
@@ -1505,7 +1506,8 @@ class TranslationController extends Controller
         $request->validate([
             'selections' => 'sometimes|array',
             'selections.*.key' => 'required|string',
-            'selections.*.value' => 'present|string',
+            // Never saved empty — explicit, see EditSessionController::save
+            'selections.*.value' => 'required|string',
             'selections.*.tag' => 'required|in:H,A,V,M,S',
             'selections.*.source' => 'required|string', // 'local', 'online', or 'manual'
             // Whether the screen answered this row on its own — see resolveMergedTag's $claimed.

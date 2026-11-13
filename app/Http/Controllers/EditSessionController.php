@@ -294,11 +294,17 @@ class EditSessionController extends Controller
         $request->validate([
             'selections' => 'sometimes|array|max:5000',
             'selections.*.key' => 'required|string',
-            'selections.*.value' => 'present|string',
+            // 🔴 A line is never saved EMPTY from here, and it is said by this rule, not left to a
+            // side effect: until 2026-11-13 the empty string became null before validation and
+            // `string` refused it by accident. Whether an empty translation should be allowed is the
+            // user's decision (analyse/smart-suivi-site.md); until then the refusal stays, explicit.
+            'selections.*.value' => 'required|string',
             'selections.*.tag' => 'required|in:H,A,V,M,S',
             'selections.*.source' => 'required|string', // 'manual' or 'local' (tag change)
             'deletions' => 'sometimes|array|max:5000',
             'deletions.*' => 'string',
+        ], [
+            'selections.*.value.required' => 'A line cannot be saved empty.',
         ]);
 
         if (empty($request->input('selections')) && empty($request->input('deletions'))) {

@@ -346,7 +346,13 @@ class FormatTwoSurvivesWritesTest extends TestCase
         );
     }
 
-    public function test_a_line_saved_empty_in_the_browser_is_saved_empty(): void
+    /**
+     * 🔴 Emptying a line is REFUSED, by a rule that says so (it used to be refused by accident, the
+     * empty string turning into null before `string` saw it). Whether an empty translation should
+     * be allowed is the user's call; this holds the behaviour until they make it. The whole save is
+     * refused, and the file has not moved.
+     */
+    public function test_a_line_emptied_in_the_browser_is_refused_and_the_file_does_not_move(): void
     {
         $this->postJson('/api/v1/edit-session/init', ['content' => self::document(), 'game_name' => 'G',
             'source_language' => 'English', 'target_language' => 'French'])->assertOk();
@@ -354,12 +360,26 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $this->get('/edit-session/' . $session->token);
         $this->withCookie('ugt_edit_session', $session->token);
         $this->withCredentials();
+        $before = file_get_contents($session->getContentFilePath());
 
-        // Emptying a line is a save like any other: `""` must reach the rule as a string, not as null
         $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Quit', 'value' => 'Sortir', 'tag' => 'H', 'source' => 'manual'],
             ['key' => 'Play', 'value' => '', 'tag' => 'H', 'source' => 'manual'],
-        ]])->assertOk();
+        ]])->assertStatus(422)->assertJsonValidationErrors(['selections.1.value']);
 
-        $this->assertSame(['v' => '', 't' => 'H', 'i' => 4], json_decode(file_get_contents($session->getContentFilePath()), true)['Play']);
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_a_comparison_refuses_an_empty_value_too(): void
+    {
+        $user = User::factory()->create()->refresh();
+        $translation = $this->makeTranslation($user, self::document());
+        $this->openComparison($user, $translation, self::document(), 'server');
+
+        $this->post(route('translations.merge-preview.apply', $translation), ['selections' => [
+            ['key' => 'Play', 'value' => '', 'tag' => 'H', 'source' => 'manual', 'auto' => '0'],
+        ]])->assertSessionHasErrors('selections.0.value');
+
+        $this->assertSame(self::document(), $this->stored($translation));
     }
 }
