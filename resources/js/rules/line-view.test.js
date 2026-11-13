@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readLine, firstLetterCasing } from './line-view.js';
+import { readLine } from './line-view.js';
 
 const entries = {
     'Star Coin': { v: "Pièce d'étoile", t: 'V', term: true, forms: { f1: "pièces d'étoile", f2: "de la pièce d'étoile" } },
     Key: { v: 'Touche', t: 'V' },
 };
 const entryOf = (key) => entries[key];
+// A stand-in for the socle's case rule, as the corpus uses (first UTF-16 character, invariant)
+const casing = {
+    upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),
+    lowerFirst: (t) => t.slice(0, 1).toLowerCase() + t.slice(1),
+};
 const sentence = {
     v: 'Pas assez de [!g*0] et de [!g*1] !',
     t: 'A',
@@ -17,7 +22,7 @@ const sentence = {
 };
 
 test('the text is in clear, never a marker, and each passage sits where its text is', () => {
-    const { text, passages } = readLine(sentence, entryOf, { casing: firstLetterCasing('fr') });
+    const { text, passages } = readLine(sentence, entryOf, { casing });
 
     assert.equal(text, "Pas assez de pièces d'étoile et de touche !");
     assert.ok(!text.includes('[!g'));
@@ -28,7 +33,7 @@ test('the text is in clear, never a marker, and each passage sits where its text
 
 test('a term that changed under a sentence marks it to read again, and says what it reads now', () => {
     const moved = { ...entries, 'Star Coin': { ...entries['Star Coin'], forms: { f1: 'pièces stellaires' } } };
-    const { text, passages } = readLine(sentence, (k) => moved[k], { casing: firstLetterCasing('fr') });
+    const { text, passages } = readLine(sentence, (k) => moved[k], { casing });
 
     assert.equal(text, 'Pas assez de pièces stellaires et de touche !');
     assert.equal(passages[0].needsReview, true);
@@ -60,11 +65,10 @@ test('positions are UTF-16 units, so astral text before a passage is counted as 
     assert.equal(text.slice(passages[0].start, passages[0].start + passages[0].length), 'Touche');
 });
 
-test('the browser casing moves a letter with its mark and leaves a script with no case alone', () => {
-    const fr = firstLetterCasing('fr');
-    assert.equal(fr.upperFirst('élan'), 'Élan');
-    assert.equal(fr.lowerFirst('Élan'), 'élan');
-    assert.equal(fr.upperFirst('日本語'), '日本語');
-    assert.equal(firstLetterCasing('tr').upperFirst('iş'), 'İş', 'the language decides, not the machine');
-    assert.equal(fr.upperFirst(''), '');
+test('without a case rule a link that asks for a case shows its text as written, and says so', () => {
+    const line = { v: '[!g*0]', t: 'A', links: [{ to: 'Key', case: 'lower-first', by: 'A', was: 'touche' }] };
+    const { text, passages } = readLine(line, entryOf);
+
+    assert.equal(text, 'Touche');
+    assert.equal(passages[0].caseNotApplied, true);
 });

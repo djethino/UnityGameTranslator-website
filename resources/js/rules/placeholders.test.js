@@ -38,7 +38,7 @@ const held = {
     'line_markers/open_slots': (i) => lineMarkers.openSlots(i.text ?? null),
     'line_markers/open_slot_ref': (i) => lineMarkers.openSlotRef(i.agrees ?? null),
     // The corpus's `casing: first-letter` is a stand-in (first UTF-16 character, invariant) that its
-    // cases are written for; the page gives the browser's (line-view.js firstLetterCasing).
+    // cases are written for; the page will give the socle's rule once it is written (no language, no browser).
     'link_reading/read': (i) => {
         const casing = i.casing === 'first-letter' ? {
             upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),

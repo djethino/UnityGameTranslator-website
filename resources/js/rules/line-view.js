@@ -17,7 +17,10 @@ const LINK_MARKER = /\[!g\*(0|[1-9][0-9]{0,8})\]/gu;
 /**
  * @param line the line as the file holds it: {v, links?, …}, or a bare string, or null
  * @param entryOf (key) => the line of that entry, or undefined
- * @param options {fileFormat: number, casing: {upperFirst?, lowerFirst?}}
+ * @param options {fileFormat: number, casing: {upperFirst?, lowerFirst?}} — the case functions come
+ *        from the socle's rule (generated Unicode tables, no language, one pinned version), not from
+ *        the browser: until that rule is written and ported, none is given and a link that asks for a
+ *        case shows its text as written, `caseNotApplied` saying so
  * @returns {{text: string, passages: Array<{start: number, length: number, link: number, to: string,
  *           source: string, needsReview: boolean, caseNotApplied: boolean}>}}
  */
@@ -54,23 +57,4 @@ export function readLine(line, entryOf, { fileFormat = 2, casing = {} } = {}) {
     }
 
     return { text: text + value.slice(last), passages };
-}
-
-/**
- * The browser's case functions for the first letter of a text, in a language
- * (`Intl`/`toLocaleUpperCase`, never a table of ours). The first user-perceived character, so a
- * letter carrying a combining mark moves whole; a script with no case answers the text itself.
- *
- * @param language a BCP 47 tag, or undefined for the page's
- */
-export function firstLetterCasing(language) {
-    const split = (text) => {
-        const first = [...new Intl.Segmenter(language, { granularity: 'grapheme' }).segment(text)][0]?.segment ?? '';
-        return [first, text.slice(first.length)];
-    };
-
-    return {
-        upperFirst: (text) => { const [head, rest] = split(text); return head.toLocaleUpperCase(language) + rest; },
-        lowerFirst: (text) => { const [head, rest] = split(text); return head.toLocaleLowerCase(language) + rest; },
-    };
 }
