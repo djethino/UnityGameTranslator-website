@@ -7,6 +7,7 @@ use App\Services\TranslationService;
 use App\Support\LineEndings;
 use App\Support\LineMarkers;
 use App\Support\LineWrites;
+use App\Support\MergeRules;
 use App\Support\Placeholders;
 use App\Support\TemplateIds;
 use App\Support\TranslationFileKeys;
