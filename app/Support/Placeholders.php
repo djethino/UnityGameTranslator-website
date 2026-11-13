@@ -18,8 +18,14 @@ namespace App\Support;
  */
 final class Placeholders
 {
-    /** Every frozen token: [!v*N], [!t*N], [!STR*N], [!nl]. One pattern, written once. */
-    private const TOKEN = '/\[!(?:v\*\d+|t\*\d+|STR\*\d+|nl)\]/';
+    /**
+     * Every frozen token: [!v*N], [!t*N], [!STR*N], [!nl] — and the three markers of the format 2,
+     * whose patterns are LineMarkers' own: [!g*N] (a link), [!L*name…] (a closed slot), [!T*N] (an
+     * open slot). One pattern, written once; a marker in a model's reply or in a text a person
+     * types is a token the source never had, so « invented ». Port of `common/Placeholders.cs`.
+     */
+    private const TOKEN = '/(?:\[!(?:v\*\d+|t\*\d+|STR\*\d+|nl)\]|'
+        . LineMarkers::LINK_PATTERN . '|' . LineMarkers::CLOSED_SLOT_PATTERN . '|' . LineMarkers::OPEN_SLOT_PATTERN . ')/';
 
     /** Every placeholder in a text, in order, repeats included.
      * @return list<string> */

@@ -17,10 +17,55 @@ import { isMetadataKey, isLine } from './translation-file.js';
 import * as lineEndings from './line-endings.js';
 import * as lineMarkers from './line-markers.js';
 import * as linkReading from './link-reading.js';
+import * as textDiff from './text-diff.js';
+import * as passageBorder from './passage-border.js';
+import * as linkEditing from './link-editing.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
 const read = (relative) => JSON.parse(fs.readFileSync(path.join(corpus, relative), 'utf8'));
+
+// ── link_editing: the corpus's form of a state, and back ──────────────────────────────────────────
+// The corpus writes a state the way the C# checks read it (snake_case, defaults for what is absent:
+// a passage with no `origin` is as it was shown, `open` false, `order` its position, a lost one's
+// reason `Deleted`); the library holds camelCase and every link with its six members. The executor
+// does the translation, the rules do not know it.
+const casingOf = (i) => (i.casing === 'first-letter' ? {
+    upperFirst: (t) => t.slice(0, 1).toUpperCase() + t.slice(1),
+    lowerFirst: (t) => t.slice(0, 1).toLowerCase() + t.slice(1),
+} : {});
+const entriesOf = (i) => (key) => i.entries?.[key];
+const stateIn = (s) => ({
+    text: s.text ?? '',
+    format2: s.format2 ?? true,
+    passages: (s.passages ?? []).map((p, index) => ({
+        start: p.start,
+        length: p.length,
+        origin: 'origin' in p ? p.origin : (s.text ?? '').substr(p.start, p.length),
+        open: p.open === true,
+        order: p.order ?? index,
+    })),
+    links: (s.links ?? []).map(linkEditing.linkOf),
+    lost: (s.lost ?? []).map((l, index) => ({
+        words: l.words ?? '',
+        origin: l.origin ?? l.words ?? '',
+        link: linkEditing.linkOf(l.link),
+        reason: l.reason ?? 'Deleted',
+        order: l.order ?? index,
+    })),
+    unlinked: s.unlinked ?? [],
+    newForms: (s.new_forms ?? []).map((f) => ({ entry: f.entry, id: f.id, text: f.text })),
+    damaged: s.damaged === true,
+});
+const snake = (value) => {
+    if (Array.isArray(value)) return value.map(snake);
+    if (value !== null && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, inner]) =>
+            [key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), snake(inner)]));
+    }
+    return value;
+};
+const act = (result) => snake(result);
 
 /** rule/op → what the EDITOR answers. One line per operation, calling the rule and nothing else. */
 const held = {
@@ -48,6 +93,24 @@ const held = {
         return { text: read.text, source: read.source, case_not_applied: read.caseNotApplied };
     },
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
+    'text_diff/hunk': (i) => {
+        const h = textDiff.hunk(i.old ?? '', i.new ?? '');
+        return h === null ? null : { old_start: h.oldStart, old_end: h.oldEnd, new_start: h.newStart, new_end: h.newEnd };
+    },
+    'passage_border/touches': (i) => passageBorder.touches(i.hunk_start, i.hunk_end, i.passage_start, i.passage_end, i.open === true),
+    'passage_border/straddles': (i) => passageBorder.straddles(i.hunk_start, i.hunk_end, i.passage_start, i.passage_end, i.open === true),
+    'passage_border/stays_open': (i) => passageBorder.staysOpen(i.hunk_start, i.hunk_end, i.passage_start, i.passage_end, i.open === true),
+    'passage_border/absorbed_at': (i) => passageBorder.absorbedAt(i.text ?? '', i.start, i.end, i.writing ?? ''),
+    'link_editing/show': (i) => snake(linkEditing.show(i.line, i.file_format ?? 2, entriesOf(i), casingOf(i))),
+    'link_editing/view': (i) => snake(linkEditing.view(stateIn(i.state), entriesOf(i), casingOf(i))),
+    'link_editing/step': (i) => snake(i.steps.reduce((state, text) => linkEditing.step(state, text), stateIn(i.state))),
+    'link_editing/settle': (i) => snake(linkEditing.settle(stateIn(i.state), entriesOf(i), casingOf(i))),
+    'link_editing/next_question': (i) => linkEditing.nextQuestion(stateIn(i.state), entriesOf(i), casingOf(i)),
+    'link_editing/answer': (i) => snake(linkEditing.answer(stateIn(i.state), i.question, i.answer, entriesOf(i), casingOf(i))),
+    'link_editing/unlink': (i) => act(linkEditing.unlink(stateIn(i.state), i.passage, entriesOf(i), casingOf(i))),
+    'link_editing/link_to': (i) => act(linkEditing.linkTo(stateIn(i.state), i.start, i.length, i.entry, i.form ?? null, entriesOf(i), casingOf(i))),
+    'link_editing/mark_as_read': (i) => act(linkEditing.markAsRead(stateIn(i.state), entriesOf(i), casingOf(i))),
+    'link_editing/resume': (i) => snake(linkEditing.resume(stateIn(i.original), stateIn(i.current), entriesOf(i), casingOf(i))),
     'placeholders/frozen_sequences': (i) => placeholders.frozenSequences(i.source ?? ''),
     'placeholders/accepts_edit': (i) => placeholders.acceptsEdit(i.source ?? '', i.edited ?? ''),
     'placeholders/tokens': (i) => placeholders.tokens(i.text ?? ''),
@@ -57,24 +120,24 @@ const held = {
 
 /**
  * 🔴 What the manifest lists for the editor and this file does NOT hold yet — written, not silent
- * (2026-11-13). Each is a port to come, in the order the editors need it; the test below is a
- * ratchet: it fails the day one of them is held, until it is taken off this list, and it fails if
- * the list names something the manifest does not.
+ * (2026-11-13). Each is a port to come; the test below is a ratchet: it fails the day one of them is
+ * held, until it is taken off this list, and it fails if the list names something the manifest does
+ * not.
  *
- * - `line_writes`, `template_ids`: with the editing of a term (`template_ids` is only needed to
- *   CALCULATE an id, which reading never does: `use` and `class` carry them).
- * - `term_changes`, `text_diff`, `passage_border`, `link_editing`: NOT to be ported yet — the
- *   definition of the diff is going to change (its memory cost), and the rest rests on it.
+ * - `line_writes/refusal`, `template_ids/of`: with the saving of an edited line (the editor asks what
+ *   any writer owes the file; `template_ids` is only needed to CALCULATE an id, which reading and
+ *   stepping never do).
+ * - `term_changes/impact`: the term window's « what does changing this word touch » — not asked yet.
+ * - Held since this file's last change: text_diff, passage_border, link_editing, link_reading,
+ *   line_markers, line_endings, and the format 2 cases of placeholders.
+ * - The case rule is NOT here as an operation: it is a parameter (`casing`) every rule takes, absent
+ *   until the socle writes THE rule (generated Unicode tables, no language). The page must not give a
+ *   browser's.
  */
 const WAITING = [
     'line_writes/refusal',
     'template_ids/of',
     'term_changes/impact',
-    'text_diff/hunks',
-    'passage_border/touches', 'passage_border/straddles',
-    'link_editing/show', 'link_editing/view', 'link_editing/reconcile', 'link_editing/next_question',
-    'link_editing/answer', 'link_editing/unlink', 'link_editing/link_to', 'link_editing/mark_as_read',
-    'link_editing/resume',
 ];
 
 const manifest = read('manifest.json');

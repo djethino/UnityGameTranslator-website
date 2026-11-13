@@ -19,14 +19,19 @@ final class LineMarkers
 
     private const NAME = '([^\]\[:=*]+)';
 
+    /** The patterns without delimiter, for a rule that holds them inside a larger one (Placeholders). */
+    public const LINK_PATTERN = '\[!g\*' . self::NUMBER . '\]';
+    public const CLOSED_SLOT_PATTERN = '\[!L\*' . self::NAME . '(\*)?(?:=' . self::NAME . ')?\]';
+    public const OPEN_SLOT_PATTERN = '\[!T\*' . self::NUMBER . '\]';
+
     /** `[!g*N]` — the text of the link `links[N]` of the same line. */
-    public const LINK = '/\[!g\*' . self::NUMBER . '\]/u';
+    public const LINK = '/' . self::LINK_PATTERN . '/u';
 
     /** `[!L*name]`, `[!L*name*]`, `[!L*name=other]`. */
-    public const CLOSED_SLOT = '/\[!L\*' . self::NAME . '(\*)?(?:=' . self::NAME . ')?\]/u';
+    public const CLOSED_SLOT = '/' . self::CLOSED_SLOT_PATTERN . '/u';
 
     /** `[!T*N]` — an open slot. */
-    public const OPEN_SLOT = '/\[!T\*' . self::NUMBER . '\]/u';
+    public const OPEN_SLOT = '/' . self::OPEN_SLOT_PATTERN . '/u';
 
     /**
      * The N of every `[!g*N]`, in reading order, a repeated one repeated.

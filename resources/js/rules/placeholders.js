@@ -7,7 +7,7 @@
  * `resources/corpus/rules/placeholders.json` — the file the C# and the PHP answer too — is what
  * keeps the three from drifting again (`node --test resources/js/rules/`).
  *
- * ⚠ **Pure by contract**: strings in, answers out. No DOM, no Alpine, no import — that is what
+ * ⚠ **Pure by contract**: strings in, answers out. No DOM, no Alpine, no import but a sibling pure rule (line-markers.js) — that is what
  * lets Node run it as it is, and what keeps a rule from growing a screen. The editor imports it;
  * the messages a person reads are composed by the editor from the structured answers, in the
  * page's language; the English lines in `errors` are the corpus's, verbatim.
@@ -17,8 +17,16 @@
  * so one lost, duplicated or invented token is a line that breaks, whoever wrote it.
  */
 
-/** Every frozen token: [!v*N], [!t*N], [!STR*N], [!nl]. One pattern, written once. */
-const TOKEN = /\[!(?:v\*\d+|t\*\d+|STR\*\d+|nl)\]/g;
+import { LINK, CLOSED_SLOT, OPEN_SLOT } from './line-markers.js';
+
+/**
+ * Every frozen token: [!v*N], [!t*N], [!STR*N], [!nl] — and the three markers of the format 2,
+ * whose patterns are line-markers.js' own: [!g*N] (a link), [!L*name…] (a closed slot), [!T*N]
+ * (an open slot). One pattern, written once; a marker in a model's reply or in a text a person
+ * types is a token the source never had. A port of `common/Placeholders.cs`.
+ */
+const TOKEN = new RegExp(
+    String.raw`(?:\[!(?:v\*\d+|t\*\d+|STR\*\d+|nl)\]|` + LINK + '|' + CLOSED_SLOT + '|' + OPEN_SLOT + ')', 'g');
 
 /** Every placeholder in a text, in order, repeats included. */
 export function tokens(text) {

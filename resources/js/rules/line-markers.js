@@ -8,9 +8,10 @@
  */
 const NUMBER = '(0|[1-9][0-9]{0,8})';
 const NAME = String.raw`([^\]\[:=*]+)`;
-const LINK = String.raw`\[!g\*` + NUMBER + String.raw`\]`;
-const CLOSED_SLOT = String.raw`\[!L\*` + NAME + String.raw`(\*)?(?:=` + NAME + String.raw`)?\]`;
-const OPEN_SLOT = String.raw`\[!T\*` + NUMBER + String.raw`\]`;
+/** The three patterns, without flags: Placeholders holds them inside a larger one. */
+export const LINK = String.raw`\[!g\*` + NUMBER + String.raw`\]`;
+export const CLOSED_SLOT = String.raw`\[!L\*` + NAME + String.raw`(\*)?(?:=` + NAME + String.raw`)?\]`;
+export const OPEN_SLOT = String.raw`\[!T\*` + NUMBER + String.raw`\]`;
 
 /** The N of every `[!g*N]`, in reading order, a repeated one repeated. */
 export function linkNumbers(text) {
@@ -32,6 +33,16 @@ export function closedSlots(text) {
 export function openSlots(text) {
     if (!text) return [];
     return [...text.matchAll(new RegExp(OPEN_SLOT, 'gu'))].map((m) => Number(m[1]));
+}
+
+/** Every `[!g*N]` of the text with its place — UTF-16 start, length and N — in reading order. */
+export function linkSpans(text) {
+    if (!text) return [];
+    return [...text.matchAll(new RegExp(LINK, 'gu'))].map((m) => ({
+        start: m.index,
+        length: m[0].length,
+        number: Number(m[1]),
+    }));
 }
 
 /** The N of an open-slot reference (`T0` gives 0), or -1 when the text names a list. */
