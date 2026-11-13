@@ -158,7 +158,7 @@ test('the question is one translated sentence: the words and the term are escape
     const lines = linesOf();
     lines['Star Coin'].forms.f1 = "pièces d'étoile";
     const core = windowEditor(lines);
-    core.termLabels = { question: '“:words” is a new form of “:term”. Keep it for:' };
+    core.termLabels = { question: '“:words” is a new form of “:term”. Apply to:' };
     await open(core, 'Not enough Star Coins!');
     core.editModalValue = "Pas assez de <b>pièces</b> d'étoile !";
     core.onModalText(core.editModalValue);
@@ -166,7 +166,7 @@ test('the question is one translated sentence: the words and the term are escape
 
     const html = core.lineEditQuestionHtml;
 
-    assert.equal(html, '“<strong class="text-cyan-300">&lt;b&gt;x&lt;/b&gt; &amp; y</strong>” is a new form of “<strong class="text-cyan-300">Star Coin</strong>”. Keep it for:');
+    assert.equal(html, '“<strong class="text-cyan-300">&lt;b&gt;x&lt;/b&gt; &amp; y</strong>” is a new form of “<strong class="text-cyan-300">Star Coin</strong>”. Apply to:');
     core.lineEditQuestion = null;
     assert.equal(core.lineEditQuestionHtml, '');
 });
