@@ -99,6 +99,8 @@
                            text-white px-2 py-1 rounded text-xs transition">
                 {{ __('merge.replace') }}
             </button>
+            <span x-show="replaceLeftText !== ''" x-cloak x-text="replaceLeftText"
+                  class="text-xs text-cyan-300 whitespace-nowrap"></span>
         </div>
     </template>
     </div>

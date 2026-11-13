@@ -478,3 +478,51 @@ test('a sentence with a link is not « broken » for holding its marker: the gat
     // and the stored text with its marker, given to the gate as it is, WOULD have been flagged
     assert.ok(editProblemsOf(key, sentence().v).length > 0);
 });
+
+// ── « Identical » is the socle's `same`: the words, the tag and the fields ─────────────────────────
+
+test('two sides with the same words and tag but another link are different; a format 1 side has no opinion', () => {
+    const core = editor();
+    const a = sentence([{ to: 'Star Coin', form: 'f1', by: 'A', was: "pièces d'étoile" }]);
+    const b = sentence([{ to: 'Star Coin', form: 'f2', by: 'A', was: "pièces d'étoile" }]);
+
+    assert.equal(core.linesAgree(a, 'main', a, 'branch_1'), true);
+    assert.equal(core.linesAgree(a, 'main', b, 'branch_1'), false, 'the same words in clear, another link: not the same line');
+    assert.equal(core.linesAgree(a, 'main', { v: a.v, t: 'A' }, 'branch_1'), false, 'a link added is a change');
+
+    core.termFormat = (side) => (side === 'branch_1' ? 1 : 2);
+    assert.equal(core.linesAgree(a, 'main', { v: a.v, t: 'A' }, 'branch_1'), true, 'a format 1 side holds no field and says nothing about them');
+});
+
+// ── Replace says what it could not do ───────────────────────────────────────────────────────────
+
+test('Replace on a row whose match is in the words of a term leaves it, and says how many and why', () => {
+    const key = 'Not enough Star Coins!';
+    const core = reviewEditor({ [key]: sentence(), other: { v: 'texte étoile', t: 'A' } }, (k) => terms[k]);
+    core.termLabels.replaceLeft = ':count line(s) left: their words belong to a term.';
+    let moved = 0;
+    core.nextMatch = () => { moved++; };
+    // (getters on the real core; what is asked here is the skip)
+    Object.defineProperty(core, 'matchKeys', { get: () => [key], configurable: true });
+    Object.defineProperty(core, 'safeMatchIndex', { get: () => 0, configurable: true });
+    core.storedValue = (k) => core.getValue(core.data[k]);
+    core._debouncedQuery = 'pièces';
+    Object.defineProperty(core, 'replaceDisabled', { get: () => false, configurable: true });
+    core.isDeleted = () => false;
+
+    core.replaceCurrent();
+
+    assert.deepEqual(core.replaceLeftKeys, [key]);
+    assert.equal(core.replaceLeftText, '1 line(s) left: their words belong to a term.');
+    assert.equal(moved, 1, 'it still moves on');
+
+    core.replaceCurrent(); // the same row again: counted once
+    assert.deepEqual(core.replaceLeftKeys, [key]);
+});
+
+test('nothing is said when no row was left', () => {
+    const core = editor();
+    core.termLabels.replaceLeft = ':count left';
+
+    assert.equal(core.replaceLeftText, '');
+});

@@ -28,6 +28,7 @@ import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
 import { readLine } from '../rules/line-view.js';
+import { sameFormats } from '../rules/merge-rules.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -634,6 +635,7 @@ export function editorCore(config) {
             this.$watch('searchQuery', () => {
                 this.persistUiState();
                 clearTimeout(this._debounceTimer);
+                this.replaceLeftKeys = [];
                 this._debounceTimer = setTimeout(() => {
                     this._debouncedQuery = this.searchQuery;
                 }, 200);
@@ -840,6 +842,14 @@ export function editorCore(config) {
          * (A → V) has genuinely diverged, and calling that identical hides the very thing it was
          * made for — the commonest contribution of all.
          */
+        /**
+         * Do two stored lines, each on its own side, say the same thing? The socle's `same` (merge-rules.js):
+         * the words, the tag and — when both files are of the format 2 — the fields: a link, a form.
+         */
+        linesAgree(entry, side, other, otherSide) {
+            return sameFormats(entry, this.termFormat(side), other, this.termFormat(otherSide));
+        },
+
         rowCategory(key) {
             const own = this.targetEntry(key);
             const ids = this.sourceIds();
@@ -848,8 +858,7 @@ export function editorCore(config) {
                 return ids.some(id => this.entryOf(key, id) !== undefined) ? 'new' : 'same';
             }
 
-            const value = this.getValue(own);
-            const tag = this.getTag(own);
+            const ownSide = this.targetSource();
             let seen = false;
 
             for (const id of ids) {
@@ -857,7 +866,7 @@ export function editorCore(config) {
                 if (entry === undefined) continue;
 
                 seen = true;
-                if (this.getValue(entry) !== value || this.getTag(entry) !== tag) return 'differing';
+                if (!this.linesAgree(own, ownSide, entry, id)) return 'differing';
             }
 
             return seen ? 'same' : 'onlyOnTarget';
@@ -1745,6 +1754,16 @@ export function editorCore(config) {
         // as the edit modal (→ H on save, M/S preserved). Replace-all is
         // deliberately absent: it would stamp H on rows nobody read.
 
+        /** Rows the last Replace could not touch: their match is in the words of a term. Cleared with the search. */
+        replaceLeftKeys: [],
+
+        /** The page's sentence, with `:count` in it, or nothing when no row was left. */
+        get replaceLeftText() {
+            const template = this.termLabels.replaceLeft ?? '';
+            return this.replaceLeftKeys.length === 0 || template === ''
+                ? '' : template.split(':count').join(String(this.replaceLeftKeys.length));
+        },
+
         get replaceDisabled() {
             // Keys are the game's source texts — never replaceable
             return !this.hasQuery || this.searchScope === 'keys' || this.matchCount === 0;
@@ -1775,6 +1794,11 @@ export function editorCore(config) {
             const stored = this.storedValue(key);
             const base = String(this.editedValues[key] ?? stored);
             if (!base.toLowerCase().includes(query)) {
+                // 🔴 Not in silence. The search reads a sentence in CLEAR, and the words it found may be
+                // the words of a TERM, which the stored text does not hold (it holds a marker): there is
+                // nothing here to replace. The row is left as it is, and counted — saying why — until the
+                // edit window works on the clear text, where replacing inside a term is changing the term.
+                if (!this.replaceLeftKeys.includes(key)) this.replaceLeftKeys = [...this.replaceLeftKeys, key];
                 this.nextMatch();
                 return;
             }

@@ -21,6 +21,7 @@ import * as textDiff from './text-diff.js';
 import * as passageBorder from './passage-border.js';
 import * as linkEditing from './link-editing.js';
 import { makeCasing } from './casing.js';
+import * as mergeRules from './merge-rules.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -91,6 +92,8 @@ const held = {
         return { text: read.text, source: read.source, case_not_applied: read.caseNotApplied };
     },
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
+    // `merge/same*` are not listed for the editor in the manifest yet: they are replayed below, apart
+    // (mergeRulesCases), until the socle lists them.
     'text_diff/hunk': (i) => {
         const h = textDiff.hunk(i.old ?? '', i.new ?? '');
         return h === null ? null : { old_start: h.oldStart, old_end: h.oldEnd, new_start: h.newStart, new_end: h.newEnd };
@@ -236,5 +239,17 @@ for (const [rule, ops] of Object.entries(manifest.sides?.editor ?? {})) {
                 assert.equal(detail, '', `${c.id} — ${detail} — ${c.why}`);
             });
         }
+    }
+}
+
+// ── merge.json: the `same` rules the columns follow (not under `sides.editor` yet: replayed here) ──
+{
+    const file = read('rules/merge.json');
+    const ops = {
+        same: (i) => mergeRules.same(i.a, i.b),
+        same_formats: (i) => mergeRules.sameFormats(i.a, i.a_format, i.b, i.b_format),
+    };
+    for (const c of file.cases.filter((c) => c.op in ops)) {
+        test(c.id, () => assert.equal(ops[c.op](c.in), c.out, c.why));
     }
 }

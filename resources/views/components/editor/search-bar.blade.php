@@ -70,6 +70,8 @@
                 class="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-white text-sm transition">
                 {{ __('merge.replace') }}
             </button>
+            <span x-show="replaceLeftText !== ''" x-cloak x-text="replaceLeftText"
+                  class="self-center text-xs text-cyan-300"></span>
         </div>
     @endif
 </div>

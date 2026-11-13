@@ -1165,7 +1165,7 @@ const { lineFields, takenLine } = window.UGT;
          * offering to upload.
          */
         entriesDiffer(key) {
-            return this.valueDiffers(key) || this.tagDiffers(key);
+            return !this.linesAgree(this.localData[key], 'local', this.onlineData[key], 'online');
         },
 
         /** Halves of the rule above. Both assume the key exists on both sides. */

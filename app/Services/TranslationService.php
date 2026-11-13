@@ -8,6 +8,7 @@ use App\Support\LineFields;
 use App\Support\LineMarkers;
 use App\Support\LineShape;
 use App\Support\LineWrites;
+use App\Support\MergeRules;
 use App\Support\TemplateIds;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
@@ -857,10 +858,10 @@ class TranslationService
         }
 
         // ⚠ Tag included, never the words alone: a contribution that only validated a line has
-        // genuinely diverged from the Main, and that is the whole work this site asks for.
-        return self::entryValue($main) === self::entryValue($contribution) && $mTag === $cTag
-            ? null
-            : 'differing';
+        // genuinely diverged from the Main, and that is the whole work this site asks for. And the
+        // FIELDS of the format 2 (a link, a form) are part of the line: `same` is the socle's rule
+        // (App\Support\MergeRules), the one the merge itself settles by.
+        return MergeRules::same($main, $contribution) ? null : 'differing';
     }
 
     /**
@@ -955,7 +956,7 @@ class TranslationService
         // more keys are still valid for a day, and a screen reading `['new']` off one of them would
         // read null and print a zero. Bumped whenever the SHAPE changes, never when the rule does —
         // a changed rule already changes the hashes it is keyed on.
-        $cacheKey = 'contrib-waiting:v2:' . $main->file_uuid
+        $cacheKey = 'contrib-waiting:v3:' . $main->file_uuid
             . ':' . ($main->file_hash ?? '')
             . ':' . md5($signature);
 
@@ -1071,7 +1072,7 @@ class TranslationService
             return 0;
         }
 
-        $cacheKey = 'contrib-offered:' . $branch->id
+        $cacheKey = 'contrib-offered:v2:' . $branch->id
             . ':' . ($branch->file_hash ?? '')
             . ':' . ($main->file_hash ?? '');
 

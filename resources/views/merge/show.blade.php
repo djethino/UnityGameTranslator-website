@@ -1248,8 +1248,7 @@ document.addEventListener('alpine:init', () => {
                 if (entry === undefined) continue;
 
                 if (mainEntry !== undefined
-                    && this.getValue(entry) === this.getValue(mainEntry)
-                    && this.getTag(entry) === this.getTag(mainEntry)) continue;
+                    && this.linesAgree(entry, 'branch_' + branch.id, mainEntry, 'main')) continue;
 
                 // The mod's own interface is not a line of the game: never offered, never taken.
                 if (!this.isGameLine(entry)) continue;
@@ -1930,14 +1929,14 @@ document.addEventListener('alpine:init', () => {
         branchCellTint(branch, key) {
             if (branch.content[key] === undefined) return '';
             if (this.mainData[key] === undefined) return 'bg-green-900/20';
-            if (this.getValue(branch.content[key]) !== this.getValue(this.mainData[key])) return 'bg-yellow-900/20';
+            if (!this.linesAgree(branch.content[key], 'branch_' + branch.id, this.mainData[key], 'main')) return 'bg-yellow-900/20';
             return '';
         },
 
         branchTextTint(branch, key) {
             if (branch.content[key] === undefined) return '';
             if (this.mainData[key] === undefined) return 'text-green-300';
-            if (this.getValue(branch.content[key]) !== this.getValue(this.mainData[key])) return 'text-yellow-300';
+            if (!this.linesAgree(branch.content[key], 'branch_' + branch.id, this.mainData[key], 'main')) return 'text-yellow-300';
             return '';
         },
 
