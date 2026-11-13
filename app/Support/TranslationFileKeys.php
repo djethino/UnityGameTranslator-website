@@ -30,7 +30,7 @@ final class TranslationFileKeys
     public const METADATA = [
         '_engine_version', '_uuid', '_source_language', '_target_language', '_local_changes',
         '_metadata_dirty', '_game', '_source', '_forked_from', '_fonts', '_font_overrides',
-        '_image_replacements', '_exclusions', '_variables', '_settings',
+        '_image_replacements', '_exclusions', '_variables', '_settings', '_lists',
     ];
 
     /** Is this key one of the names the tools write about a file? */

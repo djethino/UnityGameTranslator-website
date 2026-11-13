@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Translation;
+use App\Support\LineFields;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
 use Illuminate\Support\Facades\Storage;
@@ -1259,11 +1260,16 @@ class TranslationService
      * "i" legitimately differs across devices for identical content.
      * Must match C# ComputeContentHash(), which hashes {"v", "t"} only.
      * Strictly neutral for entries without extra fields (order preserved).
+     *
+     * 🔴 **The fields of the format 2 are content**, written after v and t in the fixed order of
+     * App\Support\LineFields — the port of `Sync.ContentHash`, held to the `v2-*` vectors. A line
+     * that holds none of them returns exactly what it always returned: a published translation
+     * must not change fingerprint, or every player would see it « modified ».
      */
     public static function hashableEntry(mixed $value): mixed
     {
         if (is_array($value)) {
-            return array_intersect_key($value, ['v' => true, 't' => true]);
+            return array_intersect_key($value, ['v' => true, 't' => true]) + LineFields::held($value);
         }
 
         return $value;

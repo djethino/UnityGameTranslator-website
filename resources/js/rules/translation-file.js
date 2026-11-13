@@ -14,7 +14,7 @@
 export const METADATA_KEYS = Object.freeze([
     '_engine_version', '_uuid', '_source_language', '_target_language', '_local_changes',
     '_metadata_dirty', '_game', '_source', '_forked_from', '_fonts', '_font_overrides',
-    '_image_replacements', '_exclusions', '_variables', '_settings',
+    '_image_replacements', '_exclusions', '_variables', '_settings', '_lists',
 ]);
 
 const metadata = new Set(METADATA_KEYS);
