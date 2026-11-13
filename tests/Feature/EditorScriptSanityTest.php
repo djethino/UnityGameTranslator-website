@@ -276,4 +276,58 @@ class EditorScriptSanityTest extends TestCase
             'clicking typing that a pick set aside no longer takes it back'
         );
     }
+
+    /**
+     * 🔴 **The three edit windows are ONE window** — until they are written once (analyse/smart-suivi-site.md,
+     * « La fenêtre d'édition aujourd'hui copiée trois fois »). Today the block is copied in the three
+     * pages; this holds the copies equal, so that a fix made in one is refused until it is made in the
+     * others, and so that the day they are reunited the reunion is known to change nothing.
+     *
+     * Compared with comments, whitespace and the TEXT KEYS taken out: the keys are a known difference
+     * (six keys for three texts, one of which really differs in seven languages), which the person who
+     * writes the languages settles at the reunion — not a behaviour.
+     */
+    public function test_the_three_edit_windows_are_the_same_window(): void
+    {
+        $windows = [];
+        foreach (self::SCREENS as $relative) {
+            $source = file_get_contents(base_path($relative));
+            $start = strpos($source, '<div x-show="editModal.open"');
+            $this->assertNotFalse($start, "$relative has no edit window");
+            $end = strpos($source, 'x-ref="tagMenu"', $start);
+            $this->assertNotFalse($end, "$relative has no tag menu after its edit window");
+
+            $block = substr($source, $start, $end - $start);
+            $block = preg_replace('/\{\{--.*?--\}\}/s', '', $block);
+            $block = preg_replace('/\{\{\s*__\([^)]*\)\s*\}\}/', '{{ TEXT }}', $block);
+            // the tag menu's own opening, cut at the start of its element
+            $block = preg_replace('/<div x-show="tagDropdown\.open"[^<]*$/s', '', $block);
+            $windows[$relative] = preg_replace('/\s+/', ' ', trim($block));
+        }
+
+        $reference = reset($windows);
+        foreach ($windows as $relative => $window) {
+            $this->assertSame($reference, $window, "$relative: the edit window differs from the others — fix all three");
+        }
+
+        // And what the window needs from the core is there, named once, on the three
+        foreach (['editModalTextarea', 'editModalValue', 'editModalProblems', 'editModalBlocked', 'editModalSaveTitle', 'saveEditModal', 'closeEditModal'] as $name) {
+            $this->assertStringContainsString($name, $reference, "the window no longer reads $name");
+        }
+    }
+
+    /** The four texts of the placeholder gate are declared by each screen, the same four (a fourth copy of the window's words). */
+    public function test_each_editor_declares_the_same_placeholder_labels(): void
+    {
+        foreach (self::SCREENS as $relative) {
+            $source = file_get_contents(base_path($relative));
+            foreach (['sequence', 'count', 'invented', 'blocked'] as $kind) {
+                $this->assertStringContainsString(
+                    "'$kind' => __('merge.placeholder_" . ($kind === 'sequence' ? 'sequence_missing' : $kind) . "')",
+                    $source,
+                    "$relative does not declare the placeholder label '$kind' as the others do"
+                );
+            }
+        }
+    }
 }
