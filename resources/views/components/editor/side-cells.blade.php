@@ -82,6 +82,9 @@
                   {{ $target ? "isDeleted(key) ? 'line-through opacity-40' : ''" : "''" }},
                   valueUnchanged(key) ? 'opacity-50' : ''
               ]">
+            @unless ($target)
+                <x-editor.fields-differ side="'{{ $side }}'" />
+            @endunless
             @if ($target)
                 {{-- The row, as it will be saved, breaks a placeholder of its source; the tooltip
                      names which. Never blocks: the modal already refused the edit, this names

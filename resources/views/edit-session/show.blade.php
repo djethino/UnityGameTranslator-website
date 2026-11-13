@@ -305,7 +305,7 @@
                                 </span>
                                 <span class="break-words"
                                     :class="[isEdited(key) ? 'text-purple-300' : '', isDeleted(key) ? 'line-through opacity-40' : '']">
-                                    <span class="editor-text" x-show="isEdited(key)" x-safe-html="highlightValue(editedValues[key])"></span>
+                                    <span class="editor-text" x-show="isEdited(key)" x-safe-html="editedHtml(key)"></span>
                                     <span class="editor-text" x-show="!isEdited(key)" x-safe-html="entryHtml(data[key], 'file')"></span>
                                 </span>
                             </td>
@@ -499,10 +499,12 @@
                 <textarea
                     id="editModalTextarea"
                     x-model="editModalValue"
+                    @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
                     :dir="textDirection(editModalValue)"
                     class="w-full h-48 px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 resize-y"
                     placeholder="{{ __('merge_preview.enter_translation') }}"
                 ></textarea>
+                <x-editor.line-edit />
                 {{-- 🔴 The placeholder gate, live: the same rule the mod refuses on
                      (resources/js/rules/placeholders.js), compared to the source key. While a
                      problem stands the Save below is greyed and each problem is named here, so
@@ -757,6 +759,11 @@ document.addEventListener('alpine:init', () => {
             return this.fileFormat;
         },
 
+        /** The one file this session holds is the one written. */
+        writtenSide() {
+            return 'file';
+        },
+
         /** The line this session writes. */
         writtenLine(key) {
             return this.data[key] === undefined ? null : [this.data[key], 'file'];
@@ -792,7 +799,7 @@ document.addEventListener('alpine:init', () => {
                 // What is searched is what is READ: the sentence in clear, not its stored markers
                 if (this.entryText(this.data[key], 'file').toLowerCase().includes(query)) return true;
                 if (this.editedValues[key] !== undefined
-                    && this.editedValues[key].toLowerCase().includes(query)) return true;
+                    && this.editedText(key).toLowerCase().includes(query)) return true;
             }
             return false;
         },
@@ -1217,7 +1224,10 @@ document.addEventListener('alpine:init', () => {
                     key: key,
                     value: value,
                     tag: tag,
-                    source: isEdited && !this.tagChanges[key] ? 'manual' : 'local'
+                    source: isEdited && !this.tagChanges[key] ? 'manual' : 'local',
+                    // The line's whole set of fields, when it was edited with links in it or its term
+                    // gained a written form (line-edit.js): written as the person left it
+                    ...(this.editedFields[key] !== undefined ? { fields: this.editedFields[key] } : {})
                 });
             }
             const deletions = Object.keys(this.deletions);
@@ -1248,7 +1258,7 @@ document.addEventListener('alpine:init', () => {
                         // (the server-side save preserves it the same way)
                         const prevEntry = this.data[sel.key];
                         // Every other field of the line stays (terms, forms, links): the server keeps them too
-                        const newEntry = { ...window.UGT.lineFields(prevEntry), v: sel.value, t: tag };
+                        const newEntry = { ...(sel.fields ?? window.UGT.lineFields(prevEntry)), v: sel.value, t: tag };
                         if (prevEntry && typeof prevEntry === 'object' && Number.isInteger(prevEntry.i)) {
                             newEntry.i = prevEntry.i;
                         }

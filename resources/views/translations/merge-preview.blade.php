@@ -554,10 +554,12 @@
                 <textarea
                     id="editModalTextarea"
                     x-model="editModalValue"
+                    @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
                     :dir="textDirection(editModalValue)"
                     class="w-full h-48 px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 resize-y"
                     placeholder="{{ __('merge_preview.enter_translation') }}"
                 ></textarea>
+                <x-editor.line-edit />
                 {{-- 🔴 The placeholder gate, live: the same rule the mod refuses on
                      (resources/js/rules/placeholders.js), compared to the source key. While a
                      problem stands the Save below is greyed and each problem is named here, so
@@ -1220,8 +1222,11 @@ const { lineFields, takenLine } = window.UGT;
             const facing = id === 'local' ? 'online' : 'local';
             const other = this.entryOf(key, facing) === undefined ? null : this.sideText(key, facing);
 
-            // A rewording waiting on the target is plain text the person typed: no term in it
-            if (this.isEditedSide(key, id)) return this.highlightDifference(this.editedValues[key], other);
+            // A rewording waiting on the target: the person's text, its terms read against the target
+            if (this.isEditedSide(key, id)) {
+                const pending = this.editedLineOf(key) === null ? null : this.pendingView(this.editedLineOf(key));
+                return this.highlightDifference(pending?.text ?? this.editedValues[key], other, pending?.passages ?? []);
+            }
 
             const entry = this.entryOf(key, id);
             const view = this.lineViewOf(entry, id);
@@ -1231,7 +1236,7 @@ const { lineFields, takenLine } = window.UGT;
 
         /** The text of a side as it is read: a rewording waiting on the target, else the line in clear. */
         sideText(key, id) {
-            return this.isEditedSide(key, id) ? this.editedValues[key] : this.entryText(this.entryOf(key, id), id);
+            return this.isEditedSide(key, id) ? this.editedText(key) : this.entryText(this.entryOf(key, id), id);
         },
 
         isEditedSide(key, id) {
@@ -1245,6 +1250,11 @@ const { lineFields, takenLine } = window.UGT;
 
         localFormat: 1,
         onlineFormat: 1,
+
+        /** The target side is the file this comparison writes. */
+        writtenSide() {
+            return this.targetSource();
+        },
 
         /** The target side's line: the one this comparison writes. */
         writtenLine(key) {
@@ -1317,7 +1327,7 @@ const { lineFields, takenLine } = window.UGT;
                 // A pending edit matches on its NEW value too, and editing a
                 // row must not make it vanish from the current search
                 if (this.editedValues[key] !== undefined
-                    && this.editedValues[key].toLowerCase().includes(query)) return true;
+                    && this.editedText(key).toLowerCase().includes(query)) return true;
             }
             return false;
         },
@@ -1730,7 +1740,7 @@ const { lineFields, takenLine } = window.UGT;
                     if (tag !== 'M' && tag !== 'S') {
                         tag = 'H';
                     }
-                    merged[key] = { ...lineFields(this.targetEntry(key)), v: this.editedValues[key], t: tag };
+                    merged[key] = { ...(this.editedFields[key] ?? lineFields(this.targetEntry(key))), v: this.editedValues[key], t: tag };
                 } else if (source === 'local' && key in this.localData) {
                     // Apply same tag rules as server: A → V when selected by human
                     let tag = this.getTag(this.localData[key]);
@@ -1745,6 +1755,11 @@ const { lineFields, takenLine } = window.UGT;
                         tag = 'V';
                     }
                     merged[key] = takenLine(this.onlineData[key], this.getValue(this.onlineData[key]), tag);
+                }
+
+                // A term that gained a written form (line-edit.js): the file takes its fields as left
+                if (merged[key] && this.editedFields[key] !== undefined && !(key in this.editedValues)) {
+                    Object.assign(merged[key], this.editedFields[key]);
                 }
 
                 // Carry over the ordering index "i" — presentation metadata
@@ -1861,6 +1876,12 @@ const { lineFields, takenLine } = window.UGT;
                 // reworded by hand or re-tagged keeps the fields it already has (no entry here).
                 if (takenFrom !== null) {
                     inputs.push({ name: `selections[${i}][fields_json]`, value: JSON.stringify(lineFields(takenFrom)) });
+                }
+
+                // A line edited with links in it, or whose term gained a written form: its whole set of
+                // fields as the person left it (line-edit.js)
+                if (this.editedFields[key] !== undefined) {
+                    inputs.push({ name: `selections[${i}][fields_json]`, value: JSON.stringify(this.editedFields[key]) });
                 }
 
                 for (const input of inputs) {

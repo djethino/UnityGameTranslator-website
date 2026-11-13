@@ -35,16 +35,22 @@ const fieldsOf = (line) => Object.fromEntries(
  *
  * @param key the line's key (the game's text)
  * @param line the line as the file holds it
+ * @param current a line edited and waiting to be saved, or null
  * @param fileFormat the file's format: below 2 nothing opens
  * @param entryOf (key) => the line of an entry of THIS file
  * @returns the edit, or null when the file is of the format 1
  */
-export function openEdit({ key, line, fileFormat, entryOf, casing = {} }) {
+export function openEdit({ key, line, current = null, fileFormat, entryOf, casing = {} }) {
     if (fileFormat < 2) return null;
 
-    const state = show(typeof line === 'string' ? { v: line } : (line ?? { v: '' }), fileFormat, entryOf, casing);
+    const asLine = (value) => (typeof value === 'string' ? { v: value } : (value ?? { v: '' }));
+    const original = show(asLine(line), fileFormat, entryOf, casing);
 
-    return { key, line: line ?? null, fileFormat, original: state, state, question: null, problem: null };
+    // `current` is a line already edited and waiting (not yet saved): the conversation resumes from it, while
+    // « nothing changed » is still judged against what the FILE holds
+    const state = current === null ? original : show(asLine(current), fileFormat, entryOf, casing);
+
+    return { key, line: asLine(line), fileFormat, original, state, question: null, problem: null };
 }
 
 /** The text the field holds: the sentence in clear. */

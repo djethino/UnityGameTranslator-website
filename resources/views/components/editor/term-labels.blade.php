@@ -3,4 +3,8 @@
 @js([
     'reviewTooltip' => __('editor.review_tooltip'),
     'replaceLeft' => __('editor.replace_left'),
+    'pendingTooltip' => __('editor.pending_tooltip'),
+    'differsLinks' => __('editor.differs_links'),
+    'differsForms' => __('editor.differs_forms'),
+    'differsHint' => __('editor.differs_hint'),
 ])

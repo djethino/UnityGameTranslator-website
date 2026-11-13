@@ -640,7 +640,7 @@
                                                 <i class="fas fa-check mr-1"></i>{{ __('merge.placeholder_repaired') }}
                                             </span>
                                             <x-editor.review-badge />
-                                            <span class="editor-text" x-show="isEdited(key)" x-safe-html="highlightValue(editedValues[key])"></span>
+                                            <span class="editor-text" x-show="isEdited(key)" x-safe-html="editedHtml(key)"></span>
                                             <span class="editor-text" x-show="!isEdited(key)" x-safe-html="mainValueHtml(key)"></span>
                                         </span>
                                     </template>
@@ -665,6 +665,7 @@
                                                  one column to the next reads as a fault. --}}
                                             <div class="flex items-center gap-2">
                                                 <span class="shrink-0" :class="'tag-' + getTag(branch.content[key])" x-text="getTag(branch.content[key])"></span>
+                                                <x-editor.fields-differ side="'branch_' + branch.id" />
                                                 <span class="editor-text"
                                                     :class="branchTextTint(branch, key)"
                                                     x-safe-html="branchValueHtml(branch, key)"></span>
@@ -865,10 +866,12 @@
                     <textarea
                         id="editModalTextarea"
                         x-model="editModalValue"
+                    @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
                         :dir="textDirection(editModalValue)"
                         class="w-full h-48 px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 resize-y"
                         placeholder="{{ __('merge.enter_translation') }}"
                     ></textarea>
+                        <x-editor.line-edit />
                     {{-- 🔴 The placeholder gate, live: the same rule the mod refuses on
                          (resources/js/rules/placeholders.js), compared to the source key. While a
                          problem stands the Save below is greyed and each problem is named here, so
@@ -1622,7 +1625,7 @@ document.addEventListener('alpine:init', () => {
                         && this.entryText(branch.content[key], 'branch_' + branch.id).toLowerCase().includes(query)) return true;
                 }
                 if (this.editedValues[key] !== undefined
-                    && this.editedValues[key].toLowerCase().includes(query)) return true;
+                    && this.editedText(key).toLowerCase().includes(query)) return true;
             }
             return false;
         },
@@ -1697,6 +1700,11 @@ document.addEventListener('alpine:init', () => {
             if (side === 'main') return this.mainFormat;
 
             return this.branches.find((b) => 'branch_' + b.id === side)?.format ?? 1;
+        },
+
+        /** The Main is the file this merge writes. */
+        writtenSide() {
+            return 'main';
         },
 
         /** The Main's line: the one this merge writes. */
@@ -1865,6 +1873,8 @@ document.addEventListener('alpine:init', () => {
          * hand: those are about the line where it stands, and the server keeps its fields.
          */
         takenFieldsOf(key, data, tagged) {
+            // A line edited with links in it, or whose term gained a form: its whole set, as left (line-edit.js)
+            if (this.editedFields[key] !== undefined) return { fields: this.editedFields[key] };
             if (tagged || data.source === 'manual' || data.source === 'main') return {};
             const taken = this.entryOf(key, data.source);
 

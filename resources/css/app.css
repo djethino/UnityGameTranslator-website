@@ -464,6 +464,12 @@ span.editor-text[dir] { display: block; text-align: start; }
     border-bottom: 2px dashed currentColor;
     cursor: help;
 }
+/* A term whose words were changed and wait for the answer to « what are they? » (saving asks it): italic
+ * and a dotted line — a shape, not a hue — beside the dashed line of « needs review ». */
+.term-pending {
+    font-style: italic;
+    border-bottom: 2px dotted currentColor;
+}
 
 /* Hover affordances: pencil (edit) and trash (delete) revealed on the cell,
  * because a double-click alone is never discoverable */

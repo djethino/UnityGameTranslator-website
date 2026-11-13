@@ -28,7 +28,8 @@ import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
 import { readLine } from '../rules/line-view.js';
-import { sameFormats } from '../rules/merge-rules.js';
+import { sameFormats, heldFields } from '../rules/merge-rules.js';
+import * as lineEditing from '../rules/line-edit.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -286,6 +287,7 @@ export function editorCore(config) {
 
         // ── Pending work (kept until the page-specific save) ─────────────
         editedValues: {},   // key -> new value
+        editedFields: {},   // key -> the line's WHOLE set of fields, when it was edited with links in it (line-edit.js)
         tagChanges: {},     // key -> { newTag, originalTag, value }
         deletions: {},      // key -> true (marked for removal on save)
 
@@ -422,13 +424,15 @@ export function editorCore(config) {
 
         /** The table is a chunk of its own: asked for only when a file really holds a link. */
         _askForTermCasing() {
-            if (this._termCasingRequested) return;
+            if (this._termCasingRequested) return this._termCasingPromise;
             this._termCasingRequested = true;
-            window.UGT.loadCasing().then((casing) => {
+            this._termCasingPromise = window.UGT.loadCasing().then((casing) => {
                 this.termCasing = casing;
                 this._termCasingReady = true;
             });
+            return this._termCasingPromise;
         },
+        _termCasingPromise: null,
 
         /**
          * What a stored line shows, as the clear text and its passages — or null when the line shows
@@ -641,6 +645,8 @@ export function editorCore(config) {
                 }, 200);
             });
             this.$watch('searchScope', () => this.persistUiState());
+            // Every change of the edit window's field is told to the rule (line-edit.js)
+            this.$watch('editModalValue', (text) => this.onModalText(text));
             // New search: the match cursor restarts from the first result
             this.$watch('_debouncedQuery', () => { this.currentMatchIndex = 0; });
 
@@ -695,6 +701,7 @@ export function editorCore(config) {
                 this.deletions[key] = true;
                 // A deleted key can't also carry an edit or a tag change
                 delete this.editedValues[key];
+                delete this.editedFields[key];
                 delete this.tagChanges[key];
                 this.onDeleteToggled(key);
             }
@@ -714,6 +721,7 @@ export function editorCore(config) {
         /** Revert every pending change on this row. */
         revertRow(key) {
             delete this.editedValues[key];
+            delete this.editedFields[key];
             delete this.tagChanges[key];
             delete this.deletions[key];
             this.onRowReverted(key);
@@ -848,6 +856,34 @@ export function editorCore(config) {
          */
         linesAgree(entry, side, other, otherSide) {
             return sameFormats(entry, this.termFormat(side), other, this.termFormat(otherSide));
+        },
+
+        /**
+         * When two columns say the same words with the same tag and the FIELDS differ — a link, a form —
+         * there is nothing to underline in the words, so the cell says it: `'links'` (a sentence: its links
+         * or its refused entries), `'forms'` (a term: its mark, forms, what a template takes), `''` when
+         * nothing differs, or when the words do (the underline already says that). Never on the target.
+         */
+        fieldsDifferKind(key, side) {
+            if (side === this.targetSource()) return '';
+
+            const own = this.targetEntry(key);
+            const entry = this.entryOf(key, side);
+            if (own === undefined || entry === undefined) return '';
+            if (this.getValue(own) !== this.getValue(entry) || this.getTag(own) !== this.getTag(entry)) return '';
+            if (this.linesAgree(entry, side, own, this.targetSource())) return '';
+
+            const a = heldFields(typeof entry === 'string' ? { v: entry } : entry);
+            const b = heldFields(typeof own === 'string' ? { v: own } : own);
+            const same = (name) => JSON.stringify(a[name] ?? null) === JSON.stringify(b[name] ?? null);
+
+            return !same('links') || !same('unlinked') ? 'links' : 'forms';
+        },
+
+        /** The chip's words in the page's language, or '' — see fieldsDifferKind. */
+        fieldsDifferText(key, side) {
+            const kind = this.fieldsDifferKind(key, side);
+            return kind === 'links' ? (this.termLabels.differsLinks ?? '') : (kind === 'forms' ? (this.termLabels.differsForms ?? '') : '');
         },
 
         rowCategory(key) {
@@ -1236,6 +1272,7 @@ export function editorCore(config) {
                     // When this sitting was last touched — read by _forgetStaleSittings.
                     at: Date.now(),
                     editedValues: this.editedValues,
+                    editedFields: this.editedFields,
                     tagChanges: this.tagChanges,
                     deletions: this.deletions,
                     extra: this.pendingExtraState()
@@ -1249,6 +1286,7 @@ export function editorCore(config) {
                 if (!raw) return;
                 const state = JSON.parse(raw);
                 if (state.editedValues && typeof state.editedValues === 'object') this.editedValues = state.editedValues;
+                if (state.editedFields && typeof state.editedFields === 'object') this.editedFields = state.editedFields;
                 if (state.tagChanges && typeof state.tagChanges === 'object') this.tagChanges = state.tagChanges;
                 if (state.deletions && typeof state.deletions === 'object') this.deletions = state.deletions;
                 this.restorePendingExtra(state.extra);
@@ -1258,6 +1296,7 @@ export function editorCore(config) {
         /** Call after a successful save: pending work is done. */
         clearPendingState() {
             this.editedValues = {};
+            this.editedFields = {};
             this.tagChanges = {};
             this.deletions = {};
             try {
@@ -1614,10 +1653,12 @@ export function editorCore(config) {
          */
         _termSpan(passage, inner) {
             const review = passage.needsReview === true;
+            const pending = passage.pending === true;
             const title = review && this.termLabels.reviewTooltip
-                ? ' title="' + this.escapeHtml(this.termLabels.reviewTooltip) + '"' : '';
+                ? ' title="' + this.escapeHtml(this.termLabels.reviewTooltip) + '"'
+                : (pending && this.termLabels.pendingTooltip ? ' title="' + this.escapeHtml(this.termLabels.pendingTooltip) + '"' : '');
             // A button for the keyboard too: it opens the term (openTerm), delegated from the document
-            return '<span class="term-passage text-cyan-300' + (review ? ' term-review' : '') + '" role="button" tabindex="0" data-term="'
+            return '<span class="term-passage text-cyan-300' + (review ? ' term-review' : '') + (pending ? ' term-pending' : '') + '" role="button" tabindex="0" data-term="'
                 + this.escapeHtml(passage.to ?? '') + '" data-side="' + this.escapeHtml(passage.side ?? '') + '"' + title + '>' + inner + '</span>';
         },
 
@@ -1845,7 +1886,7 @@ export function editorCore(config) {
             if (this.isDeleted(key)) return [];
             const held = this.editIsHeld(key);
             if (!held && this.entryOnFile(key) === undefined) return [];
-            const value = held ? this.editedValues[key] : this.storedClear(key);
+            const value = held ? this.editedText(key) : this.storedClear(key);
             if (typeof value !== 'string') return [];
 
             const known = placeholderVerdicts.get(key);
@@ -2468,6 +2509,10 @@ export function editorCore(config) {
          */
         editCell(key, currentValue, scope = 'line') {
             if (scope === 'line') this.focusRow(key);
+            this.lineEdit = null;
+            this.lineEditQuestion = null;
+            this.lineEditProblem = '';
+            this.termPicker = { open: false, query: '' };
             this.editModalValue = scope === 'line'
                 ? (this.editedValues[key] ?? currentValue)
                 : currentValue;
@@ -2477,6 +2522,11 @@ export function editorCore(config) {
                 originalValue: currentValue,
                 scope: scope
             };
+
+            // A sentence of a file of the format 2 is edited IN CLEAR, with its terms (line-edit.js). The
+            // case table must be here first: a link that asks for a case reads otherwise, and the first
+            // reading would differ from the file's own. A file of the format 1 never gets here.
+            if (scope === 'line') this.openLineEdit(key);
 
             this.$nextTick(() => {
                 const textarea = document.getElementById('editModalTextarea');
@@ -2491,6 +2541,10 @@ export function editorCore(config) {
             // The same refusal as the greyed button: Ctrl+Enter must not be a way around it.
             if (this.editModalBlocked) return;
             const { key, originalValue, scope } = this.editModal;
+            if (this.lineEdit !== null && (scope === 'line' || scope === undefined)) {
+                this.saveLineEdit();
+                return;
+            }
             if (scope === 'line' || scope === undefined) {
                 this.stageEdit(key, this.editModalValue, originalValue);
             } else {
@@ -2507,6 +2561,9 @@ export function editorCore(config) {
          * value back to the stored original removes the pending edit.
          */
         stageEdit(key, value, originalValue) {
+            // Plain text written over the stored one: the fields it was edited with no longer describe it
+            delete this.editedFields[key];
+
             if (value !== originalValue) {
                 this.editedValues[key] = value;
                 // Editing a key cancels a pending deletion of it
@@ -2522,6 +2579,251 @@ export function editorCore(config) {
             this.persistPendingState();
         },
 
+        // ── Editing a sentence with its terms (rules/line-edit.js) ─────────────────────────────────
+        //
+        // The field stays a bare <textarea>, holding the sentence IN CLEAR. Every change of it is told to the
+        // rule (`type`), and the preview beside it is drawn from the state the rule returns: the terms in
+        // colour, the ones waiting for an answer, the ones lost and why. Saving asks the questions the rule
+        // has (All texts / Only this text), then hands the LINES to stage: the sentence with its fields, and
+        // each term that gained a written form — which travel in the same request as everything else.
+
+        /** The open conversation, or null: a file of the format 1, a scope other than a line, or nothing open. */
+        lineEdit: null,
+        /** The question saving asks (`{entry, text, passages}`), or null. */
+        lineEditQuestion: null,
+        /** Why the text cannot be saved as it stands (a code), or ''. */
+        lineEditProblem: '',
+        /** The selection of the field, kept for `Link to term` (the field is a bare textarea). */
+        lineEditSelection: { start: 0, end: 0 },
+        /** The list of terms `Link to term` offers. */
+        termPicker: { open: false, query: '' },
+
+        /** Page hook: the side whose file this screen writes — what a pending term edit applies to. */
+        writtenSide() { return null; },
+
+        /** The lines of the written file, as an object — what a term is looked up in and chosen from. */
+        _writtenFile() {
+            const side = this.writtenSide();
+            return side === null ? null : this.termFile(side);
+        },
+
+        _lineEditEntryOf() {
+            const file = this._writtenFile();
+            return (key) => {
+                const line = file?.[key];
+                return typeof line === 'string' ? { v: line } : (line ?? undefined);
+            };
+        },
+
+        openLineEdit(key) {
+            const written = this.writtenLine(key);
+            if (written === null) return;
+            const [entry, side] = written;
+            if (this.termFormat(side) < 2) return; // the format 1: the window does what it always did
+
+            const open = () => {
+                // The window may have closed, or moved to another line, while the table arrived
+                if (!this.editModal.open || this.editModal.key !== key || this.editModal.scope !== 'line') return;
+
+                const entryOf = this._lineEditEntryOf();
+                const pending = this.editedFields[key] === undefined ? null
+                    : { ...(typeof entry === 'string' ? { v: entry } : entry), ...this.editedFields[key], v: this.editedValues[key] };
+                const edit = lineEditing.openEdit({
+                    key, line: typeof entry === 'string' ? { v: entry } : entry, current: pending,
+                    fileFormat: 2, entryOf, casing: this.termCasing,
+                });
+                if (edit === null) return;
+
+                this.lineEdit = edit;
+                this.editModalValue = lineEditing.textOf(edit);
+            };
+
+            if (this._termCasingReady) open();
+            else this._askForTermCasing().then(open);
+        },
+
+        /** The field changed: told to the rule, which says what the passages became. */
+        onModalText(text) {
+            if (this.lineEdit === null) return;
+            this.lineEdit = lineEditing.type(this.lineEdit, text);
+            this.lineEditQuestion = null;
+            this.lineEditProblem = '';
+        },
+
+        /** What the preview draws: the passages and what they wait for, the lost ones with their reason. */
+        get lineEditView() {
+            return this.lineEdit === null ? null : lineEditing.preview(this.lineEdit, this._lineEditEntryOf(), this.termCasing);
+        },
+
+        /** The preview as HTML: the same spans as a cell, plus the ones waiting for an answer. */
+        get lineEditHtml() {
+            const shown = this.lineEditView;
+            return shown === null ? '' : this._render(shown.text, false, shown.passages.map((p) => ({
+                start: p.start, length: p.length, to: p.term, side: this.writtenSide(),
+                needsReview: p.needsReview, pending: p.pending,
+            })));
+        },
+
+        /** `Link to term` is offered only on a selection: a control that cannot act is not drawn. */
+        get lineEditHasSelection() {
+            return this.lineEdit !== null && this.lineEditSelection.end > this.lineEditSelection.start;
+        },
+
+        noteLineEditSelection(event) {
+            const field = event.target;
+            this.lineEditSelection = { start: field.selectionStart ?? 0, end: field.selectionEnd ?? 0 };
+        },
+
+        /** The terms of the written file matching what was typed in the picker. */
+        get termPickerResults() {
+            return lineEditing.termChoices(this._writtenFile(), this.termPicker.query);
+        },
+
+        openTermPicker() {
+            this.termPicker = { open: true, query: '' };
+        },
+
+        closeTermPicker() {
+            this.termPicker = { open: false, query: '' };
+        },
+
+        /** `Link to term`: the selection of the field becomes a passage of the chosen term. */
+        pickTerm(termKey) {
+            const { start, end } = this.lineEditSelection;
+            const { edit, problem } = lineEditing.linkSelection(
+                this.lineEdit, start, end - start, termKey, null, this._lineEditEntryOf(), this.termCasing);
+            this.closeTermPicker();
+            this.lineEditProblem = problem ?? '';
+            this.lineEdit = edit;
+            this.lineEditSelection = { start: 0, end: 0 };
+            this.editModalValue = lineEditing.textOf(edit);
+        },
+
+        unlinkLineEditPassage(index) {
+            const { edit, problem } = lineEditing.unlinkPassage(this.lineEdit, index, this._lineEditEntryOf(), this.termCasing);
+            this.lineEdit = edit;
+            this.lineEditProblem = problem ?? '';
+        },
+
+        markLineEditRead() {
+            const { edit, problem } = lineEditing.markRead(this.lineEdit, this._lineEditEntryOf(), this.termCasing);
+            this.lineEdit = edit;
+            this.lineEditProblem = problem ?? '';
+        },
+
+        /** Is there a passage to read again in the conversation? — the only time `Mark as read` is drawn. */
+        get lineEditHasReview() {
+            const shown = this.lineEditView;
+            return shown !== null && shown.passages.some((p) => p.needsReview && !p.pending);
+        },
+
+        answerLineEdit(choice) {
+            this.lineEdit = lineEditing.answer(this.lineEdit, choice, this._lineEditEntryOf(), this.termCasing);
+            this.lineEditQuestion = null;
+            this.saveLineEdit();
+        },
+
+        /** Save: ask what is left to ask, then stage the lines (or say why not). */
+        saveLineEdit() {
+            const key = this.editModal.key;
+            const entryOf = this._lineEditEntryOf();
+            const result = lineEditing.finish(this.lineEdit, entryOf, this.termCasing);
+
+            if (result.kind === 'question') {
+                this.lineEdit = result.edit;
+                this.lineEditQuestion = result.question;
+                return;
+            }
+            if (result.kind === 'problem') {
+                this.lineEditProblem = result.code;
+                return;
+            }
+            if (result.kind === 'nothing') {
+                // Back to what the file holds: a pending edit of this row, if there was one, is withdrawn
+                delete this.editedValues[key];
+                delete this.editedFields[key];
+                this.onEditUnstaged(key);
+                this.persistPendingState();
+                this.closeEditModal();
+                return;
+            }
+
+            this.stageLineEdit(result.lines);
+            this.closeEditModal();
+        },
+
+        /** The sentence (edited, with its fields) and each term that gained a form (tag and words untouched). */
+        stageLineEdit(lines) {
+            const [sentence, ...terms] = lines;
+
+            this.editedValues[sentence.key] = sentence.value;
+            this.editedFields[sentence.key] = sentence.fields;
+            delete this.deletions[sentence.key];
+            this.forgetTagSetByHand(sentence.key);
+            this.onEditStaged(sentence.key);
+
+            for (const term of terms) {
+                // The term keeps its words and its tag; a tag the person set by hand stays hers
+                const held = this.tagChanges[term.key];
+                this.tagChanges[term.key] = {
+                    newTag: held?.newTag ?? term.tag, originalTag: held?.originalTag ?? term.tag, value: held?.value ?? term.value,
+                };
+                this.editedFields[term.key] = term.fields;
+                delete this.deletions[term.key];
+            }
+            this.persistPendingState();
+        },
+
+        /**
+         * The pending edit of a row as a LINE (its words and fields as the person left them), or null when
+         * the row was not edited with links in it.
+         */
+        editedLineOf(key) {
+            const fields = this.editedFields[key];
+            if (fields === undefined || this.editedValues[key] === undefined) return null;
+
+            const written = this.writtenLine(key);
+            const stored = written === null ? {} : (typeof written[0] === 'string' ? { v: written[0] } : written[0]);
+            return { ...stored, ...fields, v: this.editedValues[key] };
+        },
+
+        /** What a pending edit shows, in clear (a plain pending text is itself). */
+        editedText(key) {
+            const line = this.editedLineOf(key);
+            if (line === null) return this.editedValues[key];
+
+            return this.pendingView(line)?.text ?? line.v;
+        },
+
+        /** A pending edit as the HTML of a cell, its terms in colour. */
+        editedHtml(key) {
+            const line = this.editedLineOf(key);
+            const view = line === null ? null : this.pendingView(line);
+
+            return view ? this._render(view.text, this.searchScope !== 'keys', view.passages)
+                : this.highlightValue(this.editedValues[key]);
+        },
+
+        /** The reading of a pending line, against the written file with its pending term edits laid over it. */
+        pendingView(line) {
+            const side = this.writtenSide();
+            if (side === null || this.termFormat(side) < 2) return null;
+
+            const dictionary = this.termDictionary(side);
+            const overlaid = (term) => {
+                const base = dictionary ? dictionary(term) : undefined;
+                const fields = this.editedFields[term];
+                return fields !== undefined && base !== undefined
+                    ? { ...(typeof base === 'string' ? { v: base } : base), ...fields } : base;
+            };
+            const read = readLine(line, (term) => {
+                const found = overlaid(term);
+                return typeof found === 'string' ? { v: found } : (found ?? undefined);
+            }, { fileFormat: 2, casing: this.termCasing });
+
+            return { ...read, passages: read.passages.map((passage) => ({ ...passage, side })) };
+        },
+
         /** Page hooks: an edit was staged / reverted to the original value. */
         onEditStaged(key) {},
         onEditUnstaged(key) {},
@@ -2529,6 +2831,10 @@ export function editorCore(config) {
         closeEditModal() {
             this.editModal = { open: false, key: '', originalValue: '', scope: 'line' };
             this.editModalValue = '';
+            this.lineEdit = null;
+            this.lineEditQuestion = null;
+            this.lineEditProblem = '';
+            this.termPicker = { open: false, query: '' };
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && this.editModal.open) {
