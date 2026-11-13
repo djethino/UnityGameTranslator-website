@@ -310,4 +310,56 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $expected['_uuid'] = $fork->file_uuid;
         $this->assertSame($expected, $this->stored($fork));
     }
+
+    // ── the way in: an empty string must stay an empty string ────────────
+
+    /** A capture line holds `v: ""`, and a text of the format 2 may be empty too: neither is `null`. */
+    private static function documentWithEmptyStrings(): array
+    {
+        return self::document() + [
+            'Captured only' => ['v' => '', 't' => 'H', 'i' => 6],
+            'Empty form' => ['v' => 'Mot', 't' => 'A', 'i' => 7, 'forms' => ['f1' => ''], 'oracle' => ''],
+        ];
+    }
+
+    public function test_an_empty_string_sent_to_open_a_live_session_stays_empty(): void
+    {
+        $this->postJson('/api/v1/edit-session/init', ['content' => self::documentWithEmptyStrings(), 'game_name' => 'G',
+            'source_language' => 'English', 'target_language' => 'French'])->assertOk();
+
+        $this->assertSame(
+            self::documentWithEmptyStrings(),
+            json_decode(file_get_contents(EditSessionToken::first()->getContentFilePath()), true)
+        );
+    }
+
+    public function test_an_empty_string_sent_to_open_a_comparison_stays_empty(): void
+    {
+        $user = User::factory()->create()->refresh();
+        $translation = $this->makeTranslation($user, self::document());
+
+        $token = $this->openComparison($user, $translation, self::documentWithEmptyStrings(), 'server');
+
+        $this->assertSame(
+            self::documentWithEmptyStrings(),
+            json_decode(Storage::disk('local')->get(MergePreviewToken::CONTENT_DIR . '/' . $token . '.json'), true)
+        );
+    }
+
+    public function test_a_line_saved_empty_in_the_browser_is_saved_empty(): void
+    {
+        $this->postJson('/api/v1/edit-session/init', ['content' => self::document(), 'game_name' => 'G',
+            'source_language' => 'English', 'target_language' => 'French'])->assertOk();
+        $session = EditSessionToken::first();
+        $this->get('/edit-session/' . $session->token);
+        $this->withCookie('ugt_edit_session', $session->token);
+        $this->withCredentials();
+
+        // Emptying a line is a save like any other: `""` must reach the rule as a string, not as null
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Play', 'value' => '', 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertOk();
+
+        $this->assertSame(['v' => '', 't' => 'H', 'i' => 4], json_decode(file_get_contents($session->getContentFilePath()), true)['Play']);
+    }
 }

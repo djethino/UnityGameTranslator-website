@@ -64,16 +64,21 @@ return Application::configure(basePath: dirname(__DIR__))
         // bodies, which TrimStrings never saw (DecodeGzipRequest runs after it); the pages post
         // plain JSON, and so does the mod's retranslation answer. The merge view's own form
         // already dodged it through selections_json (MergeController::apply).
-        $middleware->trimStrings(except: [
-            fn (\Illuminate\Http\Request $request) => $request->is(
-                'edit-session-save',
-                'edit-session-retranslate',
-                'api/v1/edit-session/*',
-                'api/v1/merge-preview/*',
-                'translations/*/merge-preview',
-                'translations/*/merge-preview/local',
-            ),
-        ]);
+        $contentRoutes = fn (\Illuminate\Http\Request $request) => $request->is(
+            'edit-session-save',
+            'edit-session-retranslate',
+            'api/v1/edit-session/*',
+            'api/v1/merge-preview/*',
+            'translations/*/merge-preview',
+            'translations/*/merge-preview/local',
+        );
+        $middleware->trimStrings(except: [$contentRoutes]);
+
+        // 🔴 **And an empty string stays an empty string** (2026-11-13). ConvertEmptyStringsToNull
+        // is global too, and a captured line is `{"v": "", "t": "H"}`: it came back `v: null` from
+        // the session file, as did any empty text of the format 2. The same routes opt out, for the
+        // same reason — what they carry is the file's content, not a form's fields.
+        $middleware->convertEmptyStringsToNull(except: [$contentRoutes]);
 
         // Decode gzip-compressed API requests from Unity mod
         $middleware->prependToGroup('api', [
