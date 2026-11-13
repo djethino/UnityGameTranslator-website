@@ -7,4 +7,5 @@
     'differsLinks' => __('editor.differs_links'),
     'differsForms' => __('editor.differs_forms'),
     'differsHint' => __('editor.differs_hint'),
+    'question' => __('editor.question'),
 ])

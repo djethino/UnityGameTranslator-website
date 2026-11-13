@@ -2712,6 +2712,18 @@ export function editorCore(config) {
         },
 
         /** Is there a passage to read again in the conversation? — the only time `Mark as read` is drawn. */
+        /** The question saving asks, one translated sentence: the words and the term escaped, in bold. */
+        get lineEditQuestionHtml() {
+            const asked = this.lineEditQuestion;
+            const template = this.termLabels.question ?? '';
+            if (asked === null || template === '') return '';
+            return template.split(/(:words|:term)/).map((piece) => {
+                if (piece === ':words') return `<strong class="text-cyan-300">${this.escapeHtml(asked.text)}</strong>`;
+                if (piece === ':term') return `<strong class="text-cyan-300">${this.escapeHtml(asked.entry)}</strong>`;
+                return this.escapeHtml(piece);
+            }).join('');
+        },
+
         get lineEditHasReview() {
             const shown = this.lineEditView;
             return shown !== null && shown.passages.some((p) => p.needsReview && !p.pending);

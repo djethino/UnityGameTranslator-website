@@ -72,12 +72,7 @@
 
     {{-- The question saving asks: the changed words are no written form of the term. One at a time. --}}
     <div x-show="lineEditQuestion !== null" x-cloak class="rounded-lg border border-cyan-500 bg-cyan-950/40 p-3">
-        <p class="text-sm text-white">
-            {{ __('editor.question_intro') }}
-            <span class="font-semibold text-cyan-300" x-text="lineEditQuestion === null ? '' : lineEditQuestion.text"></span>
-            {{ __('editor.question_of') }}
-            <span class="font-semibold text-cyan-300" x-text="lineEditQuestion === null ? '' : lineEditQuestion.entry"></span>
-        </p>
+        <p class="text-sm text-white" x-safe-html="lineEditQuestionHtml"></p>
         <div class="mt-2 flex flex-wrap gap-2">
             <button type="button" @click="answerLineEdit('AllTexts')"
                     class="px-3 py-1.5 text-sm rounded bg-cyan-700 hover:bg-cyan-600 text-white transition">{{ __('editor.all_texts') }}</button>
