@@ -1,0 +1,50 @@
+{
+  "_uuid": "b19d5e44-7c02-4f88-a3d1-6e9f2c8b0a47",
+  "_engine_version": 2,
+  "Gem": {
+    "v": "Gemme",
+    "t": "V",
+    "i": 1,
+    "term": true
+  },
+  "Marker with no link": {
+    "v": "Un [!g*0] sans lien",
+    "t": "A",
+    "i": 2
+  },
+  "A game text that shows a marker": {
+    "v": "Tapez [!g*0] pour voir",
+    "t": "H",
+    "i": 3
+  },
+  "Link to a term this file lacks": {
+    "v": "Cherchez le [!g*0].",
+    "t": "A",
+    "i": 4,
+    "links": [
+      {
+        "to": "Missing Term",
+        "by": "A",
+        "was": "terme"
+      }
+    ]
+  },
+  "Link to a form the term lacks": {
+    "v": "Une [!g*0] brille.",
+    "t": "A",
+    "i": 5,
+    "links": [
+      {
+        "to": "Gem",
+        "form": "f9",
+        "by": "A",
+        "was": "gemmes"
+      }
+    ]
+  },
+  "Healthy line": {
+    "v": "Une ligne sans histoire.",
+    "t": "A",
+    "i": 6
+  }
+}

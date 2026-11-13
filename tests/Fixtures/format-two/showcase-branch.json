@@ -1,0 +1,888 @@
+{
+  "_uuid": "a7f3c2e0-5b1d-4c6a-9e2f-0d4b8a1c7e35",
+  "_engine_version": 2,
+  "Star Coin": {
+    "v": "Pièce d'étoile",
+    "t": "V",
+    "i": 1,
+    "term": true,
+    "forms": {
+      "f1": "pièces d'étoile",
+      "f2": "de la pièce d'étoile",
+      "f3": "pièce d'étoile rare"
+    }
+  },
+  "Key": {
+    "v": "Clé",
+    "t": "V",
+    "i": 2,
+    "term": true,
+    "forms": {
+      "f1": "clés"
+    }
+  },
+  "Portal": {
+    "v": "Portail",
+    "t": "V",
+    "i": 3,
+    "term": true,
+    "forms": {
+      "f1": "portails",
+      "f2": "du portail"
+    }
+  },
+  "Guardian": {
+    "v": "Gardienne",
+    "t": "H",
+    "i": 4,
+    "term": true
+  },
+  "Vanishing Flag": {
+    "v": "Fanion",
+    "t": "H",
+    "i": 5,
+    "term": true
+  },
+  "Not enough Star Coins!": {
+    "v": "Pas assez de [!g*0] !",
+    "t": "A",
+    "i": 6,
+    "links": [
+      {
+        "to": "Star Coin",
+        "form": "f3",
+        "by": "A",
+        "was": "pièce d'étoile rare"
+      }
+    ]
+  },
+  "Star Coins are shown here.": {
+    "v": "[!g*0] sont affichées ici.",
+    "t": "H",
+    "i": 7,
+    "links": [
+      {
+        "to": "Star Coin",
+        "form": "f1",
+        "case": "upper-first",
+        "by": "H",
+        "was": "Pièces d'étoile"
+      }
+    ]
+  },
+  "Take the Key.": {
+    "v": "Prenez la [!g*0].",
+    "t": "A",
+    "i": 8,
+    "links": [
+      {
+        "to": "Portal",
+        "by": "A",
+        "was": "Portail"
+      }
+    ]
+  },
+  "Keys are rare.": {
+    "v": "Les [!g*0] sont rares.",
+    "t": "H",
+    "i": 9,
+    "links": [
+      {
+        "to": "Key",
+        "form": "f1",
+        "by": "H",
+        "was": "clés"
+      }
+    ]
+  },
+  "The Portal hums.": {
+    "v": "Le [!g*0] bourdonne.",
+    "t": "A",
+    "i": 10,
+    "links": [
+      {
+        "to": "Portal",
+        "by": "A",
+        "was": "Portail"
+      }
+    ]
+  },
+  "Star Coin, Star Coin, Star Coin!": {
+    "v": "[!g*0], [!g*1], [!g*2] !",
+    "t": "A",
+    "i": 11,
+    "links": [
+      {
+        "to": "Star Coin",
+        "form": "f1",
+        "case": "upper-first",
+        "by": "A",
+        "was": "Pièces d'étoile"
+      },
+      {
+        "to": "Star Coin",
+        "by": "H",
+        "was": "Pièce d'étoile"
+      },
+      {
+        "to": "Star Coin",
+        "form": "f2",
+        "by": "H",
+        "was": "de la pièce d'étoile"
+      }
+    ]
+  },
+  "Rare Star Coins glow.": {
+    "v": "Les [!g*0] rares brillent.",
+    "t": "H",
+    "i": 12,
+    "links": [
+      {
+        "to": "Star Coin",
+        "form": "f1",
+        "by": "H",
+        "was": "pièces d'étoile",
+        "own": "pièces d'étoile"
+      }
+    ]
+  },
+  "Use the Key at the Portal.": {
+    "v": "Utilisez la [!g*0] au [!g*1].",
+    "t": "A",
+    "i": 13,
+    "links": [
+      {
+        "to": "Key",
+        "by": "A",
+        "was": "Clé"
+      },
+      {
+        "to": "Portal",
+        "by": "H",
+        "was": "Portail"
+      }
+    ]
+  },
+  "The Guardian keeps the Key.": {
+    "v": "La [!g*0] garde la [!g*1].",
+    "t": "H",
+    "i": 14,
+    "links": [
+      {
+        "to": "Guardian",
+        "by": "H",
+        "was": "Gardienne"
+      },
+      {
+        "to": "Key",
+        "by": "A",
+        "was": "Clé"
+      }
+    ]
+  },
+  "Star Coin sale!": {
+    "v": "Soldes de [!g*0] !",
+    "t": "A",
+    "i": 15,
+    "links": [
+      {
+        "to": "Star Coin",
+        "form": "f1",
+        "by": "A",
+        "was": "pièces d'étoiles"
+      }
+    ]
+  },
+  "The Guardian sleeps.": {
+    "v": "La [!g*0] dort.",
+    "t": "A",
+    "i": 16,
+    "links": [
+      {
+        "to": "Guardian",
+        "by": "A",
+        "was": "gardien"
+      }
+    ]
+  },
+  "The key is stuck.": {
+    "v": "La clé est coincée.",
+    "t": "H",
+    "i": 17,
+    "unlinked": [
+      {
+        "to": "Key"
+      }
+    ]
+  },
+  "Where is the portal?": {
+    "v": "Où est le [!g*0] ?",
+    "t": "H",
+    "i": 18,
+    "links": [
+      {
+        "to": "Portal",
+        "by": "H",
+        "was": "portail"
+      }
+    ]
+  },
+  "Raise the Vanishing Flag.": {
+    "v": "Hissez le [!g*0].",
+    "t": "A",
+    "i": 19,
+    "links": [
+      {
+        "to": "Vanishing Flag",
+        "by": "A",
+        "was": "Fanion"
+      }
+    ]
+  },
+  "Moon Gate": {
+    "v": "بوابة القمر",
+    "t": "V",
+    "i": 20,
+    "term": true,
+    "forms": {
+      "f1": "بوابة القمر الكبرى"
+    }
+  },
+  "Open the Moon Gate now.": {
+    "v": "افتح [!g*0] الآن.",
+    "t": "A",
+    "i": 21,
+    "links": [
+      {
+        "to": "Moon Gate",
+        "by": "A",
+        "was": "بوابة القمر"
+      }
+    ]
+  },
+  "Enter the Moon Gate (Latin word inside).": {
+    "v": "ادخل [!g*0] مع Star Coin.",
+    "t": "A",
+    "i": 22,
+    "links": [
+      {
+        "to": "Moon Gate",
+        "form": "f1",
+        "by": "A",
+        "was": "بوابة القمر الكبرى"
+      }
+    ]
+  },
+  "Lamp": {
+    "v": "מנורה",
+    "t": "V",
+    "i": 23,
+    "term": true
+  },
+  "Light the Lamp.": {
+    "v": "הדלק את [!g*0] עכשיו.",
+    "t": "A",
+    "i": 24,
+    "links": [
+      {
+        "to": "Lamp",
+        "by": "A",
+        "was": "מנורה"
+      }
+    ]
+  },
+  "Book": {
+    "v": "किताब",
+    "t": "V",
+    "i": 25,
+    "term": true,
+    "forms": {
+      "f1": "किताबों"
+    }
+  },
+  "Read the Books.": {
+    "v": "सभी [!g*0] पढ़ें।",
+    "t": "A",
+    "i": 26,
+    "links": [
+      {
+        "to": "Book",
+        "form": "f1",
+        "by": "A",
+        "was": "किताबों"
+      }
+    ]
+  },
+  "The Book is open.": {
+    "v": "[!g*0]ों में लिखा है।",
+    "t": "A",
+    "i": 27,
+    "links": [
+      {
+        "to": "Book",
+        "by": "A",
+        "was": "किताब"
+      }
+    ]
+  },
+  "Sword": {
+    "v": "ดาบ",
+    "t": "V",
+    "i": 28,
+    "term": true
+  },
+  "Keep the Sword safe.": {
+    "v": "เก็บ[!g*0]ไว้ให้ดี",
+    "t": "A",
+    "i": 29,
+    "links": [
+      {
+        "to": "Sword",
+        "by": "A",
+        "was": "ดาบ"
+      }
+    ]
+  },
+  "Play": {
+    "v": "Lancer",
+    "t": "H",
+    "i": 30
+  },
+  "Quit": {
+    "v": "Quitter",
+    "t": "A",
+    "i": 31
+  },
+  "Options": {
+    "v": "Options",
+    "t": "A",
+    "i": 32
+  },
+  "Back": {
+    "v": "Retour",
+    "t": "A",
+    "i": 33
+  },
+  "Loading...": {
+    "v": "Chargement...",
+    "t": "A",
+    "i": 34
+  },
+  "Resume": {
+    "v": "Reprendre",
+    "t": "A",
+    "i": 35
+  },
+  "Settings": {
+    "v": "Réglages",
+    "t": "A",
+    "i": 36
+  },
+  "Press any key": {
+    "v": "Appuyez sur une touche",
+    "t": "A",
+    "i": 37
+  },
+  "Yes": {
+    "v": "Oui",
+    "t": "A",
+    "i": 38
+  },
+  "No": {
+    "v": "Non",
+    "t": "A",
+    "i": 39
+  },
+  "Chest 1 holds a Star Coin.": {
+    "v": "Le coffre 1 contient une [!g*0].",
+    "t": "A",
+    "i": 40,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 2 holds a Star Coin.": {
+    "v": "Le coffre 2 contient une [!g*0].",
+    "t": "A",
+    "i": 41,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 3 holds a Star Coin.": {
+    "v": "Le coffre 3 contient une [!g*0].",
+    "t": "A",
+    "i": 42,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 4 holds a Star Coin.": {
+    "v": "Le coffre 4 contient une [!g*0].",
+    "t": "A",
+    "i": 43,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 5 holds a Star Coin.": {
+    "v": "Le coffre 5 contient une [!g*0].",
+    "t": "A",
+    "i": 44,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 6 holds a Star Coin.": {
+    "v": "Le coffre 6 contient une [!g*0].",
+    "t": "A",
+    "i": 45,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 7 holds a Star Coin.": {
+    "v": "Le coffre 7 contient une [!g*0].",
+    "t": "A",
+    "i": 46,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 8 holds a Star Coin.": {
+    "v": "Le coffre 8 contient une [!g*0].",
+    "t": "A",
+    "i": 47,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 9 holds a Star Coin.": {
+    "v": "Le coffre 9 contient une [!g*0].",
+    "t": "A",
+    "i": 48,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 10 holds a Star Coin.": {
+    "v": "Le coffre 10 contient une [!g*0].",
+    "t": "A",
+    "i": 49,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 11 holds a Star Coin.": {
+    "v": "Le coffre 11 contient une [!g*0].",
+    "t": "A",
+    "i": 50,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 12 holds a Star Coin.": {
+    "v": "Le coffre 12 contient une [!g*0].",
+    "t": "A",
+    "i": 51,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 13 holds a Star Coin.": {
+    "v": "Le coffre 13 contient une [!g*0].",
+    "t": "A",
+    "i": 52,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 14 holds a Star Coin.": {
+    "v": "Le coffre 14 contient une [!g*0].",
+    "t": "A",
+    "i": 53,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 15 holds a Star Coin.": {
+    "v": "Le coffre 15 contient une [!g*0].",
+    "t": "A",
+    "i": 54,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 16 holds a Star Coin.": {
+    "v": "Le coffre 16 contient une [!g*0].",
+    "t": "A",
+    "i": 55,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 17 holds a Star Coin.": {
+    "v": "Le coffre 17 contient une [!g*0].",
+    "t": "A",
+    "i": 56,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 18 holds a Star Coin.": {
+    "v": "Le coffre 18 contient une [!g*0].",
+    "t": "A",
+    "i": 57,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 19 holds a Star Coin.": {
+    "v": "Le coffre 19 contient une [!g*0].",
+    "t": "A",
+    "i": 58,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 20 holds a Star Coin.": {
+    "v": "Le coffre 20 contient une [!g*0].",
+    "t": "A",
+    "i": 59,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 21 holds a Star Coin.": {
+    "v": "Le coffre 21 contient une [!g*0].",
+    "t": "A",
+    "i": 60,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 22 holds a Star Coin.": {
+    "v": "Le coffre 22 contient une [!g*0].",
+    "t": "A",
+    "i": 61,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 23 holds a Star Coin.": {
+    "v": "Le coffre 23 contient une [!g*0].",
+    "t": "A",
+    "i": 62,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 24 holds a Star Coin.": {
+    "v": "Le coffre 24 contient une [!g*0].",
+    "t": "A",
+    "i": 63,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 25 holds a Star Coin.": {
+    "v": "Le coffre 25 contient une [!g*0].",
+    "t": "A",
+    "i": 64,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 26 holds a Star Coin.": {
+    "v": "Le coffre 26 contient une [!g*0].",
+    "t": "A",
+    "i": 65,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 27 holds a Star Coin.": {
+    "v": "Le coffre 27 contient une [!g*0].",
+    "t": "A",
+    "i": 66,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 28 holds a Star Coin.": {
+    "v": "Le coffre 28 contient une [!g*0].",
+    "t": "A",
+    "i": 67,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 29 holds a Star Coin.": {
+    "v": "Le coffre 29 contient une [!g*0].",
+    "t": "A",
+    "i": 68,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 30 holds a Star Coin.": {
+    "v": "Le coffre 30 contient une [!g*0].",
+    "t": "A",
+    "i": 69,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 31 holds a Star Coin.": {
+    "v": "Le coffre 31 contient une [!g*0].",
+    "t": "A",
+    "i": 70,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 32 holds a Star Coin.": {
+    "v": "Le coffre 32 contient une [!g*0].",
+    "t": "A",
+    "i": 71,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 33 holds a Star Coin.": {
+    "v": "Le coffre 33 contient une [!g*0].",
+    "t": "A",
+    "i": 72,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 34 holds a Star Coin.": {
+    "v": "Le coffre 34 contient une [!g*0].",
+    "t": "A",
+    "i": 73,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 35 holds a Star Coin.": {
+    "v": "Le coffre 35 contient une [!g*0].",
+    "t": "A",
+    "i": 74,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 36 holds a Star Coin.": {
+    "v": "Le coffre 36 contient une [!g*0].",
+    "t": "A",
+    "i": 75,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 37 holds a Star Coin.": {
+    "v": "Le coffre 37 contient une [!g*0].",
+    "t": "A",
+    "i": 76,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 38 holds a Star Coin.": {
+    "v": "Le coffre 38 contient une [!g*0].",
+    "t": "A",
+    "i": 77,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 39 holds a Star Coin.": {
+    "v": "Le coffre 39 contient une [!g*0].",
+    "t": "A",
+    "i": 78,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "Chest 40 holds a Star Coin.": {
+    "v": "Le coffre 40 contient une [!g*0].",
+    "t": "A",
+    "i": 79,
+    "links": [
+      {
+        "to": "Star Coin",
+        "by": "A",
+        "was": "Pièce d'étoile"
+      }
+    ]
+  },
+  "The Portal is closed.": {
+    "v": "Le [!g*0] est fermé.",
+    "t": "H",
+    "i": 80,
+    "links": [
+      {
+        "to": "Portal",
+        "by": "H",
+        "was": "Portail"
+      }
+    ]
+  }
+}
