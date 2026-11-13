@@ -346,7 +346,15 @@ class EditSessionController extends Controller
             }
 
             // rebuildEntry keeps the ordering index "i" of the existing entry
-            $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag);
+            // The fields the edit window sends with a sentence it edited with links, or a term that
+            // gained a written form: the line's whole set (TranslationService::takenFields)
+            try {
+                $taken = TranslationService::takenFields($sel);
+            } catch (\InvalidArgumentException $e) {
+                return response()->json(['message' => 'Invalid selection fields.', 'errors' => ['selections' => ['Invalid selection fields.']]], 422);
+            }
+
+            $content[$key] = TranslationService::rebuildEntry($content[$key] ?? null, $value, $tag, $taken);
             $modifiedKeys[] = $key;
             $modifiedCount++;
         }

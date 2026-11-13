@@ -608,4 +608,52 @@ class FormatTwoSurvivesWritesTest extends TestCase
             ->assertJsonPath('main_format', 2)
             ->assertJsonPath('branches.0.format', 1);
     }
+
+    // ── the edit window's hand-over: the sentence and the term it changed, in ONE request ──
+
+    public function test_an_edited_sentence_and_the_term_that_gained_a_form_are_written_together(): void
+    {
+        $session = $this->openLiveSession(self::document());
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => 'Pas assez de [!g*0] !', 'tag' => 'H', 'source' => 'manual',
+                'fields' => ['links' => [['to' => 'Star Coin', 'form' => 'f3', 'by' => 'H', 'was' => 'pièces rares']]]],
+            ['key' => 'Star Coin', 'value' => "Pièce d'étoile", 'tag' => 'V', 'source' => 'tagchange',
+                'fields' => ['term' => true, 'forms' => ['f1' => "pièces d'étoile", 'f2' => "de la pièce d'étoile", 'f3' => 'pièces rares']]],
+        ]])->assertOk()->assertJson(['saved' => 2]);
+
+        $stored = json_decode(file_get_contents($session->getContentFilePath()), true);
+        $this->assertSame('f3', $stored[self::SENTENCE]['links'][0]['form']);
+        $this->assertSame('H', $stored[self::SENTENCE]['t']);
+        $this->assertSame('pièces rares', $stored['Star Coin']['forms']['f3']);
+        $this->assertSame('V', $stored['Star Coin']['t'], 'adding a form does not move the tag of the term');
+        $this->assertSame(1, $stored['Star Coin']['i'], 'nor its order index');
+    }
+
+    public function test_when_one_of_the_two_lines_is_refused_neither_is_written(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        // The sentence points at a form the term was never given: the whole hand-over is refused
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => 'Pas assez de [!g*0] !', 'tag' => 'H', 'source' => 'manual',
+                'fields' => ['links' => [['to' => 'Star Coin', 'form' => 'f9', 'by' => 'H', 'was' => 'x']]]],
+            ['key' => 'Play', 'value' => 'Lancer', 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'form f9'));
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()), 'the innocent line was not written either');
+    }
+
+    public function test_an_edit_that_drops_every_link_writes_a_sentence_without_fields(): void
+    {
+        $session = $this->openLiveSession(self::document());
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => 'Il manque des sous !', 'tag' => 'H', 'source' => 'manual', 'fields' => (object) []],
+        ]])->assertOk();
+
+        $line = json_decode(file_get_contents($session->getContentFilePath()), true)[self::SENTENCE];
+        $this->assertSame(['v' => 'Il manque des sous !', 't' => 'H', 'i' => 2], $line);
+    }
 }

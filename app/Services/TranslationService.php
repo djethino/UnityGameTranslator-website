@@ -1464,12 +1464,15 @@ class TranslationService
     }
 
     /**
-     * The fields of a line a page took from another side, as it sent them with the selection —
-     * null when the selection says nothing of the kind (a line changed in place, or an older page).
+     * The fields of a line as a page sent them with the selection — null when it sent none (a line
+     * changed in place by an older page, which then keeps the fields it holds).
      *
-     * ⚠ Only a selection that NAMES a side (`local`, `online`, `branch_N`) carries them: a manual
-     * edit and a tag change are about the line where it stands, and keep its own fields whatever
-     * the request says. A malformed value is refused, never ignored.
+     * Sent for a line TAKEN from a side (`local`, `online`, `branch_N`: the fields it came with), and
+     * for a line the person EDITED with links in it (`manual`: the line as she left it) or whose term
+     * gained a written form (`tagchange`: the same words and tag, one field more). Whatever the
+     * source, they are the line's WHOLE set of fields and replace the ones it held; what they say is
+     * asked of the file before anything is written (refusalOfWrite). A malformed value is refused,
+     * never ignored.
      *
      * @param array<string, mixed> $selection one entry of `selections`
      * @return array<string, mixed>|null
@@ -1477,9 +1480,6 @@ class TranslationService
      */
     public static function takenFields(array $selection): ?array
     {
-        if (in_array($selection['source'] ?? null, ['manual', 'tagchange'], true)) {
-            return null;
-        }
         $raw = $selection['fields'] ?? $selection['fields_json'] ?? null;
         if ($raw === null) {
             return null;
