@@ -98,6 +98,7 @@
     "description": "What a writer owes a file before a line is written (LineWrites.Refusal, draft §6). Checked at the door (`upload`) and by every editor, in this order, the first failing one being the reason given. Everything but `format-2-field-in-format-1` applies to a file of the format 2 only: in a format 1 file a `[!g*0]` is the game's text.",
     "codes": {
       "format-2-field-in-format-1": "a line holds a field of the format 2 and the file says it is format 1 (`_engine_version` absent, 0 or 1)",
+      "carriage-return-in-text": "a text of the format 2 (a form, a link's `was` or `to`, a refused entry) holds a carriage return: they are LF only, like `v` and the keys — no side normalises them before hashing",
       "marker-without-link": "the text shows `[!g*N]` and the line holds no `links[N]`",
       "link-without-marker": "the line holds `links[N]` and its text has no `[!g*N]`",
       "link-entry-missing": "a link's `to` is not the key of a line of this file",
@@ -105,6 +106,8 @@
       "slot-list-missing": "a slot of the key or of `v` names a list `_lists` does not hold, or agrees with something that is neither such a list nor an open slot of the key",
       "slot-open-missing": "`v` shows `[!T*N]` and the key has no `[!T*N]`",
       "use-form-missing": "a `use` of the line names a form the line does not hold",
+      "entry-has-link-marker": "a term, or the entry a link points at, shows a `[!g*N]` in its own text or in one of its forms: a term does not cite another term",
+      "template-id-collision": "two different templates of the file have the same derived id (file-level: TemplateIds.Collision)",
       "machine-changed-person-line": "the machine writes: it changed the `v`, `forms` or `class` of a line a person wrote or validated (tag H or V)",
       "machine-wrote-person-link": "the machine writes: a link with `by: \"H\"` the line did not already hold",
       "machine-wrote-unlinked": "the machine writes: `unlinked` the line did not already hold"
@@ -189,7 +192,7 @@
         },
         "forms": {
           "type": "object",
-          "description": "The written forms of this entry (« pièces d'étoile », « de la pièce d'étoile »), by form id. An id is given once and never reused — it does not depend on a template or on an extraction pass. `0` is the entry's own `v`, never listed. Meant to be few: a form is kept once, and a template or a sentence points at it.",
+          "description": "The written forms of this entry (LF only, like every text) (« pièces d'étoile », « de la pièce d'étoile »), by form id. An id is given once and never reused — it does not depend on a template or on an extraction pass. `0` is the entry's own `v`, never listed. Meant to be few: a form is kept once, and a template or a sentence points at it.",
           "propertyNames": { "$ref": "#/$defs/formId" },
           "additionalProperties": { "type": "string", "pattern": "^[^\\r]*$" },
           "minProperties": 1
@@ -197,7 +200,7 @@
         "use": {
           "type": "object",
           "description": "What each template takes from this entry, by template id: one form id, or one per agreement class (`[!L*a=b]`). An entry with no `use` for a template gives its own `v`.",
-          "propertyNames": { "$ref": "#/$defs/name" },
+          "propertyNames": { "$ref": "#/$defs/templateId" },
           "additionalProperties": {
             "oneOf": [
               { "$ref": "#/$defs/formRef" },
@@ -209,7 +212,7 @@
         "class": {
           "type": "object",
           "description": "The agreement class this entry gives in each template it governs, by template id.",
-          "propertyNames": { "$ref": "#/$defs/name" },
+          "propertyNames": { "$ref": "#/$defs/templateId" },
           "additionalProperties": { "$ref": "#/$defs/name" },
           "minProperties": 1
         },
@@ -227,7 +230,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "to": { "type": "string", "minLength": 1 } },
+            "properties": { "to": { "type": "string", "minLength": 1, "pattern": "^[^\\r]*$" } },
             "required": ["to"],
             "additionalProperties": false
           },
@@ -242,7 +245,7 @@
       "type": "object",
       "description": "« Here is written such an entry, in such a form ». Reading it (common LinkReading): the form asked of the entry, with its case; the form gone → the entry's translation; the entry gone → `was`; never a hole, never the marker. « To read again » is computed: what the link reads today is no longer `was`.",
       "properties": {
-        "to": { "type": "string", "minLength": 1, "description": "The KEY of the entry's line (a line's key is unique: no list is named)." },
+        "to": { "type": "string", "minLength": 1, "pattern": "^[^\\r]*$", "description": "The KEY of the entry's line (a line's key is unique: no list is named)." },
         "form": { "$ref": "#/$defs/formRef", "description": "The form asked of the entry. Absent = the entry's own translation." },
         "case": { "enum": ["upper-first", "lower-first"], "description": "How the sentence writes the case of that text: the first letter as a capital, or as a small letter (measured: only the first letter differs, and never at the head of a sentence). Absent = as the form is written. Applying it is the reader's own Unicode data, never the machine's culture." },
         "by": { "enum": ["A", "H"], "description": "A the machine set it, H a person set or confirmed it." },
@@ -253,18 +256,23 @@
     },
     "formId": {
       "type": "string",
-      "pattern": "^[1-9][0-9]{0,8}$",
-      "description": "A form id of an entry: a positive decimal, given once and never reused. Sorted as TEXT by the hash (1, 10, 2)."
+      "pattern": "^f[1-9][0-9]{0,8}$",
+      "description": "A form id of an entry: `f` and a positive decimal, given once and never reused. It starts with a letter on purpose: an integer-looking key is turned into a number by PHP arrays (numeric sort, re-encoded as a list). Sorted as TEXT by the hash (f1, f10, f2)."
     },
     "formRef": {
       "type": "string",
-      "pattern": "^(0|[1-9][0-9]{0,8})$",
-      "description": "A form id, or `0` for the entry's own `v`."
+      "pattern": "^(0|f[1-9][0-9]{0,8})$",
+      "description": "A form id, or `0` for the entry's own `v` (a value, never a key)."
     },
     "name": {
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
-      "description": "A template id or a class name: starts with a letter on purpose — an integer-looking key is turned into a number by PHP's arrays, and the hash would sort it as one."
+      "description": "An agreement class name: starts with a letter on purpose (see formId)."
+    },
+    "templateId": {
+      "type": "string",
+      "pattern": "^t[0-9a-f]{12}$",
+      "description": "The id of a template, DERIVED from its key: `t` and the first 12 hexadecimal digits of the SHA-256 of the key in UTF-8, line breaks LF (common TemplateIds.Of, corpus rules/template_ids.json). Never stored on the template, so two writers cannot disagree; two templates of one file with the same id are refused."
     }
   }
 }

@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
-  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes"],
+  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes"],
   "sides": {
     "site": {
       "sync": ["content_hash"],
+      "template_ids": ["of", "collision"],
       "translation_file_keys": ["is_metadata_key", "is_line"],
       "translation_format": ["announced", "of_file", "reads"],
       "settings": ["all", "json_key", "section_of"],
