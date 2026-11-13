@@ -294,17 +294,11 @@ class EditSessionController extends Controller
         $request->validate([
             'selections' => 'sometimes|array|max:5000',
             'selections.*.key' => 'required|string',
-            // 🔴 A line is never saved EMPTY from here, and it is said by this rule, not left to a
-            // side effect: until 2026-11-13 the empty string became null before validation and
-            // `string` refused it by accident. Whether an empty translation should be allowed is the
-            // user's decision (analyse/smart-suivi-site.md); until then the refusal stays, explicit.
-            'selections.*.value' => 'required|string',
+            'selections.*.value' => 'present|string',
             'selections.*.tag' => 'required|in:H,A,V,M,S',
             'selections.*.source' => 'required|string', // 'manual' or 'local' (tag change)
             'deletions' => 'sometimes|array|max:5000',
             'deletions.*' => 'string',
-        ], [
-            'selections.*.value.required' => 'A line cannot be saved empty.',
         ]);
 
         if (empty($request->input('selections')) && empty($request->input('deletions'))) {
@@ -316,6 +310,17 @@ class EditSessionController extends Controller
         $content = json_decode($rawContent, true);
         if (!is_array($content)) {
             return response()->json(['error' => __('merge_preview.error_invalid_json')], 422);
+        }
+
+        // 🔴 Refused as a whole, before anything is written: see TranslationService::emptiesALine
+        foreach ($request->input('selections', []) as $i => $sel) {
+            $key = $service->normalizeContent($sel['key']);
+            if (TranslationFileKeys::writable($key, $content) && TranslationService::emptiesALine($sel, $content, $key)) {
+                return response()->json([
+                    'message' => 'A line cannot be saved empty.',
+                    'errors' => ["selections.$i.value" => ['A line cannot be saved empty.']],
+                ], 422);
+            }
         }
 
         $modifiedCount = 0;

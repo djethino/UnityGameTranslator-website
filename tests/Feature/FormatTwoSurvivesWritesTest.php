@@ -382,4 +382,90 @@ class FormatTwoSurvivesWritesTest extends TestCase
 
         $this->assertSame(self::document(), $this->stored($translation));
     }
+
+    // ── marking a CAPTURED line (its value is empty) is not writing an empty value ──
+
+    private static function withACapture(): array
+    {
+        return self::document() + ['Captured' => ['v' => '', 't' => 'H', 'i' => 6]];
+    }
+
+    private function openLiveSession(array $content): EditSessionToken
+    {
+        $this->postJson('/api/v1/edit-session/init', ['content' => $content, 'game_name' => 'G',
+            'source_language' => 'English', 'target_language' => 'French'])->assertOk();
+        $session = EditSessionToken::first();
+        $this->get('/edit-session/' . $session->token);
+        $this->withCookie('ugt_edit_session', $session->token);
+        $this->withCredentials();
+
+        return $session;
+    }
+
+    public function test_a_captured_line_can_be_marked_skipped_in_the_live_editor(): void
+    {
+        $session = $this->openLiveSession(self::withACapture());
+
+        // What the page sends for a tag set by hand on a line holding nothing: its own value
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Captured', 'value' => '', 'tag' => 'S', 'source' => 'local'],
+        ]])->assertOk();
+
+        $this->assertSame(['v' => '', 't' => 'S', 'i' => 6], json_decode(file_get_contents($session->getContentFilePath()), true)['Captured']);
+    }
+
+    public function test_a_tag_gesture_cannot_empty_a_line_that_holds_text(): void
+    {
+        $session = $this->openLiveSession(self::withACapture());
+        $before = file_get_contents($session->getContentFilePath());
+
+        // A value emptied by hand AND a tag set, which the page sends as `local`: still an emptied line
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Play', 'value' => '', 'tag' => 'S', 'source' => 'local'],
+        ]])->assertStatus(422);
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_a_captured_line_can_be_marked_in_a_published_comparison(): void
+    {
+        $user = User::factory()->create()->refresh();
+        $translation = $this->makeTranslation($user, self::withACapture());
+        $this->openComparison($user, $translation, self::withACapture(), 'server');
+
+        $this->post(route('translations.merge-preview.apply', $translation), ['selections' => [
+            ['key' => 'Captured', 'value' => '', 'tag' => 'S', 'source' => 'tagchange', 'auto' => '0'],
+        ]])->assertSessionHasNoErrors();
+
+        $this->assertSame(['v' => '', 't' => 'S', 'i' => 6], $this->stored($translation)['Captured']);
+    }
+
+    public function test_a_captured_line_can_be_marked_in_a_comparison_into_the_game(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $player = User::factory()->create()->refresh();
+        $main = $this->makeTranslation($owner, self::withACapture());
+        $token = $this->openComparison($player, $main, self::withACapture(), 'local');
+
+        $this->post(route('translations.merge-preview.apply-local', $main), ['selections' => [
+            ['key' => 'Captured', 'value' => '', 'tag' => 'S', 'source' => 'tagchange', 'auto' => '0'],
+        ]])->assertSessionHasNoErrors();
+
+        $result = json_decode(Storage::disk('local')->get(MergePreviewToken::CONTENT_DIR . '/' . $token . '.json'), true);
+        $this->assertSame('S', $result['Captured']['t']);
+    }
+
+    public function test_a_captured_line_can_be_marked_in_the_mains_merge(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $main = $this->makeTranslation($owner, self::withACapture());
+
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => 'Captured', 'value' => '', 'tag' => 'S', 'source' => 'tagchange', 'auto' => false, 'base' => '']]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('S', $this->stored($main)['Captured']['t']);
+    }
 }

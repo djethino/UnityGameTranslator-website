@@ -1388,8 +1388,7 @@ class TranslationController extends Controller
         $request->validate([
             'selections' => 'sometimes|array',
             'selections.*.key' => 'required|string',
-            // Never saved empty — explicit, see EditSessionController::save
-            'selections.*.value' => 'required|string',
+            'selections.*.value' => 'present|string',
             'selections.*.tag' => 'required|in:H,A,V,M,S',
             'selections.*.source' => 'required|string',
             // Whether the screen answered this row on its own — see resolveMergedTag's $claimed.
@@ -1422,6 +1421,13 @@ class TranslationController extends Controller
         // own file coming back to them, and everything they never arbitrated must survive
         // untouched — including the metadata that carries its lineage.
         $result = $local;
+
+        foreach ($request->input('selections', []) as $i => $sel) {
+            $emptyKey = $service->normalizeContent($sel['key']);
+            if (TranslationFileKeys::writable($emptyKey, $result) && TranslationService::emptiesALine($sel, $result, $emptyKey)) {
+                return back()->withErrors(["selections.$i.value" => 'A line cannot be saved empty.']);
+            }
+        }
 
         foreach ($request->input('selections', []) as $sel) {
             $key = $service->normalizeContent($sel['key']);
@@ -1506,8 +1512,7 @@ class TranslationController extends Controller
         $request->validate([
             'selections' => 'sometimes|array',
             'selections.*.key' => 'required|string',
-            // Never saved empty — explicit, see EditSessionController::save
-            'selections.*.value' => 'required|string',
+            'selections.*.value' => 'present|string',
             'selections.*.tag' => 'required|in:H,A,V,M,S',
             'selections.*.source' => 'required|string', // 'local', 'online', or 'manual'
             // Whether the screen answered this row on its own — see resolveMergedTag's $claimed.
@@ -1541,6 +1546,15 @@ class TranslationController extends Controller
         $content = json_decode($rawContent, true);
         if (!is_array($content)) {
             return back()->withErrors(['error' => __('merge_preview.error_invalid_json')]);
+        }
+
+        // 🔴 Never an empty value written by hand over a line (TranslationService::emptiesALine);
+        // the whole save is refused before anything is written.
+        foreach ($request->input('selections', []) as $i => $sel) {
+            $emptyKey = $service->normalizeContent($sel['key']);
+            if (TranslationFileKeys::writable($emptyKey, $content) && TranslationService::emptiesALine($sel, $content, $emptyKey)) {
+                return back()->withErrors(["selections.$i.value" => 'A line cannot be saved empty.']);
+            }
         }
 
         // Apply selections

@@ -1317,6 +1317,35 @@ class TranslationService
     }
 
     /**
+     * Would this selection write an EMPTY value over what the line holds — said by a person?
+     *
+     * 🔴 A line is never saved empty by hand (decided to keep, 2026-11-13: whether an empty
+     * translation may exist is the user's call). But an empty value also travels with a gesture that
+     * writes no text at all: setting the tag of a CAPTURED line (« skip » it) sends the line's own
+     * value, which is empty. Refusing that left a captured line impossible to ignore.
+     *
+     * So: an empty value is refused when it is written by hand, and when it would empty a line that
+     * holds text or add one from nothing; it passes when the line is ALREADY empty in the file being
+     * written, because then nothing is being emptied.
+     *
+     * @param array<string, mixed> $selection one entry of `selections`
+     * @param array<int|string, mixed> $content the file being written
+     * @param string $key the line's key, as the file holds it
+     */
+    public static function emptiesALine(array $selection, array $content, string $key): bool
+    {
+        if (($selection['value'] ?? null) !== '') {
+            return false;
+        }
+        if (($selection['source'] ?? null) === 'manual' || !array_key_exists($key, $content)) {
+            return true;
+        }
+        $held = is_array($content[$key]) ? ($content[$key]['v'] ?? '') : $content[$key];
+
+        return !($held === '' || $held === null);
+    }
+
+    /**
      * The fields of a line a page took from another side, as it sent them with the selection —
      * null when the selection says nothing of the kind (a line changed in place, or an older page).
      *
