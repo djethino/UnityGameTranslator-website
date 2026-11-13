@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MergePreviewToken;
 use App\Models\Translation;
 use App\Services\SsePublisher;
+use App\Support\TranslationFormat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -45,6 +46,19 @@ class MergePreviewController extends Controller
             return response()->json([
                 'error' => 'You can only merge preview your own translations.',
             ], 403);
+        }
+
+        // 🔴 **Never a translation the client cannot read** — the wall of the download, which this
+        // route went around: the comparison hands lines of this translation back to the mod
+        // (`apply-local`), or lays the player's own over it (`apply`), and a mod released before
+        // the format 2 would read a marker as text and write the file back as format 1. Refused
+        // BEFORE a token exists, for both destinations (App\Support\TranslationFormat).
+        if (!TranslationFormat::reads(TranslationFormat::of($request), $translation->format_version)) {
+            return response()->json([
+                'error' => 'FormatTooNew',
+                'message' => TranslationFormat::TOO_NEW,
+                'format_version' => $translation->format_version,
+            ], 409);
         }
 
         // Create the token with local content
