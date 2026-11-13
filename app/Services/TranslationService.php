@@ -28,6 +28,11 @@ class TranslationService
      */
     public function normalizeLineEndings(string $text): string
     {
+        return self::toLf($text);
+    }
+
+    public static function toLf(string $text): string
+    {
         // Order is important: first \r\n, then \r
         // Otherwise \r\n would become \n\n
         return str_replace(["\r\n", "\r"], "\n", $text);
@@ -1298,7 +1303,7 @@ class TranslationService
      */
     public function computeHash(array $json): string
     {
-        return $this->hashDocument($json, (string) ($json['_uuid'] ?? ''), keepLineEndings: true);
+        return $this->hashDocument($json, (string) ($json['_uuid'] ?? ''));
     }
 
     /**
@@ -1329,7 +1334,7 @@ class TranslationService
      */
     public function computeContentHash(array $json): string
     {
-        return $this->hashDocument($json, '', withSettings: true, keepLineEndings: false);
+        return $this->hashDocument($json, '', withSettings: true);
     }
 
     /**
@@ -1372,31 +1377,41 @@ class TranslationService
     }
 
     /**
-     * @param bool $keepLineEndings 🔴 true for file_hash: a carriage return in a text is hashed AS IT
-     *        IS, like `Sync.ContentHash` and like Translation::hashFile (the stored file) do — the
-     *        corpus vector `backspace-formfeed-return-short-forms` holds it. Before (2026-11-13) this
-     *        path turned CR into LF and the two paths of one file disagreed. false for the
-     *        fingerprint that asks « is this somebody else's file », which keeps ignoring line endings.
+     * The lines of a decoded file as the fingerprint sees them: only the game's text, keys and
+     * values with line endings as LF, each entry reduced to what is content (hashableEntry).
+     *
+     * 🔴 **The ONE place both fingerprints take their lines from** — the upload's
+     * (hashDocument) and the stored file's (Translation::hashFile, the file_hash issued). The
+     * contract says it: « line endings are LF only, in keys and values: every reader normalises
+     * CRLF before anything else, and the hash is computed on the normalised form »
+     * (resources/spec/translation-file/schema.json). The mod hashes what it loaded, and it
+     * normalised on loading (TranslationFileEntries, TranslationStore.LoadCache). Hashing the
+     * stored file without this made a CRLF in a published file hash here as CR+LF and in the game
+     * as LF: out of sync for ever.
+     *
+     * @return array<string, mixed>
      */
-    private function hashDocument(array $json, string $uuid, bool $withSettings = false, bool $keepLineEndings = false): string
+    public static function hashedLines(array $json): array
     {
-        $hashData = [];
+        $lines = [];
         foreach ($json as $key => $value) {
-            // Translation keys only — the uuid is written below, at the value this call asks for.
-            if (TranslationFileKeys::isLineEntry($key, $value)) {
-                $normalizedKey = $keepLineEndings ? $key : $this->normalizeLineEndings($key);
-
-                if (!$keepLineEndings) {
-                    if (is_array($value) && isset($value['v']) && is_string($value['v'])) {
-                        $value['v'] = $this->normalizeLineEndings($value['v']);
-                    } elseif (is_string($value)) {
-                        $value = $this->normalizeLineEndings($value);
-                    }
-                }
-
-                $hashData[$normalizedKey] = self::hashableEntry($value);
+            if (!TranslationFileKeys::isLineEntry($key, $value)) {
+                continue;
             }
+            if (is_array($value) && isset($value['v']) && is_string($value['v'])) {
+                $value['v'] = self::toLf($value['v']);
+            } elseif (is_string($value)) {
+                $value = self::toLf($value);
+            }
+            $lines[self::toLf((string) $key)] = self::hashableEntry($value);
         }
+
+        return $lines;
+    }
+
+    private function hashDocument(array $json, string $uuid, bool $withSettings = false): string
+    {
+        $hashData = self::hashedLines($json);
 
         // Written after the loop, so that the uuid this call was given is the one hashed — and so
         // that a file carrying no _uuid at all hashes like one carrying an empty string, rather
@@ -1417,10 +1432,22 @@ class TranslationService
             }
         }
 
-        ksort($hashData);
-        $normalized = json_encode($hashData, self::HASH_JSON_FLAGS);
+        return self::digest($hashData);
+    }
 
-        return hash('sha256', $normalized);
+    /**
+     * The sha-256 of an already-built document: sorted keys, the shared JSON flags. The
+     * SERIALISER alone — no normalisation, no filtering. Public for one reason: the corpus
+     * vectors marked `reachable: false` (a carriage return, which no reader lets through) are
+     * replayed here, not through computeHash.
+     *
+     * @param array<string, mixed> $hashData
+     */
+    public static function digest(array $hashData): string
+    {
+        ksort($hashData);
+
+        return hash('sha256', json_encode($hashData, self::HASH_JSON_FLAGS));
     }
 
     /**

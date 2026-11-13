@@ -119,6 +119,47 @@ class FormatTwoHashTest extends TestCase
         $this->assertSame($expected, (new Translation(['file_path' => $relative]))->computeHash());
     }
 
+    /**
+     * 🔴 The contract (schema.json): line endings are LF only, in keys and values, and the hash is
+     * computed on the normalised form — the mod normalises on loading and hashes that. So the
+     * same content written with CRLF, with a bare CR or with LF has ONE file_hash, whichever
+     * path computes it: the upload, the stored file (the value issued), the recalculation.
+     */
+    public function test_crlf_cr_and_lf_give_one_file_hash_on_every_path(): void
+    {
+        $service = new TranslationService();
+        $with = fn (string $eol) => [
+            '_uuid' => 'u',
+            "Line one{$eol}Line two" => ['v' => "Ligne un{$eol}Ligne deux", 't' => 'A'],
+            'plain' => "old{$eol}style",
+        ];
+        $expected = $service->computeHash($with("\n"));
+        $expectedTagged = $service->computeHash(array_diff_key($with("\n"), ['plain' => 1]));
+
+        foreach (["\r\n", "\r"] as $eol) {
+            $document = $with($eol);
+            $label = json_encode($eol);
+
+            $this->assertSame($expected, $service->computeHash($document), "upload fingerprint, $label");
+
+            // The door refuses the pre-tag bare string, so it is asked without it.
+            $tagged = array_diff_key($document, ['plain' => 1]);
+            $parsed = $service->parseAndValidate(json_encode($tagged, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->assertSame($expectedTagged, $parsed['file_hash'], "parseAndValidate, $label");
+
+            $relative = 'translations/format2-hash-test-' . uniqid() . '.json';
+            if ($this->stored !== null && is_file($this->stored)) {
+                unlink($this->stored);
+            }
+            $this->stored = storage_path('app/private/' . $relative);
+            if (!is_dir(dirname($this->stored))) {
+                mkdir(dirname($this->stored), 0777, true);
+            }
+            file_put_contents($this->stored, json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->assertSame($expected, (new Translation(['file_path' => $relative]))->computeHash(), "stored file, $label");
+        }
+    }
+
     public function test_zero_is_a_value_not_an_empty_one(): void
     {
         $held = LineFields::held(['forms' => ['1' => '0'], 'oracle' => '0']);

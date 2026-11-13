@@ -235,10 +235,11 @@ class Translation extends Model
     }
 
     /**
-     * 🔴 **file_hash keeps its own copy of the rule, deliberately.** Delegating it to the service
-     * would bring normalizeLineEndings with it, and a file_hash that moves is every installed mod
-     * being told the server changed. The value is a contract; the fingerprint above is not, which
-     * is why only that one was unified.
+     * The fingerprint of the stored file, which is what file_hash holds.
+     *
+     * 🔴 Its lines come from TranslationService::hashedLines, the same as the upload's: there used
+     * to be a copy here, on the grounds that file_hash is a contract, and the copy had drifted on
+     * line endings (see hashedLines). The flags are shared too (HASH_JSON_FLAGS).
      */
     private function hashFile(bool $withUuid): ?string
     {
@@ -247,25 +248,11 @@ class Translation extends Model
             return null;
         }
 
-        // Filter to only include translations + _uuid (same as C# ComputeContentHash)
-        // Exclude other metadata like _game, _local_changes, etc.
-        $hashData = [];
-        foreach ($data as $key => $value) {
-            if (TranslationFileKeys::isLineEntry($key, $value)) {
-                // Only v/t are content — the ordering index "i" must not
-                // affect the hash (see TranslationService::hashableEntry)
-                $hashData[$key] = TranslationService::hashableEntry($value);
-            }
-        }
+        $hashData = TranslationService::hashedLines($data);
 
         $hashData['_uuid'] = $withUuid ? (string) ($data['_uuid'] ?? '') : '';
 
-        // Sort keys for deterministic hash
-        ksort($hashData);
-        // Same flags as the upload's fingerprint and as the mods (see HASH_JSON_FLAGS)
-        $normalized = json_encode($hashData, TranslationService::HASH_JSON_FLAGS);
-
-        return hash('sha256', $normalized);
+        return TranslationService::digest($hashData);
     }
 
     /**

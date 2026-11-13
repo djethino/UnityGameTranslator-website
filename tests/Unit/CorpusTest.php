@@ -4,6 +4,8 @@ namespace Tests\Unit;
 
 use App\Models\Translation;
 use App\Services\TranslationService;
+use App\Support\LineMarkers;
+use App\Support\LineWrites;
 use App\Support\Placeholders;
 use App\Support\TemplateIds;
 use App\Support\TranslationFileKeys;
@@ -38,6 +40,22 @@ class CorpusTest extends TestCase
         return [
             'sync/content_hash' => fn (array $in) => (new TranslationService())
                 ->computeHash(($in['lines'] ?? []) + ['_uuid' => $in['uuid'] ?? '']),
+            // `reachable: false` vectors (runCase): the serialiser alone, as the corpus asks
+            'sync/content_hash!serialiser' => fn (array $in) => TranslationService::digest(
+                array_map([TranslationService::class, 'hashableEntry'], $in['lines'] ?? []) + ['_uuid' => $in['uuid'] ?? '']),
+            'line_markers/link_numbers' => fn (array $in) => LineMarkers::linkNumbers($in['text'] ?? null),
+            'line_markers/closed_slots' => fn (array $in) => LineMarkers::closedSlots($in['text'] ?? null),
+            'line_markers/open_slots' => fn (array $in) => LineMarkers::openSlots($in['text'] ?? null),
+            'line_markers/open_slot_ref' => fn (array $in) => LineMarkers::openSlotRef($in['agrees'] ?? null),
+            'line_writes/refusal' => fn (array $in) => LineWrites::refusal(
+                (string) $in['key'],
+                $in['line'],
+                (int) $in['file_format'],
+                fn (string $key) => ($in['entries'] ?? [])[$key] ?? null,
+                fn (string $name) => in_array($name, $in['lists'] ?? [], true),
+                (bool) ($in['by_machine'] ?? false),
+                $in['previous'] ?? null
+            )['code'] ?? null,
             'template_ids/of' => fn (array $in) => TemplateIds::of($in['key'] ?? ''),
             'template_ids/collision' => fn (array $in) => TemplateIds::collision($in['keys'] ?? [])['code'] ?? null,
             'translation_file_keys/is_metadata_key' => fn (array $in) => TranslationFileKeys::isMetadata($in['key'] ?? ''),
@@ -80,7 +98,8 @@ class CorpusTest extends TestCase
                 $listed[] = "$rule/$op";
             }
         }
-        $held = array_keys(self::operations());
+        // `op!serialiser` is the same operation replayed another way, not another operation
+        $held = array_values(array_filter(array_keys(self::operations()), fn ($id) => !str_contains($id, '!')));
         sort($listed);
         sort($held);
 
@@ -133,7 +152,10 @@ class CorpusTest extends TestCase
     {
         $id = $case['id'];
         $why = $case['why'] ?? '';
-        $call = $operations["$rule/{$case['op']}"];
+        // 🔴 A vector the readers can never reach is replayed on the serialiser alone, not through
+        // the reader that would normalise it away.
+        $reach = ($case['reachable'] ?? true) === false ? '!serialiser' : '';
+        $call = $operations["$rule/{$case['op']}$reach"];
         $in = $case['in'] ?? [];
 
         self::assertArrayHasKey('out', $case, "$id: the case has no 'out'");
