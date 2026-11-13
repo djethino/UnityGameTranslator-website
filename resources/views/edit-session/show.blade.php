@@ -700,6 +700,7 @@ document.addEventListener('alpine:init', () => {
                 .then(result => {
                     // First fetch: the worker sends the full content,
                     // already normalized and metadata-stripped
+                    this.fileFormat = result.format;
                     this.data = result.full;
                     this.allKeys = Object.keys(result.full).sort();
                     this.loaded = true;
@@ -749,9 +750,16 @@ document.addEventListener('alpine:init', () => {
 
         // ── Shared-core callbacks ────────────────────────────────────────
 
-        /** « Needs review » is asked of the line this session will write, unless it is being reworded. */
-        reviewEntries(key) {
-            return this.isEdited(key) ? [] : [[this.data[key], 'file']];
+        /** The format of the file this session holds, said by the worker with every answer. */
+        fileFormat: 1,
+
+        termFormat(side) {
+            return this.fileFormat;
+        },
+
+        /** The line this session writes. */
+        writtenLine(key) {
+            return this.data[key] === undefined ? null : [this.data[key], 'file'];
         },
 
         /** Links are read against the one file this session holds. */
@@ -781,7 +789,8 @@ document.addEventListener('alpine:init', () => {
                 // A pending edit matches on its OLD value too: correcting the
                 // very text you searched for must not make the row vanish
                 // before "Save & apply in game"
-                if (this.getValue(this.data[key]).toLowerCase().includes(query)) return true;
+                // What is searched is what is READ: the sentence in clear, not its stored markers
+                if (this.entryText(this.data[key], 'file').toLowerCase().includes(query)) return true;
                 if (this.editedValues[key] !== undefined
                     && this.editedValues[key].toLowerCase().includes(query)) return true;
             }
@@ -795,9 +804,9 @@ document.addEventListener('alpine:init', () => {
             if (column === 'tag') {
                 return this.getTag(this.data[key]);
             }
-            // 'value' — sort on the stored value: a pending edit must not
+            // 'value' — sort on the stored value, read in clear: a pending edit must not
             // make the row jump around while the user is still working
-            return this.getValue(this.data[key]).toLowerCase();
+            return this.entryText(this.data[key], 'file').toLowerCase();
         },
 
         /** Core hook: the stored editable value (replace, placeholder guard). */
@@ -1117,7 +1126,10 @@ document.addEventListener('alpine:init', () => {
 
         refreshData() {
             this._sync.fetch()
-                .then(result => this.applyDiff(result.changed || {}, result.removed || []))
+                .then(result => {
+                    this.fileFormat = result.format;
+                    this.applyDiff(result.changed || {}, result.removed || []);
+                })
                 .catch(() => { /* next poll retries */ });
         },
 

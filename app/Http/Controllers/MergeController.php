@@ -179,6 +179,7 @@ class MergeController extends Controller
                         // something else than that same branch's card elsewhere on the site.
                         'shares' => $branch->qualityShares(),
                         'content' => $this->loadTranslationContent($branch),
+                        'format' => (int) $branch->format_version,
                         // Settings live in the metadata keys that loadTranslationContent strips,
                         // so they travel apart. Until now a Main could see THAT a branch's fonts
                         // differed but never which one, and accepting every line accepted none
@@ -213,6 +214,8 @@ class MergeController extends Controller
 
         return response()->json([
             'main' => $this->loadTranslationContent($main),
+            // The format each file is written in: the page reads links only in the format 2
+            'main_format' => (int) $main->format_version,
             'main_owner' => $main->user->name ?? '',
             'main_settings' => $this->translationService->comparableSettingsOf($main),
             'main_notes' => $main->notes,

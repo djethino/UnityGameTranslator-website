@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeCasing } from './casing.js';
+import { editProblems as editProblemsOf } from './placeholders.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const table = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8'));
@@ -33,10 +34,11 @@ const terms = {
     Key: { v: 'Touche', t: 'V' },
 };
 
-function editor({ labels = {}, dictionary = (key) => terms[key] } = {}) {
+function editor({ labels = {}, dictionary = (key) => terms[key], format = 2 } = {}) {
     const core = editorCore({ view: 'test', termLabels: labels });
     const asked = [];
     core.termDictionary = (side) => { asked.push(side); return dictionary; };
+    core.termFormat = () => format;
     core.asked = asked;
     core._debouncedQuery = '';
     return core;
@@ -72,8 +74,7 @@ test('a line with no link takes the old path and does no work: the dictionary is
     const core = editor();
     casingRequests = 0;
     const lines = [
-        { v: 'Hello [!g*0] [!note]', t: 'H' },        // the game's own text in a file of the format 1
-        { v: 'Jouer', t: 'A', term: true },             // a format 2 line with no link
+        { v: 'Jouer', t: 'A', term: true },             // a format 2 line with no link and no marker
         { v: 'Jouer', t: 'A', links: [] },
         'a bare string of an old file',
         { v: null, t: 'H' },
@@ -184,7 +185,7 @@ function reviewEditor(lines, dictionary) {
     const core = editor({ dictionary });
     core.data = lines;
     core.allKeys = Object.keys(lines);
-    core.reviewEntries = (key) => [[core.data[key], 'file']];
+    core.writtenLine = (key) => (core.data[key] === undefined ? null : [core.data[key], 'file']);
     core.rowPassesFilters = () => true;
     core.rowMatchesSearch = () => true;
     core.rowSortValue = () => 0;
@@ -264,7 +265,7 @@ test('the filter keeps the rows that need review, on top of the other filters', 
 
 test('a row being reworded is not asked: the person is reading it', () => {
     const core = reviewEditor({ old: stale() }, (key) => terms[key]);
-    core.reviewEntries = () => [];
+    core.isEdited = () => true;
 
     assert.equal(core.rowNeedsReview('old'), false);
 });
@@ -367,4 +368,113 @@ test('the cost on a file of 100 000 lines: lines with no link are one read each,
     assert.ok(counted < 5000, `counting 100 000 rows took ${counted} ms`);
     assert.ok(open < 5000, `opening a term over 100 000 lines took ${open} ms`);
     console.log(`# 100 000 lines: review count ${counted.toFixed(0)} ms, term opened in ${open.toFixed(0)} ms`);
+});
+
+// ── What is searched and sorted is what is read ──────────────────────────────────────────────────
+
+test('a file of the format 1 is never read: a game text that spells a marker stays as it is, whatever its fields', () => {
+    const core = editor({ format: 1 });
+    casingRequests = 0;
+    const odd = { v: 'Hello [!g*0]', t: 'H', links: [{ to: 'Star Coin', by: 'A', was: 'x' }] };
+
+    assert.equal(core.entryText(odd, 'file'), 'Hello [!g*0]');
+    assert.equal(core.lineViewOf(odd, 'file'), null);
+    assert.equal(core.rowNeedsReview ? core.needsReview(odd, 'file') : false, false);
+    assert.deepEqual(core.asked, []);
+    assert.equal(casingRequests, 0);
+});
+
+test('a damaged line of the format 2 shows nothing where its marker was, like the game', () => {
+    const core = editor();
+    const damaged = { v: 'Pas assez de [!g*0] !', t: 'A' };
+
+    assert.equal(core.entryText(damaged, 'file'), 'Pas assez de  !');
+    assert.ok(!core.entryHtml(damaged, 'file').includes('[!g'));
+    // and a text of the game that has no marker is not even looked at
+    assert.equal(core.lineViewOf({ v: 'Jouer', t: 'A' }, 'file'), null);
+});
+
+test('search and sort read the sentence in clear: a word of the term finds it, a letter of a marker does not', () => {
+    const core = reviewEditor({ s: sentence(), plain: { v: 'Jouer', t: 'A' } }, (key) => terms[key]);
+    const matches = (query) => core.allKeys.filter((key) => core.entryText(core.data[key], 'file').toLowerCase().includes(query));
+
+    assert.deepEqual(matches('pièces'), ['s']);
+    assert.deepEqual(matches('g*'), [], 'nobody sees a marker, nobody finds one');
+    assert.deepEqual(matches('!g'), []);
+});
+
+test('the highlight of a search falls on the text drawn, passages included', () => {
+    const core = editor();
+    core._debouncedQuery = "étoile";
+    const html = core.entryHtml(sentence(), 'file');
+
+    assert.equal(textOf(html), "Pas assez de pièces d'étoile !");
+    assert.ok(html.includes('<mark class="search-mark">étoile</mark>'), html);
+    assert.equal(balanced(html), true);
+});
+
+test('the clear text is remembered per line and read again when its term changes: what the search asks costs one reading', () => {
+    let lookups = 0;
+    let moved = false;
+    const core = editor({ dictionary: (key) => { lookups++; return moved ? { ...terms[key], forms: { f1: 'autres pièces' } } : terms[key]; } });
+    const line = sentence();
+
+    assert.equal(core.entryText(line, 'file'), "Pas assez de pièces d'étoile !");
+    const first = lookups;
+    for (let i = 0; i < 50; i++) core.entryText(line, 'file');
+    assert.equal(lookups - first, 50, 'one lookup per link to check the memo, no reading again');
+
+    moved = true;
+    assert.equal(core.entryText(line, 'file'), 'Pas assez de autres pièces !');
+});
+
+test('a line with no link is its own string for the search: nothing allocated, nothing asked', () => {
+    const core = editor();
+    const line = { v: 'texte simple', t: 'A' };
+
+    assert.equal(core.entryText(line, 'file'), 'texte simple');
+    assert.deepEqual(core.asked, []);
+});
+
+test('on 100 000 lines the search over the clear text costs what the old one did, plus one reading per sentence with a link', () => {
+    const lines = {};
+    for (let i = 0; i < 100000; i++) {
+        lines[`k${i}`] = i % 50 === 0
+            ? { v: '[!g*0] ici', t: 'A', links: [{ to: 'Star Coin', by: 'A', was: "Pièce d'étoile" }] }
+            : { v: `texte ${i}`, t: 'A' };
+    }
+    lines['Star Coin'] = terms['Star Coin'];
+    const core = reviewEditor(lines, (key) => lines[key]);
+
+    const search = (query) => core.allKeys.filter((key) => core.entryText(core.data[key], 'file').toLowerCase().includes(query));
+    const cold = performance.now();
+    const first = search('pièce');
+    const coldMs = performance.now() - cold;
+    const warm = performance.now();
+    search('étoile');
+    const warmMs = performance.now() - warm;
+
+    assert.equal(first.length, 2001, 'the 2000 sentences and the term itself');
+    assert.ok(coldMs < 5000 && warmMs < 5000);
+    console.log(`# 100 000 lines, search in clear: first ${coldMs.toFixed(0)} ms (reads each sentence once), next ${warmMs.toFixed(0)} ms`);
+});
+
+// ── The placeholder gate is given the sentence in clear ─────────────────────────────────────────
+
+test('a sentence with a link is not « broken » for holding its marker: the gate reads it in clear', () => {
+    const key = 'Not enough Star Coins!';
+    const core = reviewEditor({ [key]: sentence() }, (k) => terms[k]);
+    core.entryOnFile = (k) => core.data[k];
+    core.storedValue = (k) => core.getValue(core.data[k]);
+
+    assert.deepEqual(core.placeholderProblemsOf(key), [], 'its [!g*0] is the link, not a token the source never had');
+    assert.equal(core.hasPlaceholderWarning(key), false);
+
+    // A marker TYPED into the text a person edits is refused, as the rule says (a token the source never had)
+    core.editedValues = { [key]: 'Pas assez de [!g*0] !' };
+    core.editIsHeld = () => true;
+    assert.equal(core.hasPlaceholderWarning(key), true);
+
+    // and the stored text with its marker, given to the gate as it is, WOULD have been flagged
+    assert.ok(editProblemsOf(key, sentence().v).length > 0);
 });

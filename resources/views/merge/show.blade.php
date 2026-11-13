@@ -1071,8 +1071,11 @@ document.addEventListener('alpine:init', () => {
                 });
         },
 
+        mainFormat: 1,
+
         loadContent(payload) {
             this.mainOwner = payload.main_owner || '';
+            this.mainFormat = payload.main_format || 1;
             this.settingsPick = {};
             this.publicationPick = {};
             this.publicationValues = {};
@@ -1614,10 +1617,10 @@ document.addEventListener('alpine:init', () => {
             }
             if (this.searchScope !== 'keys') {
                 if (key in this.mainData
-                    && this.getValue(this.mainData[key]).toLowerCase().includes(query)) return true;
+                    && this.entryText(this.mainData[key], 'main').toLowerCase().includes(query)) return true;
                 for (const branch of this.branches) {
                     if (key in branch.content
-                        && this.getValue(branch.content[key]).toLowerCase().includes(query)) return true;
+                        && this.entryText(branch.content[key], 'branch_' + branch.id).toLowerCase().includes(query)) return true;
                 }
                 if (this.editedValues[key] !== undefined
                     && this.editedValues[key].toLowerCase().includes(query)) return true;
@@ -1633,7 +1636,7 @@ document.addEventListener('alpine:init', () => {
                 return key in this.mainData ? this.getTag(this.mainData[key]) : '';
             }
             // 'mainValue' — stored value so pending edits don't reorder rows
-            return key in this.mainData ? this.getValue(this.mainData[key]).toLowerCase() : '';
+            return key in this.mainData ? this.entryText(this.mainData[key], 'main').toLowerCase() : '';
         },
 
         /** Core hook: the stored editable value (replace, placeholder guard). */
@@ -1690,9 +1693,16 @@ document.addEventListener('alpine:init', () => {
                 key in this.mainData ? this.mainData[key] : null, 'main');
         },
 
-        /** « Needs review » is asked of the Main's line, the one this merge writes, unless it is being reworded. */
-        reviewEntries(key) {
-            return this.isEdited(key) ? [] : [[this.mainData[key], 'main']];
+        /** The format of a column's file: the Main's, or a contribution's own (the server says each). */
+        termFormat(side) {
+            if (side === 'main') return this.mainFormat;
+
+            return this.branches.find((b) => 'branch_' + b.id === side)?.format ?? 1;
+        },
+
+        /** The Main's line: the one this merge writes. */
+        writtenLine(key) {
+            return this.mainData[key] === undefined ? null : [this.mainData[key], 'main'];
         },
 
         /**

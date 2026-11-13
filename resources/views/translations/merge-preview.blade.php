@@ -910,6 +910,7 @@ const { lineFields, takenLine } = window.UGT;
                 }
             }
             this.onlineData = rawOnline;
+            this.onlineFormat = Number(this.onlineMetadata._engine_version) || 1;
 
             // Filter out metadata keys from local and normalize line endings
             this.localData = {};
@@ -952,6 +953,7 @@ const { lineFields, takenLine } = window.UGT;
                 ...Object.keys(this.onlineData)
             ])].sort();
 
+            this.localFormat = Number(localMetadata._engine_version) || 1;
             this.settingsDiffer = this.compareSettings(localMetadata, this.onlineMetadata);
             if (this.settingsDiffer) {
                 // Asked for only when something differs — the detail of settings that agree
@@ -1236,10 +1238,19 @@ const { lineFields, takenLine } = window.UGT;
             return id === this.targetSource() && this.isEdited(key);
         },
 
-        /** « Needs review » is asked of the target side's line, the one this comparison writes, unless it is being reworded. */
-        reviewEntries(key) {
+        /** The format of a side's file, from its own `_engine_version` (kept apart by loadContent). */
+        termFormat(side) {
+            return (side === 'local' ? this.localFormat : this.onlineFormat) || 1;
+        },
+
+        localFormat: 1,
+        onlineFormat: 1,
+
+        /** The target side's line: the one this comparison writes. */
+        writtenLine(key) {
             const id = this.targetSource();
-            return this.isEdited(key) ? [] : [[this.entryOf(key, id), id]];
+            const entry = this.entryOf(key, id);
+            return entry === undefined ? null : [entry, id];
         },
 
         /** Core hook: a side's links are read against that side's own file. */
@@ -1301,8 +1312,8 @@ const { lineFields, takenLine } = window.UGT;
             if (this.searchScope !== 'keys') {
                 const hasLocal = key in this.localData;
                 const hasOnline = key in this.onlineData;
-                if (hasLocal && this.getValue(this.localData[key]).toLowerCase().includes(query)) return true;
-                if (hasOnline && this.getValue(this.onlineData[key]).toLowerCase().includes(query)) return true;
+                if (hasLocal && this.entryText(this.localData[key], 'local').toLowerCase().includes(query)) return true;
+                if (hasOnline && this.entryText(this.onlineData[key], 'online').toLowerCase().includes(query)) return true;
                 // A pending edit matches on its NEW value too, and editing a
                 // row must not make it vanish from the current search
                 if (this.editedValues[key] !== undefined
@@ -1321,13 +1332,13 @@ const { lineFields, takenLine } = window.UGT;
                 return key in this.localData ? this.getTag(this.localData[key]) : '';
             }
             if (column === 'localValue') {
-                return key in this.localData ? this.getValue(this.localData[key]).toLowerCase() : '';
+                return key in this.localData ? this.entryText(this.localData[key], 'local').toLowerCase() : '';
             }
             if (column === 'onlineTag') {
                 return key in this.onlineData ? this.getTag(this.onlineData[key]) : '';
             }
             if (column === 'onlineValue') {
-                return key in this.onlineData ? this.getValue(this.onlineData[key]).toLowerCase() : '';
+                return key in this.onlineData ? this.entryText(this.onlineData[key], 'online').toLowerCase() : '';
             }
             return '';
         },

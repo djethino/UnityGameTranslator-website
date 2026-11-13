@@ -519,4 +519,93 @@ class FormatTwoSurvivesWritesTest extends TestCase
 ")), $parsed['content_hash']);
         $this->assertSame(2, $parsed['format_version'] ?? 2);
     }
+
+    // ── the window that opens a sentence's STORED text (until the editing is recoded) cannot damage it ──
+
+    private const SENTENCE = 'Not enough Star Coins!';
+
+    public function test_a_stored_sentence_saved_without_its_marker_is_refused_on_every_screen(): void
+    {
+        $withoutMarker = 'Pas assez !';
+
+        // live editing
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => $withoutMarker, 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'link number 0'));
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+
+        // the Main's merge
+        $owner = User::factory()->create()->refresh();
+        $main = $this->makeTranslation($owner, self::document());
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => self::SENTENCE, 'value' => $withoutMarker, 'tag' => 'H', 'source' => 'manual', 'auto' => false, 'base' => 'Pas assez de [!g*0] !']]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasErrors('error');
+        $this->assertSame(self::document(), $this->stored($main));
+
+        // a published comparison
+        $user = User::factory()->create()->refresh();
+        $translation = $this->makeTranslation($user, self::document());
+        $this->openComparison($user, $translation, self::document(), 'server');
+        $this->post(route('translations.merge-preview.apply', $translation), ['selections' => [
+            ['key' => self::SENTENCE, 'value' => $withoutMarker, 'tag' => 'H', 'source' => 'manual', 'auto' => '0'],
+        ]])->assertSessionHasErrors('error');
+        $this->assertSame(self::document(), $this->stored($translation));
+
+        // and a comparison into the game: the player's file comes back whole, never with a marker alone
+        $owner2 = User::factory()->create()->refresh();
+        $player = User::factory()->create()->refresh();
+        $shared = $this->makeTranslation($owner2, self::document());
+        $token = $this->openComparison($player, $shared, self::document(), 'local');
+        $this->post(route('translations.merge-preview.apply-local', $shared), ['selections' => [
+            ['key' => self::SENTENCE, 'value' => $withoutMarker, 'tag' => 'H', 'source' => 'manual', 'auto' => '0'],
+        ]])->assertSessionHasErrors('error');
+        $this->assertSame(self::document(), json_decode(Storage::disk('local')->get(MergePreviewToken::CONTENT_DIR . '/' . $token . '.json'), true));
+    }
+
+    public function test_a_marker_for_a_link_the_sentence_does_not_hold_is_refused(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => 'Pas assez de [!g*0] et de [!g*1] !', 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'link marker [!g*1]'));
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_a_marker_moved_inside_the_sentence_is_a_reordering_and_is_taken_with_its_link(): void
+    {
+        $session = $this->openLiveSession(self::document());
+
+        // The words of the term move with their marker: the link follows it, nothing is damaged
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => '[!g*0] : pas assez !', 'tag' => 'H', 'source' => 'manual'],
+        ]])->assertOk();
+
+        $line = json_decode(file_get_contents($session->getContentFilePath()), true)[self::SENTENCE];
+        $this->assertSame('[!g*0] : pas assez !', $line['v']);
+        $this->assertSame(self::document()[self::SENTENCE]['links'], $line['links']);
+    }
+
+    // ── the merge page is told the format of each file it shows ──
+
+    public function test_the_merge_page_is_told_the_format_of_the_main_and_of_each_contribution(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $contributor = User::factory()->create()->refresh();
+        $uuid = 'format-data-' . uniqid();
+        $main = $this->makeTranslation($owner, ['_uuid' => $uuid] + array_slice(self::document(), 2), 'public', $uuid);
+        $main->forceFill(['format_version' => 2])->save();
+        $branch = $this->makeTranslation($contributor, ['_uuid' => $uuid, 'Play' => ['v' => 'Jouer', 't' => 'A']], 'branch', $uuid);
+        $branch->forceFill(['parent_id' => $main->id, 'format_version' => 1])->save();
+
+        $this->actingAs($owner)->getJson(route('translations.merge.data', $main->file_uuid) . '?mode=merge&branches[]=' . $branch->id)
+            ->assertOk()
+            ->assertJsonPath('main_format', 2)
+            ->assertJsonPath('branches.0.format', 1);
+    }
 }

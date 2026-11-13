@@ -430,33 +430,80 @@ export function editorCore(config) {
         },
 
         /**
-         * What a stored line shows, as the clear text and its passages — or null when the line holds no
-         * link (then nothing differs from the plain value). Not cached: it is a regex over one text and a
-         * few lookups, and a cache would go stale the moment a term is edited.
+         * What a stored line shows, as the clear text and its passages — or null when the line shows
+         * nothing but its plain value.
+         *
+         * 🔴 **Read only in a file of the format 2** (`termFormat(side)`): in the format 1 a `[!g*0]` is
+         * the game's own text, and nothing here may touch it — that file costs nothing, not even a look
+         * at its lines. In the format 2 a line is read when it holds links, OR a marker with none (a
+         * damaged line shows nothing in its place, as the game does).
+         *
+         * Remembered per line object, against the term lines its links point at, the case table and the
+         * side: what the cells draw, what the search reads, what the sort orders and the « needs review »
+         * count asks are ONE reading, done once per change and not once per use.
          */
         lineViewOf(entry, side) {
-            if (entry === null || typeof entry !== 'object' || !Array.isArray(entry.links) || entry.links.length === 0) return null;
+            if (entry === null || typeof entry !== 'object') return null;
+            if (this.termFormat(side) < 2) return null;
+
+            const hasLinks = Array.isArray(entry.links) && entry.links.length > 0;
+            if (!hasLinks && !(typeof entry.v === 'string' && entry.v.includes('[!g*'))) return null;
 
             const dictionary = this.termDictionary(side);
             if (!dictionary) return null;
 
             this._askForTermCasing();
 
-            const view = readLine(entry, (key) => {
+            const links = hasLinks ? entry.links : [];
+            const terms = links.map((link) => dictionary(link.to));
+            const known = termVerdicts.get(entry);
+            if (known && known.side === side && known.casing === this.termCasing
+                && known.terms.length === terms.length && known.terms.every((term, i) => term === terms[i])) return known.view;
+
+            const read = readLine(entry, (key) => {
                 const line = dictionary(key);
                 return typeof line === 'string' ? { v: line } : (line ?? undefined);
             }, { fileFormat: 2, casing: this.termCasing });
+            const view = { ...read, passages: read.passages.map((passage) => ({ ...passage, side })) };
 
-            return { ...view, passages: view.passages.map((passage) => ({ ...passage, side })) };
+            // ⚠ A link that asks for a case, while the table is still on its way, reads as « changed »
+            // (its text as written is not what was confirmed): shown, but not remembered, and its
+            // verdict is unknown (needsReview) rather than false.
+            if (this._termCasingReady || !links.some((link) => link.case)) {
+                termVerdicts.set(entry, { side, terms, casing: this.termCasing, view });
+            }
+            return view;
+        },
+
+        /** The format of the file a side shows: 1 or 2. Page hook — the format 1 is read as plain text. */
+        termFormat(side) { return 1; },
+
+        /**
+         * Page hook: the line of this row in the file being WRITTEN, as [entry, side], or null — the
+         * live file, the Main, the target side of a comparison. The other columns are somebody else's
+         * proposals, which arbitration reads anyway.
+         */
+        writtenLine(key) { return null; },
+
+        /**
+         * The lines « needs review » is asked of: the written one, unless the person is rewording the
+         * row (they are reading it now).
+         */
+        reviewEntries(key) {
+            const line = this.writtenLine(key);
+            return line === null || this.isEdited(key) ? [] : [line];
         },
 
         /**
-         * Page hook: the lines of this row that the file being WRITTEN holds, as [[entry, side]] — the
-         * ones « needs review » is asked of (a term moved under a sentence of the file you are about to
-         * save). Empty for a row the person is rewording: they are reading it now. The other columns are
-         * somebody else's proposals, which arbitration reads anyway.
+         * The stored text of the row as the placeholder gate must judge it: IN CLEAR when it holds links.
+         * The gate compares a translation to its source text, and a `[!g*0]` the source never had is a
+         * token « invented » — judged on the stored `v`, every sentence with a link would be flagged
+         * broken. The rule is given the clear text, as the socle says (editing.md §1).
          */
-        reviewEntries(key) { return []; },
+        storedClear(key) {
+            const line = this.writtenLine(key);
+            return line === null ? this.storedValue(key) : this.entryText(line[0], line[1]);
+        },
 
         /** Is a term of this row's line changed since the sentence was written? */
         rowNeedsReview(key) {
@@ -464,35 +511,25 @@ export function editorCore(config) {
         },
 
         /**
-         * One line's verdict, remembered against the line AND the term lines its links point at, so a
-         * rerender asks nothing and a term edited (a live push replaces its line) is read again. The
-         * count and the filter ask it of every row of the file on every recompute: this keeps it to one
-         * pass per change, not one per cell.
-         *
-         * ⚠ A link that asks for a case, while the case table is still on its way, would read as
-         * « changed » (its text as written is not what was confirmed): no verdict, rather than a false one.
+         * One line's verdict, from the same remembered reading as everything else (lineViewOf): the count
+         * and the filter ask it of every row of the file on every recompute, and it costs one pass per
+         * change, not one per cell.
          */
         needsReview(entry, side) {
-            if (entry === null || typeof entry !== 'object' || !Array.isArray(entry.links) || entry.links.length === 0) return false;
-
-            const dictionary = this.termDictionary(side);
-            if (!dictionary) return false;
-
-            this._askForTermCasing();
-            if (!this._termCasingReady && entry.links.some((link) => link.case)) return false;
-
-            const terms = entry.links.map((link) => dictionary(link.to));
-            const known = termVerdicts.get(entry);
-            if (known && known.side === side && known.casing === this.termCasing
-                && known.terms.length === terms.length && known.terms.every((term, i) => term === terms[i])) return known.answer;
-
             const view = this.lineViewOf(entry, side);
-            const answer = view !== null && view.passages.some((passage) => passage.needsReview);
-            termVerdicts.set(entry, { side, terms, casing: this.termCasing, answer });
-            return answer;
+            if (view === null) return false;
+
+            // A link that asks for a case, with the table not here yet: no verdict rather than a false one
+            if (!this._termCasingReady && Array.isArray(entry.links) && entry.links.some((link) => link.case)) return false;
+
+            return view.passages.some((passage) => passage.needsReview);
         },
 
-        /** The text of a stored line as a person reads it: clear when it holds links, the plain value otherwise. */
+        /**
+         * The text of a stored line as a person READS it: clear when it holds links, the plain value
+         * otherwise (the very same string). What is searched, sorted and compared for the eye goes
+         * through this, never through the stored `v` with its markers.
+         */
         entryText(entry, side) {
             return this.lineViewOf(entry, side)?.text ?? this.getValue(entry);
         },
@@ -1784,7 +1821,7 @@ export function editorCore(config) {
             if (this.isDeleted(key)) return [];
             const held = this.editIsHeld(key);
             if (!held && this.entryOnFile(key) === undefined) return [];
-            const value = held ? this.editedValues[key] : this.storedValue(key);
+            const value = held ? this.editedValues[key] : this.storedClear(key);
             if (typeof value !== 'string') return [];
 
             const known = placeholderVerdicts.get(key);
@@ -1807,7 +1844,7 @@ export function editorCore(config) {
         wasBrokenOnFile(key) {
             if (this.isDeleted(key)) return false;
             if (this.entryOnFile(key) === undefined) return false;
-            const value = this.storedValue(key);
+            const value = this.storedClear(key);
             if (typeof value !== 'string') return false;
 
             const known = storedVerdicts.get(key);

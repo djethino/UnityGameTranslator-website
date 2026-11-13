@@ -342,7 +342,7 @@ class EditorScriptSanityTest extends TestCase
         foreach (self::SCREENS as $relative) {
             $source = file_get_contents(base_path($relative));
 
-            foreach (['termFile(side) {', 'reviewEntries(key) {', "termLabels: @include('components.editor.term-labels')"] as $needle) {
+            foreach (['termFile(side) {', 'writtenLine(key) {', "termLabels: @include('components.editor.term-labels')"] as $needle) {
                 $this->assertStringContainsString($needle, $source, "$relative does not give the core: $needle");
             }
 

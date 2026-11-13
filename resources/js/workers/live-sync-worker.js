@@ -39,6 +39,11 @@ self.onmessage = async (event) => {
         }
         const payload = await response.json();
 
+        // The format the file says it is written in (`_engine_version`, 1 when absent): the page reads
+        // links only in a file of the format 2 — metadata is stripped below, so it is said here
+        const version = Number(payload.content?._engine_version);
+        const format = Number.isFinite(version) && version >= 2 ? version : 1;
+
         // Normalize + strip metadata keys, same rules as the page had
         const fresh = {};
         for (const [key, value] of Object.entries(payload.content || {})) {
@@ -55,7 +60,7 @@ self.onmessage = async (event) => {
 
         if (cache === null) {
             cache = fresh;
-            self.postMessage({ id, full: fresh });
+            self.postMessage({ id, full: fresh, format });
             return;
         }
 
@@ -74,7 +79,7 @@ self.onmessage = async (event) => {
         }
         cache = fresh;
 
-        self.postMessage({ id, changed, removed });
+        self.postMessage({ id, changed, removed, format });
     } catch (error) {
         self.postMessage({ id, error: error.message });
     }
