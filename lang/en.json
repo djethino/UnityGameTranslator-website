@@ -1138,7 +1138,7 @@
     "editor.mark_as_read": "Mark as read",
     "editor.all_texts": "All texts",
     "editor.only_this_text": "Only this text",
-    "editor.question": "“:words” is a new form of “:term”. Keep it for:",
+    "editor.question": "“:words” is a new form of “:term”. Apply to:",
     "editor.lost_deleted": "Link removed: text deleted.",
     "editor.lost_straddled": "Link removed: text replaced.",
     "editor.lost_entry_gone": "Link removed: the term no longer exists.",
