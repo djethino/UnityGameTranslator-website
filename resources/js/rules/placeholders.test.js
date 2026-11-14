@@ -27,6 +27,7 @@ import * as templateIds from './template-ids.js';
 import { makeWordGlue } from './word-glue.js';
 import * as citing from './cites.js';
 import { writtenIn } from './written-in.js';
+import * as termEdit from './term-edit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -70,6 +71,14 @@ const snake = (value) => {
 };
 const act = (result) => snake(result);
 
+/** A draft as the corpus writes it, as the library holds it. */
+const draftIn = (s) => ({
+    key: s.key, word: s.word, wordTouched: s.word_touched === true,
+    forms: (s.forms ?? []).map((f) => ({ id: f.id, text: f.text, added: f.added === true })),
+    selected: s.selected ?? null, isNew: s.is_new === true, becomes: s.becomes === true,
+    original: { v: s.original?.v ?? '', forms: (s.original?.forms ?? []).map((f) => ({ id: f.id, text: f.text, added: false })) },
+});
+
 const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'first-letter.json'), 'utf8')));
 const glue = makeWordGlue(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'word-glue.json'), 'utf8')));
 const casingOf = (i) => (i.casing === 'first-letter' ? casing : {});
@@ -102,6 +111,28 @@ const held = {
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),
     'link_finding/written_in': (i) => writtenIn(i.text, i.writings, i.claimed ?? null, casing, glue),
+    // term_edit: the corpus writes a draft in snake_case; the library holds camelCase
+    'term_edit/open': (i) => snake(termEdit.open(i.key, i.line, i.file_format)),
+    'term_edit/open_new': (i) => snake(termEdit.openNew(i.key, i.selected, i.existing)),
+    'term_edit/rebase': (i) => snake(termEdit.rebase(draftIn(i.state), i.line)),
+    'term_edit/set_key': (i) => snake(termEdit.setKey(draftIn(i.state), i.text, i.existing)),
+    'term_edit/set_word': (i) => snake(termEdit.setWord(draftIn(i.state), i.text)),
+    'term_edit/set_form': (i) => snake(termEdit.setForm(draftIn(i.state), i.id, i.text)),
+    'term_edit/add_form': (i) => snake(termEdit.addForm(draftIn(i.state))),
+    'term_edit/remove_form': (i) => snake(termEdit.removeForm(draftIn(i.state), i.id)),
+    'term_edit/blockers': (i) => termEdit.blockers(draftIn(i.state), i.id, i.file),
+    'term_edit/changes': (i) => termEdit.changes(draftIn(i.state)),
+    'term_edit/count': (i) => termEdit.count(draftIn(i.state)),
+    'term_edit/problem': (i) => termEdit.problem(draftIn(i.state), (key) => i.lookup?.[key]),
+    'term_edit/after': (i) => termEdit.after(draftIn(i.state), i.original),
+    'term_edit/effect': (i) => {
+        const effect = termEdit.effect(draftIn(i.state), i.original, i.file, i.lists ?? {}, casingOf(i));
+        return { texts: effect.texts, review: effect.review, uses: effect.uses, forms_to_redo: effect.formsToRedo };
+    },
+    'term_edit/write': (i) => {
+        const written = termEdit.write(draftIn(i.state), i.original);
+        return written === null ? null : { ...snake({ ...written, fields: undefined }), fields: written.fields };
+    },
     'word_glue/is_glued': (i) => glue.isGlued(i.code_point),
     'word_glue/edge_before': (i) => glue.edgeBefore(i.text, i.index),
     'word_glue/edge_after': (i) => glue.edgeAfter(i.text, i.index),
@@ -150,6 +181,7 @@ const held = {
  */
 const WAITING = [
     'line_writes/refusal',
+    'link_finding/written_among', 'link_finding/writings_of', 'link_finding/cited_whole', 'selection_action/for',
 ];
 
 const manifest = read('manifest.json');

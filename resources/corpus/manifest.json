@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "word_glue", "link_finding", "key_shape", "key_chars", "text_diff", "passage_border", "link_editing", "unicode_categories", "names", "game_names", "game_tokens"],
+  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "word_glue", "link_finding", "key_shape", "key_chars", "text_diff", "passage_border", "link_editing", "unicode_categories", "names", "game_names", "game_tokens", "term_edit", "selection_action"],
   "held_by": {
     "link_finding": ["mod", "manager"],
     "key_shape": ["mod", "manager"],
@@ -32,9 +32,11 @@
       "line_markers": ["link_numbers", "closed_slots", "open_slots", "open_slot_ref"],
       "line_writes": ["refusal"],
       "template_ids": ["of"],
+      "term_edit": ["open", "open_new", "rebase", "set_key", "set_word", "set_form", "add_form", "remove_form", "blockers", "changes", "count", "problem", "after", "effect", "write"],
+      "selection_action": ["for"],
       "term_changes": ["impact"],
       "text_diff": ["hunk"],
-      "link_finding": ["cites", "written_in"],
+      "link_finding": ["cites", "written_in", "written_among", "writings_of", "cited_whole"],
       "word_glue": ["is_glued", "edge_before", "edge_after"],
       "line_endings": ["to_lf", "of_line"],
       "casing": ["upper_first", "lower_first"],

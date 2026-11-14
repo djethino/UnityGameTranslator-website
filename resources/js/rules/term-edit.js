@@ -34,7 +34,10 @@ export function open(key, line, fileFormat) {
         for (const [id, text] of Object.entries(line.forms)) forms.push({ id, text: String(text ?? ''), added: false });
     }
 
-    return { key, word: String(line.v ?? ''), forms, original: { v: String(line.v ?? ''), forms: forms.map((f) => ({ ...f })) } };
+    return {
+        key, word: String(line.v ?? ''), wordTouched: false, forms, selected: null, isNew: false, becomes: false,
+        original: { v: String(line.v ?? ''), forms: forms.map((f) => ({ ...f })) },
+    };
 }
 
 /**
