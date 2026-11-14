@@ -9,6 +9,7 @@ use App\Rules\ResourcesLink;
 use App\Services\SsePublisher;
 use App\Services\TranslationService;
 use App\Support\LineEndings;
+use App\Support\MergeRules;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
 use Illuminate\Http\Request;
@@ -576,10 +577,12 @@ class MergeController extends Controller
         // Tell each contributor whose lines were actually merged (per-branch counts
         // from the selections' source markers: 'branch_{id}')
         $mergedPerBranch = [];
+        $takenKeys = [];
         foreach ($selections as $sel) {
             if (preg_match('/^branch_(\d+)$/', $sel['source'] ?? '', $m)) {
                 $branchId = (int) $m[1];
                 $mergedPerBranch[$branchId] = ($mergedPerBranch[$branchId] ?? 0) + 1;
+                $takenKeys[$branchId][] = LineEndings::toLf($sel['key']);
             }
         }
         if (!empty($mergedPerBranch)) {
@@ -604,7 +607,11 @@ class MergeController extends Controller
                 $branch->save();
 
                 if ($branch->user && $branch->user_id !== $user->id) {
-                    $branch->user->notify(new BranchMerged($main, $mergedPerBranch[$branch->id]));
+                    $branch->user->notify(new BranchMerged(
+                        $main,
+                        $mergedPerBranch[$branch->id],
+                        $this->termsAmongTaken($branch, $takenKeys[$branch->id] ?? [], $before),
+                    ));
                 }
             }
         }
@@ -688,6 +695,39 @@ class MergeController extends Controller
         }
 
         return $redirect;
+    }
+
+    /**
+     * How many of the lines taken from a contribution are terms: among the keys taken from `$branch`
+     * (the same selections `merged_count` counts), those the socle lists as a term that differs between
+     * the Main as it was before this merge and the contribution (`changed` or `added`). So never more
+     * than the lines the notification already says. Null when the contribution's file cannot be read:
+     * absent means "not told", never "none".
+     *
+     * @param  list<string>  $keys
+     * @param  array<string, mixed>  $mainBefore
+     */
+    private function termsAmongTaken(Translation $branch, array $keys, array $mainBefore): ?int
+    {
+        $theirs = $this->loadTranslationContent($branch);
+        if ($theirs === []) {
+            return null;
+        }
+
+        $mine = [];
+        $taken = [];
+        foreach (array_unique($keys) as $key) {
+            if (array_key_exists($key, $mainBefore)) {
+                $mine[] = ['key' => $key, 'line' => $mainBefore[$key]];
+            }
+            if (array_key_exists($key, $theirs)) {
+                $taken[] = ['key' => $key, 'line' => $theirs[$key]];
+            }
+        }
+
+        $differing = MergeRules::termsThatDiffer($mine, Translation::formatOf($mainBefore), $taken, (int) $branch->format_version);
+
+        return count(array_filter($differing, fn ($d) => $d['difference'] !== 'removed'));
     }
 
     /**

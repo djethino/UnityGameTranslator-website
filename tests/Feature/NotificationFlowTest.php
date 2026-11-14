@@ -114,6 +114,98 @@ class NotificationFlowTest extends TestCase
         $this->assertSame(0, $owner->unreadNotifications()->count());
     }
 
+    /** A Main and one contribution of the format 2, the Main holding two terms and a sentence-free line. */
+    private function termsLineage(): array
+    {
+        $owner = User::factory()->create();
+        $contributor = User::factory()->create();
+        $main = $this->makeTranslation($owner, [
+            '_engine_version' => 2,
+            'Star' => ['v' => 'Star Coin', 't' => 'A', 'term' => true],
+            'Old' => ['v' => 'Old Coin', 't' => 'A', 'term' => true],
+            'Play' => ['v' => 'Jouer', 't' => 'A'],
+        ], ['format_version' => 2]);
+        $branch = $this->makeTranslation($contributor, [
+            '_engine_version' => 2,
+            'Star' => ['v' => 'Gold Coin', 't' => 'H', 'term' => true],
+            'Coin' => ['v' => 'Piece', 't' => 'H', 'term' => true],
+            'Play' => ['v' => 'Lancer', 't' => 'H'],
+        ], ['file_uuid' => $main->file_uuid, 'visibility' => 'branch', 'parent_id' => $main->id, 'format_version' => 2]);
+
+        return [$owner, $contributor, $main, $branch];
+    }
+
+    private function takeLines(User $owner, Translation $main, Translation $branch, array $keys): void
+    {
+        $lines = json_decode(file_get_contents($branch->getSafeFilePath()), true);
+        $selections = [];
+        foreach ($keys as $key) {
+            $line = $lines[$key];
+            $selections[] = [
+                'key' => $key, 'value' => $line['v'], 'tag' => 'H', 'source' => 'branch_' . $branch->id,
+                'fields' => isset($line['term']) ? ['term' => true] : null,
+            ];
+        }
+        $this->actingAs($owner)->post('/translations/' . $main->file_uuid . '/merge', [
+            'selections_json' => json_encode($selections),
+        ])->assertRedirect();
+    }
+
+    public function test_a_merge_says_how_many_of_the_lines_taken_are_terms(): void
+    {
+        [$owner, $contributor, $main, $branch] = $this->termsLineage();
+
+        // Three lines taken: a term that changed, a term that is new, an ordinary line. `Old` is a
+        // term only the Main holds and was not taken: it is not among them.
+        $this->takeLines($owner, $main, $branch, ['Star', 'Coin', 'Play']);
+
+        $data = $contributor->unreadNotifications()->first()->data;
+        $this->assertSame(3, $data['merged_count']);
+        $this->assertSame(2, $data['merged_terms']);
+
+        $this->actingAs($contributor)->get('/notifications')->assertSee('Terms: 2');
+
+        $token = \App\Models\ApiToken::createForUser($contributor);
+        $summary = $this->getJson('/api/v1/me/notifications', ['Authorization' => 'Bearer ' . $token->plain_token])
+            ->json('items.0.text');
+        $this->assertStringEndsWith('translation. Terms: 2', $summary);
+    }
+
+    public function test_a_merge_of_ordinary_lines_adds_no_second_line(): void
+    {
+        [$owner, $contributor, $main, $branch] = $this->termsLineage();
+
+        $this->takeLines($owner, $main, $branch, ['Play']);
+
+        $data = $contributor->unreadNotifications()->first()->data;
+        $this->assertSame(1, $data['merged_count']);
+        $this->assertSame(0, $data['merged_terms']);
+        $this->actingAs($contributor)->get('/notifications')->assertDontSee('Terms:');
+    }
+
+    public function test_a_notification_from_before_the_count_shows_no_terms(): void
+    {
+        $owner = User::factory()->create();
+        $contributor = User::factory()->create();
+        $main = $this->makeTranslation($owner, ['Hello' => ['v' => 'Bonjour', 't' => 'H']]);
+        $contributor->notify(new BranchMerged($main, 3));
+
+        $this->assertArrayNotHasKey('merged_terms', $contributor->unreadNotifications()->first()->data);
+        $this->actingAs($contributor)->get('/notifications')->assertDontSee('Terms:');
+    }
+
+    public function test_two_merges_are_two_notifications_each_with_its_own_count(): void
+    {
+        [$owner, $contributor, $main, $branch] = $this->termsLineage();
+
+        $this->takeLines($owner, $main, $branch, ['Star']);
+        $this->takeLines($owner, $main, $branch, ['Coin', 'Play']);
+
+        $all = $contributor->unreadNotifications()->orderBy('created_at')->get()->map->data;
+        $this->assertCount(2, $all);
+        $this->assertEqualsCanonicalizing([[1, 1], [2, 1]], $all->map(fn ($d) => [$d['merged_count'], $d['merged_terms']])->all());
+    }
+
     public function test_bell_endpoints_and_page(): void
     {
         $owner = User::factory()->create();

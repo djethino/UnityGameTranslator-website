@@ -67,6 +67,11 @@
                                     'lang' => $data['target_language'] ?? '?',
                                     'owner' => $data['owner_username'] ?? '?',
                                 ]) }}
+                                {{-- The terms among those lines, told on a second line when there are some.
+                                     Absent on a notification sent before it existed: nothing is shown. --}}
+                                @if(($data['merged_terms'] ?? 0) > 0)
+                                    <span class="mt-0.5 block text-xs text-gray-400">{{ __('notif.merged_terms', ['count' => $data['merged_terms']]) }}</span>
+                                @endif
                             @elseif($type === 'branch_orphaned')
                                 {{ __('notif.branch_orphaned', [
                                     'game' => $data['game_name'] ?? '?',

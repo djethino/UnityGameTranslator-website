@@ -68,12 +68,15 @@ class NotificationController extends Controller
                 $data['game_name'] ?? '?',
                 $data['target_language'] ?? '?',
             ),
+            // The count of terms follows the sentence, after a full stop, in the same form the
+            // site's second line has ("Terms: N"). Absent field = not told: nothing is added. A 0
+            // is told on neither side: no term among the lines taken is not news.
             'branch_merged' => sprintf(
                 '@%s merged %d of your line(s) into the %s translation',
                 $data['owner_username'] ?? '?',
                 $data['merged_count'] ?? 1,
                 $data['game_name'] ?? '?',
-            ),
+            ) . (($data['merged_terms'] ?? 0) > 0 ? sprintf('. Terms: %d', $data['merged_terms']) : ''),
             // 🔴 Both of these reach a contributor whose work has just lost its road, and both
             // fell through to the bare word "Notification" in the mod and the Manager — the two
             // places where somebody is most likely to be mid-session and least likely to go and
