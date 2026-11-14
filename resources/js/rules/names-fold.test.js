@@ -17,3 +17,15 @@ for (const c of names.cases.filter((x) => x.op === 'fold' || x.op === 'fold_code
         assert.equal(actual, c.out, c.why);
     });
 }
+
+test('the answer is the table\'s, not the engine\'s: a letter the table lacks is not folded, though this engine knows it', () => {
+    const table = JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'simple-capital.json'), 'utf8'));
+    const garay = '\u{10D70}';
+    // The engine running these tests knows this letter (Unicode 16) and would answer without the table
+    assert.equal(garay.toUpperCase(), '\u{10D50}', 'the premise: this engine knows it');
+    assert.equal(makeNamesFold(table).fold(garay), '\u{10D50}', 'with the table: its capital');
+
+    const without = structuredClone(table);
+    delete without.capital['10D70'];
+    assert.equal(makeNamesFold(without).fold(garay), garay, 'without its entry the letter stays itself: the engine is not asked');
+});

@@ -894,3 +894,32 @@ test('a marker or a placeholder typed in the word or a form is said under the fi
     assert.deepEqual(core.termFormRows.find((form) => form.id === 'f1').problems, ['No [!v*9] in the source.']);
     assert.equal(core.termFieldProblems.count, 1);
 });
+
+test('the term picker cannot be reached before the tables are loaded: the sentence does not open until they are', async () => {
+    const lines = linesOf();
+    const core = await workspace(lines);
+    let release;
+    const slow = new Promise((resolve) => { release = resolve; });
+    const real = globalThis.window.UGT.loadNamesFold;
+    globalThis.window.UGT.loadNamesFold = () => slow;
+    try {
+        // A fresh page: nothing asked yet
+        core._termCasingRequested = false;
+        core._termCasingReady = false;
+        core.termFolding = null;
+
+        core.editCell('Found one', 'Une [!g*0] brille.');
+        await Promise.resolve();
+        assert.equal(core.lineEdit, null, 'no conversation, so no button « Link to term » to open the picker with');
+        assert.deepEqual(core.termPickerResults, { items: [], total: 0 }, 'and nothing to list if it were asked');
+
+        release(await real());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        assert.notEqual(core.lineEdit, null, 'the tables are here: the sentence opens');
+        assert.notEqual(core.termFolding, null);
+        core.openTermPicker();
+        assert.equal(core.termPickerResults.items.length > 0, true, 'and the picker lists terms');
+    } finally {
+        globalThis.window.UGT.loadNamesFold = real;
+    }
+});
