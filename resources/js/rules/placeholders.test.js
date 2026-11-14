@@ -220,6 +220,8 @@ const held = {
     'link_editing/resume': (i) => snake(linkEditing.resume(stateIn(i.original), stateIn(i.current), entriesOf(i), casingOf(i))),
     'placeholders/frozen_sequences': (i) => placeholders.frozenSequences(i.source ?? ''),
     'placeholders/accepts_edit': (i) => placeholders.acceptsEdit(i.source ?? '', i.edited ?? ''),
+    // The facts a screen words in its own language: the shape of the site's editProblems, taken as the socle's EditFaults
+    'placeholders/edit_faults': (i) => placeholders.editProblems(i.source ?? '', i.edited ?? ''),
     'placeholders/tokens': (i) => placeholders.tokens(i.text ?? ''),
     'placeholders/invented': (i) => placeholders.invented(i.source ?? '', i.translation),
     'placeholders/tally': (i) => placeholders.tally(i.text ?? ''),
