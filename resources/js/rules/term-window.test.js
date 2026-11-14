@@ -923,3 +923,25 @@ test('the term picker cannot be reached before the tables are loaded: the senten
         globalThis.window.UGT.loadNamesFold = real;
     }
 });
+
+test('the first panel comes from below, one opened from another from the end of the row, and they leave the way they came', async () => {
+    const core = await workspace();
+    const root = { attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } };
+    const real = globalThis.document.querySelector;
+    globalThis.document.querySelector = (selector) => (selector === '[data-workspace]' ? root : null);
+    try {
+        core.editCell('Where is the Star Gate?', 'Où est la porte ?');
+        assert.equal(root.attrs['data-from'], 'below', 'the first panel rises into place');
+
+        core.openTerm('Star Coin', 'file');
+        assert.equal(root.attrs['data-from'], 'end', 'the second comes from the end of the row, the first glides to make room');
+
+        core.closeTerm();
+        assert.equal(root.attrs['data-from'], 'end', 'it leaves towards the end: back the way it came');
+
+        core.closeEditModal();
+        assert.equal(root.attrs['data-from'], 'below', 'the last one goes down');
+    } finally {
+        globalThis.document.querySelector = real;
+    }
+});

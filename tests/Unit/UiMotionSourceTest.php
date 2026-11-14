@@ -46,6 +46,14 @@ class UiMotionSourceTest extends TestCase
         }
     }
 
+    public function test_the_workspace_and_its_two_panels_take_their_movement_from_the_shared_piece(): void
+    {
+        $workspace = File::get(resource_path('views/components/editor/workspace.blade.php'));
+
+        $this->assertStringContainsString("data-workspace @pop('fade')", $workspace, 'the veil');
+        $this->assertSame(2, substr_count($workspace, "@pop('pane')"), 'the term panel and the edit panel');
+    }
+
     public function test_the_workspace_field_has_no_transition_of_height(): void
     {
         $workspace = File::get(resource_path('views/components/editor/workspace.blade.php'));

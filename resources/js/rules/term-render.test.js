@@ -31,6 +31,9 @@ globalThis.window = {
     },
 };
 
+// No page here: nothing to measure, nothing to tell which side a panel comes from
+globalThis.document = { querySelector: () => null, getElementById: () => null, addEventListener() {}, body: { classList: { add() {}, remove() {} } } };
+
 const { editorCore } = await import('../components/translation-editor.js');
 
 const terms = {

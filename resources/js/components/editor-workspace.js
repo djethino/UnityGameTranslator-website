@@ -10,6 +10,7 @@
  */
 import * as stack from '../rules/edit-stack.js';
 import { reread } from '../rules/line-reread.js';
+import { glide } from '../ambient/ui-glide.js';
 
 export function editorWorkspace() {
     const held = { stack: stack.create(), written: new Set() };
@@ -68,6 +69,35 @@ export function editorWorkspace() {
             });
         },
 
+        // ── Movement (resources/css/ui-motion.css, ambient/ui-motion.js) ──
+
+        /** Which side the next panel comes from, said to the stylesheet on the workspace itself. */
+        _arriveFrom(from) {
+            document.querySelector('[data-workspace]')?.setAttribute('data-from', from);
+        },
+
+        _panelOf(slot) {
+            return document.querySelector(`[data-workspace] [data-panel="${slot}"]`);
+        },
+
+        /** Where each panel that is drawn stands now, to glide from when the layout changes. */
+        _panelRects() {
+            const rects = {};
+            for (const slot of ['edit', 'term']) {
+                const el = this._panelOf(slot);
+                if (el && el.offsetParent !== null) rects[slot] = el.getBoundingClientRect();
+            }
+            return rects;
+        },
+
+        /** The panels that were drawn and still are glide from where they were. */
+        _glide(before) {
+            for (const [slot, rect] of Object.entries(before)) {
+                const el = this._panelOf(slot);
+                if (el && el.offsetParent !== null) glide(el, rect);
+            }
+        },
+
         // ── Opening ────────────────────────────────────────────────────
 
         /**
@@ -75,6 +105,8 @@ export function editorWorkspace() {
          * stack already held it: the levels above it are left and it is back, nothing to open.
          */
         _enter(kind, key, side = null) {
+            const before = this._panelRects();
+            const first = stack.depth(held.stack) === 0;
             const result = stack.push(held.stack, { kind, key, side }, {
                 focus: this._focusToken(),
                 snapshotOf: (entry) => this._snapshot(entry.slot),
@@ -86,7 +118,11 @@ export function editorWorkspace() {
             }
 
             held.stack = result.stack;
+            // The first panel comes from below; one opened from another comes from the END of the row, and the one
+            // that was alone glides to make room
+            this._arriveFrom(first ? 'below' : 'end');
             this._workspaceChanged();
+            this.$nextTick(() => this._glide(before));
             return true;
         },
 
@@ -97,9 +133,10 @@ export function editorWorkspace() {
             const top = stack.top(held.stack);
             if (top === null || top.slot !== slot) return;
 
+            const before = this._panelRects();
             const step = stack.pop(held.stack);
             held.stack = step.stack;
-            this._arrive(step);
+            this._arrive(step, before);
         },
 
         /** Leave every level above `index`, emptying the place of each. */
@@ -107,18 +144,25 @@ export function editorWorkspace() {
             const { stack: next, steps } = stack.popTo(held.stack, index);
             held.stack = next;
             for (const step of steps) {
+                const before = this._panelRects();
                 if (step.closed.slot === 'edit') this._clearEdit();
                 else this._clearTerm();
-                this._arrive(step);
+                this._arrive(step, before);
             }
         },
 
         /** What leaving a level gives back: the level of its sort it had displaced, the one now on top, read again, with its focus. */
-        _arrive(step) {
+        _arrive(step, before) {
             if (step.restore !== null) this._restore(step.restore.slot, step.restore.snapshot);
             if (step.top !== null && step.refresh) this._read(step.top);
             if (stack.depth(held.stack) === 0) held.written.clear();
+
+            // The panel that leaves goes back the way it came (the last one downwards, the others to the END of the
+            // row) and the one that stays glides to its place once that one has gone — an event, not a wait
+            this._arriveFrom(stack.depth(held.stack) === 0 ? 'below' : 'end');
+            const leaving = this._panelOf(step.closed.slot);
             this._workspaceChanged();
+            if (leaving) leaving.addEventListener('transitionend', () => this._glide(before), { once: true });
 
             const token = step.focus;
             if (token) this.$nextTick(() => document.querySelector(token)?.focus?.());

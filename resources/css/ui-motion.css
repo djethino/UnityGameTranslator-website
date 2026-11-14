@@ -68,8 +68,9 @@ html[data-motion="calm"] {
 }
 
 /* A panel of the workspace: from below when it is the first, from the END of the row (the right in a page that
-   reads left to right) when it is opened from another, from the START when the one under it comes back. The page
-   says which with `data-from` on the workspace (editor-workspace.js). */
+   reads left to right) when it is opened from another, and back the same way when it leaves. The page says which
+   with `data-from` on the workspace (editor-workspace.js). The panel that stays glides to its new place by itself
+   (ui-motion.js `glide`): its start is a position measured, which a class cannot name. */
 .ui-from-pane {
     opacity: 0;
     transform: translateY(var(--ui-rise));
@@ -77,8 +78,4 @@ html[data-motion="calm"] {
 
 [data-workspace][data-from="end"] .ui-from-pane {
     transform: translateX(calc(var(--ui-slide) * var(--ui-dir)));
-}
-
-[data-workspace][data-from="start"] .ui-from-pane {
-    transform: translateX(calc(var(--ui-slide) * var(--ui-dir) * -1));
 }

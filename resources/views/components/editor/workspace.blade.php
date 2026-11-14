@@ -23,7 +23,7 @@
 
      Each panel has a fixed header and footer. `$translate`, given by the screen that has the game's AI, is the label
      of the button that asks it for a term's word. The three edit screens draw this one component. --}}
-<div x-show="workspaceDepth > 0" x-cloak data-workspace
+<div x-show="workspaceDepth > 0" x-cloak data-workspace @pop('fade')
      class="fixed inset-0 z-50 bg-black/70 px-2 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-[calc(1.5rem+env(safe-area-inset-top,0px))] sm:px-4 @container/ws"
      role="dialog" aria-modal="true"
      @click.self="closeWorkspaceTop()"
@@ -32,7 +32,7 @@
          :class="workspaceDepth > 1 ? '@min-[54rem]/ws:items-start' : ''">
 
         {{-- ── A term ─────────────────────────────────────────────────── --}}
-        <section x-show="termWindow.open" x-cloak data-panel="term"
+        <section x-show="termWindow.open" x-cloak data-panel="term" @pop('pane')
                  :inert="!workspaceTopIs('term')"
                  :class="workspaceTopIs('term') ? 'order-last flex' : (workspaceUnderIs('term') ? 'order-first hidden @min-[54rem]/ws:flex' : 'hidden')"
                  class="pointer-events-auto relative max-h-full w-full min-w-0 max-w-[72rem] flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl">
@@ -293,7 +293,7 @@
         </section>
 
         {{-- ── A line, or a field that is not a line (a description) ───── --}}
-        <section x-show="editModal.open" x-cloak data-panel="edit"
+        <section x-show="editModal.open" x-cloak data-panel="edit" @pop('pane')
                  :inert="!workspaceTopIs('edit')"
                  :class="workspaceTopIs('edit') ? 'order-last flex' : (workspaceUnderIs('edit') ? 'order-first hidden @min-[54rem]/ws:flex' : 'hidden')"
                  class="pointer-events-auto relative max-h-full w-full min-w-0 max-w-[64rem] flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl"

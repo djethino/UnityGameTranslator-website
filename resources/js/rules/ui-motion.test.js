@@ -37,7 +37,6 @@ test('the calm mode takes the travel away and keeps a short fade', () => {
 test('a lateral travel is turned around by the direction of the page', () => {
     assert.match(css, /html\[dir="rtl"\]\s*{\s*--ui-dir:\s*-1;/);
     assert.match(css, /data-from="end"\]\s*\.ui-from-pane\s*{\s*transform:\s*translateX\(calc\(var\(--ui-slide\) \* var\(--ui-dir\)\)\)/);
-    assert.match(css, /data-from="start"\]\s*\.ui-from-pane\s*{\s*transform:\s*translateX\(calc\(var\(--ui-slide\) \* var\(--ui-dir\) \* -1\)\)/);
 });
 
 test('the interface asks motion.js and never the media query itself', () => {
