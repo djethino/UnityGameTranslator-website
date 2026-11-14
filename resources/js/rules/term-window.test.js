@@ -838,3 +838,20 @@ test('a sentence the file would refuse is not offered for saving: the window say
     assert.equal(core.editModal.open, true, 'the work is still there');
     assert.deepEqual(core.editedValues, {}, 'nothing was staged');
 });
+
+test('a form the sentence being edited links to cannot be removed from the term opened over it, and the sentence is never refused for it', async () => {
+    const lines = linesOf();
+    lines['Star Coin'].forms.f3 = 'des pièces';
+    const core = await workspace(lines);
+    core.editCell('Found one', 'Une [!g*0] brille.');
+    await Promise.resolve();
+    // The person links words to the third form of the term, in this window: the file does not hold that link yet
+    core.lineEdit = { ...core.lineEdit, state: { ...core.lineEdit.state, links: [{ ...core.lineEdit.state.links[0], form: 'f3' }] } };
+
+    core.openTerm('Star Coin', 'file');
+    const row = core.termFormRows.find((form) => form.id === 'f3');
+    assert.equal(row.blocked, true, 'its Remove is not there, and the window says it is used');
+    assert.equal(row.cited, 1);
+    core.removeTermForm('f3');
+    assert.equal(core.termFormRows.some((form) => form.id === 'f3'), true, 'and a click that gets there anyway changes nothing');
+});

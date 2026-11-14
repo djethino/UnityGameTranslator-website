@@ -154,6 +154,22 @@ export function editorWorkspace() {
             }
         },
 
+        /**
+         * The sentences being edited (the open edit window and the ones put aside under it) that link to this form of a
+         * term and that the file does not hold with that link yet: they need the form as much as a stored sentence does,
+         * and the term window under or over them must not remove it from beneath them. `known` are the stored sentences
+         * already counted.
+         */
+        _editsUsingForm(termKey, formId, known = []) {
+            const edits = [];
+            if (this.lineEdit !== null) edits.push(this.lineEdit);
+            for (const entry of held.stack.entries) {
+                if (entry.slot === 'edit' && !entry.live && entry.snapshot?.lineEdit) edits.push(entry.snapshot.lineEdit);
+            }
+            return edits.filter((edit) => !known.includes(edit.key)
+                && (edit.state.links ?? []).some((link) => link.to === termKey && link.form === formId)).length;
+        },
+
         // ── Something was written: the levels under read it again ──────
 
         /** A line was staged (a sentence, a term): the levels under the top read it again when they come back. */

@@ -77,7 +77,8 @@
         <span x-show="lineEditProblem === 'bad-selection'">{{ __('editor.problem_bad_selection') }}</span>
         <span x-show="lineEditProblem === 'answer-first'">{{ __('editor.problem_answer_first') }}</span>
         <span x-show="lineEditProblem === 'nothing-to-read'">{{ __('editor.problem_nothing_to_read') }}</span>
-        <span x-show="lineEditProblem === 'refused'">{{ __('editor.problem_refused') }} <code class="font-mono" x-text="lineEditRefusal"></code></span>
+        <span x-show="lineEditProblem === 'refused' && lineEditRefusalIsSlot">{{ __('editor.problem_slot_marker') }}</span>
+        <span x-show="lineEditProblem === 'refused' && !lineEditRefusalIsSlot">{{ __('editor.problem_refused') }} <code class="font-mono" x-text="lineEditRefusal"></code></span>
     </p>
 
     {{-- The question saving asks: the changed words are no written form of the term. One at a time. --}}

@@ -538,7 +538,7 @@ export function editorCore(config) {
 
         /** Refused, and said before the click (the button is not there), while a sentence needs the form. */
         removeTermForm(id) {
-            if (this.termEdit === null || this.termBlocked[id] !== undefined || this.termLinesFormUses(id) > 0) return;
+            if (this.termEdit === null || this.termBlocked[id] !== undefined || this.termLinesFormUses(id) > 0 || this._editsUsingForm(this.termEdit.key, id) > 0) return;
             this.termEdit = termEditing.removeForm(this.termEdit, id);
             this._refreshTermEffect();
             this._termLinesSync();
@@ -581,8 +581,9 @@ export function editorCore(config) {
             if (this.termEdit === null) return [];
             return this.termEdit.forms.map((form) => {
                 const who = this.termBlocked[form.id];
-                // The lines of the window that write this form, not applied yet, hold it as the stored sentences do
-                const written = this.termLinesFormUses(form.id);
+                // The lines of the window that write this form, not applied yet, and the sentences being edited that
+                // link to it, hold it as the stored sentences do
+                const written = this.termLinesFormUses(form.id) + this._editsUsingForm(this.termEdit.key, form.id, who ? who.sentences : []);
                 return {
                     id: form.id,
                     text: form.text,
@@ -707,6 +708,11 @@ export function editorCore(config) {
             for (const key of Object.keys(this.editedValues)) {
                 if (!Object.prototype.hasOwnProperty.call(file, key)) this._registerNewLine(key);
             }
+        },
+
+        /** The refusal is about a slot marker the person typed (`[!L*…]`, `[!T*…]`) that the file cannot honour: she removes it. */
+        get lineEditRefusalIsSlot() {
+            return this.lineEditRefusal === 'slot-list-missing' || this.lineEditRefusal === 'slot-open-missing';
         },
 
         /** Does the file being written hold a list of that name in its `_lists`? (what the slots of a template ask of a writer) */
