@@ -945,3 +945,126 @@ test('the first panel comes from below, one opened from another from the end of 
         globalThis.document.querySelector = real;
     }
 });
+
+// ── Focus given back, and a glide that never depends on an event arriving ──
+
+function fakePage() {
+    const field = { focused: 0, focus() { this.focused++; } };
+    const word = { focused: 0, focus() { this.focused++; } };
+    const rects = { edit: { left: 500 }, term: { left: 40 } };
+    const listeners = [];
+    const panel = (slot) => ({
+        offsetParent: {}, animations: [], getBoundingClientRect: () => rects[slot],
+        animate(frames) { this.animations.push(frames); return {}; },
+        addEventListener(type, fn) { listeners.push({ slot, type, fn }); },
+        removeEventListener(type, fn) { const at = listeners.findIndex((l) => l.slot === slot && l.type === type && l.fn === fn); if (at >= 0) listeners.splice(at, 1); },
+    });
+    const panels = { edit: panel('edit'), term: panel('term') };
+    const real = { query: globalThis.document.querySelector, active: globalThis.document.activeElement, body: globalThis.document.body };
+    globalThis.document.body = {};
+    globalThis.document.activeElement = globalThis.document.body;
+    globalThis.document.documentElement = { dataset: { motion: 'full' } };
+    globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => (name === '--ui-duration' ? '160ms' : 'ease') });
+    globalThis.document.querySelector = (selector) => {
+        if (selector === '#editModalTextarea') return field;
+        if (selector === '#term-word') return word;
+        const m = /data-panel="(edit|term)"/.exec(selector);
+        return m ? panels[m[1]] : null;
+    };
+    return { field, word, panels, rects, listeners, restore() { Object.assign(globalThis.document, { querySelector: real.query, activeElement: real.active, body: real.body }); } };
+}
+
+test('after Escape from the term, the cursor is back in the field of the line, even when a click on a word of the preview left the focus on nothing', async () => {
+    const page = fakePage();
+    try {
+        const core = await workspace(linesOf());
+        core.editCell('Found one', 'Une [!g*0] brille.');
+        await Promise.resolve();
+        // The person clicked the coloured word of the preview: it takes no focus, the page is where the focus is
+        core.openTerm('Star Coin', 'file');
+        core.escapeWorkspace({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+
+        assert.equal(core.workspaceDepth, 1);
+        assert.equal(page.field.focused, 1, 'the field of the translation, where she was typing');
+    } finally { page.restore(); }
+});
+
+test('when a control that can be found again had the focus, it is that control that gets it back', async () => {
+    const page = fakePage();
+    try {
+        const core = await workspace(linesOf());
+        core.openTerm('Star Coin', 'file');
+        const row = { focused: 0, focus() { this.focused++; } };
+        const button = { id: '', closest: (selector) => (selector === '[data-focus]' ? { dataset: { focus: 'term-line:Found one' } } : null) };
+        const past = globalThis.document.querySelector;
+        globalThis.document.querySelector = (selector) => (selector === '[data-focus="term-line:Found one"]' ? row : past(selector));
+        globalThis.document.activeElement = button;
+
+        core.editTermLine('Found one');
+        globalThis.document.activeElement = globalThis.document.body;
+        core.escapeWorkspace({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+
+        assert.equal(row.focused, 1, 'the row of the list it was opened from');
+        assert.equal(page.word.focused, 0);
+    } finally { page.restore(); }
+});
+
+test('the panel that stays glides when the one that leaves ends ITS OWN transition, and not on a child of it', async () => {
+    const page = fakePage();
+    try {
+        const core = await workspace(linesOf());
+        core.editCell('Found one', 'Une [!g*0] brille.');
+        await Promise.resolve();
+        core.openTerm('Star Coin', 'file');
+        page.panels.edit.animations.length = 0;
+
+        // Before the term leaves, the line stands at 500; once it has gone the layout puts it at 40
+        core.escapeWorkspace({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+        page.rects.edit = { left: 40 };
+        const waiting = page.listeners.filter((l) => l.slot === 'term' && l.type === 'transitionend');
+        assert.equal(waiting.length, 1, 'it waits on the leaving panel');
+
+        waiting[0].fn({ target: {}, propertyName: 'opacity' });
+        assert.equal(page.panels.edit.animations.length, 0, 'the transition of a child does not count');
+        waiting[0].fn({ target: page.panels.term, propertyName: 'background-color' });
+        assert.equal(page.panels.edit.animations.length, 0, 'nor another property of its own');
+
+        waiting[0].fn({ target: page.panels.term, propertyName: 'opacity' });
+        assert.deepEqual(page.panels.edit.animations, [[{ transform: 'translateX(460px)' }, { transform: 'none' }]], 'its own end: the line glides from 500 to 40');
+        assert.equal(page.listeners.length, 0, 'and the wait is over');
+    } finally { page.restore(); }
+});
+
+test('an event that never comes leaves the final state set, and the wait is forgotten at the next opening', async () => {
+    const page = fakePage();
+    try {
+        const core = await workspace(linesOf());
+        core.editCell('Found one', 'Une [!g*0] brille.');
+        await Promise.resolve();
+        core.openTerm('Star Coin', 'file');
+        core.escapeWorkspace({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+
+        // No transitionend, ever (a tab in the background, a transition cancelled): the state is the final one already
+        assert.equal(core.workspaceDepth, 1);
+        assert.equal(core.termWindow.open, false, 'the term is gone');
+        assert.equal(core.editModal.open, true, 'the line is where it belongs');
+        assert.equal(page.listeners.filter((l) => l.type === 'transitionend').length, 1, 'a wait is pending…');
+
+        core.openTerm('Star Coin', 'file');
+        assert.equal(page.listeners.filter((l) => l.type === 'transitionend').length, 0, '…and the next opening forgets it: it cannot fire later for a movement nobody asked for');
+    } finally { page.restore(); }
+});
+
+test('a transition cancelled forgets the wait', async () => {
+    const page = fakePage();
+    try {
+        const core = await workspace(linesOf());
+        core.editCell('Found one', 'Une [!g*0] brille.');
+        await Promise.resolve();
+        core.openTerm('Star Coin', 'file');
+        core.escapeWorkspace({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+
+        page.listeners.find((l) => l.type === 'transitioncancel').fn({});
+        assert.equal(page.listeners.length, 0);
+    } finally { page.restore(); }
+});

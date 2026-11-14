@@ -13,7 +13,7 @@ import { reread } from '../rules/line-reread.js';
 import { glide } from '../ambient/ui-glide.js';
 
 export function editorWorkspace() {
-    const held = { stack: stack.create(), written: new Set() };
+    const held = { stack: stack.create(), written: new Set(), glide: null };
 
     return {
         workspaceVersion: 0,
@@ -90,6 +90,36 @@ export function editorWorkspace() {
             return rects;
         },
 
+        /**
+         * The panel that stays glides once the one that leaves has gone: when ITS OWN opacity or transform transition
+         * ends (a child's hover does not count). Only decoration waits on that event: the final state — the panels where
+         * they belong, the one that left hidden — is set by the page and by the transition's own end, whether the event
+         * comes or not (a tab in the background, a calm mode with nothing to play, a transition cancelled). A wait that
+         * never ended is forgotten at the next opening or leaving, and when the transition is cancelled: it must not
+         * fire later, for a movement that is no longer the one that was asked.
+         */
+        _glideAfter(leaving, before) {
+            this._forgetGlide();
+            if (!leaving) return;
+
+            const done = () => this._forgetGlide();
+            const ends = (event) => {
+                if (event.target !== leaving || (event.propertyName !== 'opacity' && event.propertyName !== 'transform')) return;
+                this._forgetGlide();
+                this._glide(before);
+            };
+            leaving.addEventListener('transitionend', ends);
+            leaving.addEventListener('transitioncancel', done);
+            held.glide = { leaving, ends, done };
+        },
+
+        _forgetGlide() {
+            if (held.glide === null) return;
+            held.glide.leaving.removeEventListener('transitionend', held.glide.ends);
+            held.glide.leaving.removeEventListener('transitioncancel', held.glide.done);
+            held.glide = null;
+        },
+
         /** The panels that were drawn and still are glide from where they were. */
         _glide(before) {
             for (const [slot, rect] of Object.entries(before)) {
@@ -105,6 +135,7 @@ export function editorWorkspace() {
          * stack already held it: the levels above it are left and it is back, nothing to open.
          */
         _enter(kind, key, side = null) {
+            this._forgetGlide();
             const before = this._panelRects();
             const first = stack.depth(held.stack) === 0;
             const result = stack.push(held.stack, { kind, key, side }, {
@@ -162,7 +193,7 @@ export function editorWorkspace() {
             this._arriveFrom(stack.depth(held.stack) === 0 ? 'below' : 'end');
             const leaving = this._panelOf(step.closed.slot);
             this._workspaceChanged();
-            if (leaving) leaving.addEventListener('transitionend', () => this._glide(before), { once: true });
+            this._glideAfter(leaving, before);
 
             const token = step.focus;
             if (token) this.$nextTick(() => document.querySelector(token)?.focus?.());
@@ -295,13 +326,24 @@ export function editorWorkspace() {
             this._termLinesAttach(snapshot.lines);
         },
 
-        /** Where the focus was when the level was opened from: an id, or a `data-focus`, found again after a redraw. */
+        /**
+         * Where the focus goes back to when the level that is opened now is left. The control that had it, when it can be
+         * found again after a redraw (an id, or a `data-focus` — a row of the list of a term); else the CONTROL OF THE
+         * LEVEL IT IS OPENED FROM: its field (the translation, the word of the term). A click on the coloured word of a
+         * preview, or on a button that takes no focus, leaves the focus on nothing, and the person was typing in the
+         * field: it is the field that gets her cursor back, not the page.
+         */
         _focusToken() {
             const active = typeof document !== 'undefined' ? document.activeElement : null;
-            if (!active || active === document.body) return null;
-            if (active.id) return `#${active.id}`;
-            const named = active.closest?.('[data-focus]');
-            return named ? `[data-focus="${named.dataset.focus}"]` : null;
+            if (active && active !== document.body) {
+                if (active.id) return `#${active.id}`;
+                const named = active.closest?.('[data-focus]');
+                if (named) return `[data-focus="${named.dataset.focus}"]`;
+            }
+
+            const top = stack.top(held.stack);
+            if (top === null) return null;
+            return top.slot === 'edit' ? '#editModalTextarea' : '#term-word';
         },
 
         _workspaceChanged() {
