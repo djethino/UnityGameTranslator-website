@@ -183,4 +183,18 @@ class BackfillDerivedColumnsTest extends TestCase
         $this->assertSame($staleAt, $stale->fresh()->updated_at->timestamp, 'a repair never moves a date');
         $this->assertSame($rightHash, $right->fresh()->file_hash);
     }
+
+    public function test_a_dry_run_says_why_a_row_would_change(): void
+    {
+        $numeric = $this->makeTranslation(['9' => ['v' => 'neuf', 't' => 'H'], '10' => ['v' => 'dix', 't' => 'H'], 'a' => ['v' => 'a', 't' => 'H']]);
+        $plain = $this->makeTranslation(['Hello' => ['v' => 'Salut', 't' => 'H']]);
+        foreach ([$numeric, $plain] as $row) {
+            $row->forceFill(['file_hash' => 'old-rule'])->saveQuietly();
+        }
+
+        $this->artisan('translations:recalculate-hashes', ['--dry-run' => true])
+            ->expectsOutputToContain("#{$numeric->id}: would change file_hash and content_hash — the file holds: a key made of digits")
+            ->expectsOutputToContain("#{$plain->id}: would change file_hash")
+            ->assertSuccessful();
+    }
 }

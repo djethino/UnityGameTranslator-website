@@ -13,6 +13,35 @@ class RecalculateHashes extends Command
 
     protected $description = 'Recalculate file and content hashes for all translations using normalized JSON (sorted keys)';
 
+    /**
+     * What, in a stored file, the rules that moved can have changed the fingerprint of — so that the
+     * list of a dry run says WHY a row would change, not only that it would. A reading of the file's
+     * bytes, never of its content: nothing but the names below is printed.
+     *
+     * @return list<string>
+     */
+    public static function reasonsFor(string $path): array
+    {
+        $raw = (string) @file_get_contents($path);
+        $why = [];
+
+        $json = json_decode($raw, true);
+        foreach (is_array($json) ? array_keys($json) : [] as $key) {
+            if (is_numeric($key)) { // PHP read such a key as a number, and sorted it as one
+                $why[] = 'a key made of digits';
+                break;
+            }
+        }
+        if (preg_match('/\x{2028}|\x{2029}|\\\\u202[89]/u', $raw) === 1) {
+            $why[] = 'U+2028 or U+2029';
+        }
+        if (str_contains($raw, "\r") || str_contains($raw, '\\r')) {
+            $why[] = 'a carriage return';
+        }
+
+        return $why;
+    }
+
     public function handle(): int
     {
         $translations = Translation::all();
@@ -65,7 +94,9 @@ class RecalculateHashes extends Command
                         $newHash !== $oldHash ? 'file_hash' : null,
                         $newContent !== $translation->content_hash ? 'content_hash' : null,
                     ]);
-                    $this->line("  #{$translation->id}: would change " . implode(' and ', $moved));
+                    $why = self::reasonsFor($safePath);
+                    $this->line("  #{$translation->id}: would change " . implode(' and ', $moved)
+                        . ($why === [] ? '' : ' — the file holds: ' . implode(', ', $why)));
                     $updated++;
                     $bar->advance();
                     continue;

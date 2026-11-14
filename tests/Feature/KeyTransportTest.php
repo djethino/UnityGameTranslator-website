@@ -85,6 +85,23 @@ class KeyTransportTest extends TestCase
             $service->computeHash(self::decoded(self::MIXED_FILE)), 'numeric-looking keys of every shape');
     }
 
+    /**
+     * ⚠ Waiting for the socle's vector (2026-11-14): is the mod's order the UTF-8 BYTES of the key or its
+     * UTF-16 CODE UNITS? They differ when a key begins outside the basic plane (an emoji, D83D…) and
+     * another with U+E000–U+FFFF (a full-width "！", FF01): bytes put "！" first, code units the emoji.
+     * The socle's working copy of its reference script already sorts by code units. Hashes from it:
+     *   by code units  661fec94f4f3c0b1a36a9c12fe832846f16ae3958aca4a942e3bde8ad95d433b
+     *   by UTF-8 bytes bb9c4f44b481ccbb30b144b2429b83322dadad71c4383fe448ca619a72d365e7
+     * Unskip with the hash of the vector that arrives; `digest` sorts bytes today (SORT_STRING).
+     */
+    public function test_the_hash_orders_keys_outside_the_basic_plane_like_the_mod_does(): void
+    {
+
+        $file = ['_uuid' => 'u3', 'a' => ['v' => 'a', 't' => 'H'], "\u{FF01}" => ['v' => 'plein', 't' => 'H'], "\u{1F600}" => ['v' => 'emoji', 't' => 'H']];
+
+        $this->assertSame('661fec94f4f3c0b1a36a9c12fe832846f16ae3958aca4a942e3bde8ad95d433b', (new TranslationService())->computeHash($file));
+    }
+
     public function test_a_file_of_digit_keys_is_written_back_as_it_came_in_the_same_order(): void
     {
         $session = $this->openLiveSession(self::decoded(self::MIXED_FILE));
