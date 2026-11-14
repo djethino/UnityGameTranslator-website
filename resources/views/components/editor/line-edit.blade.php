@@ -35,6 +35,8 @@
     <div class="flex flex-wrap items-center gap-2" x-show="lineEditHasSelection || lineEditHasReview" x-cloak>
         <button type="button" x-show="lineEditHasSelection" @click="openTermPicker()"
                 class="px-3 py-1 text-xs rounded bg-cyan-700 hover:bg-cyan-600 text-white transition">{{ __('editor.link_to_term') }}</button>
+        <button type="button" x-show="lineEditHasSelection" @click="openNewTerm()"
+                class="px-3 py-1 text-xs rounded bg-gray-700 hover:bg-gray-600 text-white transition">{{ __('editor.new_term') }}</button>
         <button type="button" x-show="lineEditHasReview" @click="markLineEditRead()"
                 class="px-3 py-1 text-xs rounded bg-gray-700 hover:bg-gray-600 text-gray-200 transition">{{ __('editor.mark_as_read') }}</button>
     </div>

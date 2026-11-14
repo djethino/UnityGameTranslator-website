@@ -23,6 +23,15 @@
             {{-- The term is editable here: its word, then its forms --}}
             <template x-if="termEdit !== null">
                 <div class="mb-4">
+                    {{-- A term made from a selection: the words of the SOURCE are its key, said and correctable here --}}
+                    <template x-if="termEdit.isNew">
+                        <div class="mb-4">
+                            <label class="block text-xs uppercase tracking-wide text-gray-400 mb-1" for="term-key">{{ __('editor.term_key') }}</label>
+                            <input id="term-key" type="text" dir="auto" autocomplete="off"
+                                   :value="termEdit.key" @input="setTermKey($event.target.value)"
+                                   class="w-full bg-gray-900 border border-gray-600 rounded px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-cyan-500">
+                        </div>
+                    </template>
                     <label class="block text-xs uppercase tracking-wide text-gray-400 mb-1" for="term-word">{{ __('editor.term_word') }}</label>
                     <input id="term-word" type="text" dir="auto" autocomplete="off"
                            :value="termEdit.word" @input="setTermWord($event.target.value)"
@@ -57,6 +66,9 @@
                     <p class="mt-3 text-sm text-red-300" x-show="termProblem !== ''" x-cloak>
                         <span x-show="termProblem === 'empty-word'">{{ __('editor.problem_empty_word') }}</span>
                         <span x-show="termProblem === 'empty-form'">{{ __('editor.problem_empty_form') }}</span>
+                        <span x-show="termProblem === 'empty-key'">{{ __('editor.problem_empty_key') }}</span>
+                        <span x-show="termProblem === 'key-exists'">{{ __('editor.problem_key_exists') }}</span>
+                        <span x-show="termProblem === 'bad-key'">{{ __('editor.problem_bad_key') }}</span>
                     </p>
                 </div>
             </template>

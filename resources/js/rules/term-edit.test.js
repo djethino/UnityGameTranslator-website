@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as termEdit from './term-edit.js';
 import { readLine } from './line-view.js';
+import { makeCasing } from './casing.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const showcase = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', 'tests', 'Fixtures', 'format-two', 'showcase.json'), 'utf8'));
@@ -15,6 +16,8 @@ const showcase = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', 't
 const lineKeys = (file) => Object.keys(file).filter((key) => !key.startsWith('_'));
 const fresh = () => structuredClone(showcase);
 const lists = {};
+const table = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8'));
+const caseTable = makeCasing(table);
 
 /** What a reader sees of every sentence citing the term: its clear text and whether it is to be read again. */
 function observe(file, key) {
@@ -22,7 +25,7 @@ function observe(file, key) {
     return Object.fromEntries(lineKeys(file)
         .filter((k) => (file[k].links ?? []).some((l) => l.to === key))
         .map((k) => {
-            const read = readLine(file[k], entryOf, { fileFormat: 2 });
+            const read = readLine(file[k], entryOf, { fileFormat: 2, casing: caseTable });
             return [k, { text: read.text, review: read.passages.some((p) => p.needsReview) }];
         }));
 }
@@ -188,4 +191,58 @@ test('removing every form leaves a term line with no forms member', () => {
 
     const written = termEdit.write(state, file.Portal);
     assert.ok(!('forms' in written.fields));
+});
+
+test('a new term: made from two selections, refused while its key is empty, taken, or not a text of the game', () => {
+    const file = fresh();
+    const exists = (key) => key in file;
+
+    assert.equal(termEdit.problem(termEdit.openNew('', 'Porte'), exists), 'empty-key');
+    assert.equal(termEdit.problem(termEdit.openNew('Star Coin', 'Pièce'), exists), 'key-exists');
+    assert.equal(termEdit.problem(termEdit.openNew('_uuid', 'x'), exists), 'bad-key');
+    assert.equal(termEdit.problem(termEdit.openNew('[!L*quality] coin', 'x'), exists), 'bad-key');
+    assert.equal(termEdit.problem(termEdit.openNew('Gate [!g*0]', 'x'), exists), 'bad-key');
+    assert.equal(termEdit.problem(termEdit.openNew('Star Gate', '  '), exists), 'empty-word');
+    assert.equal(termEdit.problem(termEdit.openNew('Star Gate', 'Porte'), exists), null);
+});
+
+test('a new term writes one term line, a person\'s, and says nothing will change elsewhere', () => {
+    const file = fresh();
+    let state = termEdit.openNew('  Star Gate ', " Porte d'étoile ");
+
+    assert.equal(termEdit.count(state), 1);
+    const effect = termEdit.effect(state, {}, file, lists);
+    assert.deepEqual([effect.texts, effect.review], [0, 0]);
+
+    state = termEdit.addForm(state);
+    state = termEdit.setForm(state, 'f1', "portes d'étoile");
+    const written = termEdit.write(state, {});
+
+    assert.equal(written.key, 'Star Gate');
+    assert.equal(written.value, "Porte d'étoile");
+    assert.equal(written.tag, 'H');
+    assert.equal(written.isNew, true);
+    assert.deepEqual(written.fields, { term: true, forms: { f1: "portes d'étoile" } });
+});
+
+test('with the case table, the impact announced is the impact the screen sees, links that ask for a capital included', async () => {
+    const casing = caseTable;
+    const file = fresh();
+    const seeReview = (f) => Object.values(observe(f, 'Star Coin')).filter((o) => o.review).length;
+
+    let state = termEdit.open('Star Coin', file['Star Coin'], 2);
+    const untouched = termEdit.effect(state, file['Star Coin'], file, lists, casing);
+    assert.equal(untouched.texts, 0);
+    assert.equal(untouched.review, seeReview(file), 'a term left as it is adds nothing: only the sentence already to be read again is counted, as the screen counts it');
+
+    const before = observe(file, 'Star Coin');
+    state = termEdit.setWord(state, 'Pièce stellaire');
+    const said = termEdit.effect(state, file['Star Coin'], file, lists, casing);
+    const written = termEdit.write(state, file['Star Coin']);
+    const after = structuredClone(file);
+    after['Star Coin'] = { ...after['Star Coin'], v: written.value, ...written.fields };
+    const seen = observe(after, 'Star Coin');
+
+    assert.equal(said.texts, Object.keys(seen).filter((k) => seen[k].text !== before[k].text).length);
+    assert.equal(said.review, seeReview(after), 'the screen counts the same sentences to read again');
 });

@@ -671,6 +671,73 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $this->assertSame($document[self::SENTENCE], $stored[self::SENTENCE]);
     }
 
+    // ── a term made from a selection: its line is born in the same hand-over as the sentence that links to it ──
+
+    public function test_a_new_term_and_the_sentence_that_links_to_it_are_written_together_in_the_live_editor(): void
+    {
+        $session = $this->openLiveSession(self::document());
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Star Gate', 'value' => "Porte d'étoile", 'tag' => 'H', 'source' => 'manual', 'fields' => ['term' => true]],
+            ['key' => 'Quit', 'value' => 'Passez la [!g*0].', 'tag' => 'H', 'source' => 'manual',
+                'fields' => ['links' => [['to' => 'Star Gate', 'by' => 'H', 'was' => "Porte d'étoile"]]]],
+        ]])->assertOk()->assertJson(['saved' => 2]);
+
+        $stored = json_decode(file_get_contents($session->getContentFilePath()), true);
+        $this->assertSame(['v' => "Porte d'étoile", 't' => 'H', 'term' => true], $stored['Star Gate']);
+        $this->assertSame('Star Gate', $stored['Quit']['links'][0]['to']);
+    }
+
+    public function test_a_link_to_a_term_that_is_not_in_the_hand_over_is_still_refused(): void
+    {
+        $session = $this->openLiveSession(self::document());
+        $before = file_get_contents($session->getContentFilePath());
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Quit', 'value' => 'Passez la [!g*0].', 'tag' => 'H', 'source' => 'manual',
+                'fields' => ['links' => [['to' => 'Star Gate', 'by' => 'H', 'was' => 'x']]]],
+        ]])->assertStatus(422);
+
+        $this->assertSame($before, file_get_contents($session->getContentFilePath()));
+    }
+
+    public function test_a_new_term_is_born_in_the_mains_merge_and_in_both_comparisons(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $main = $this->makeTranslation($owner, self::document());
+
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([
+                ['key' => 'Star Gate', 'value' => "Porte d'étoile", 'tag' => 'H', 'source' => 'manual', 'auto' => false, 'base' => '', 'fields' => ['term' => true]],
+                ['key' => 'Quit', 'value' => 'Passez la [!g*0].', 'tag' => 'H', 'source' => 'manual', 'auto' => false, 'base' => 'Quitter',
+                    'fields' => ['links' => [['to' => 'Star Gate', 'by' => 'H', 'was' => "Porte d'étoile"]]]],
+            ]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasNoErrors();
+
+        $stored = $this->stored($main);
+        $this->assertTrue($stored['Star Gate']['term']);
+        $this->assertSame('Star Gate', $stored['Quit']['links'][0]['to']);
+    }
+
+    public function test_a_comparison_publishes_a_new_term_with_the_sentence_that_links_to_it(): void
+    {
+        $user = User::factory()->create()->refresh();
+        $translation = $this->makeTranslation($user, self::document());
+        $this->openComparison($user, $translation, self::document(), 'server');
+
+        $this->post(route('translations.merge-preview.apply', $translation), ['selections' => [
+            ['key' => 'Star Gate', 'value' => "Porte d'étoile", 'tag' => 'H', 'source' => 'manual', 'fields_json' => json_encode(['term' => true])],
+            ['key' => 'Quit', 'value' => 'Passez la [!g*0].', 'tag' => 'H', 'source' => 'manual',
+                'fields_json' => json_encode(['links' => [['to' => 'Star Gate', 'by' => 'H', 'was' => "Porte d'étoile"]]])],
+        ]])->assertSessionHasNoErrors();
+
+        $stored = $this->stored($translation);
+        $this->assertTrue($stored['Star Gate']['term']);
+        $this->assertSame('Star Gate', $stored['Quit']['links'][0]['to']);
+    }
+
     public function test_when_one_of_the_two_lines_is_refused_neither_is_written(): void
     {
         $session = $this->openLiveSession(self::document());

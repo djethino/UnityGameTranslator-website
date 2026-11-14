@@ -94,7 +94,7 @@ const held = {
         return { text: read.text, source: read.source, case_not_applied: read.caseNotApplied };
     },
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
-    'term_changes/impact': (i) => termChanges.impact(i.entry_key, i.lines, i.lists ?? {}, i.after ?? null),
+    'term_changes/impact': (i) => termChanges.impact(i.entry_key, i.lines, i.lists ?? {}, i.after ?? null, casing),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'merge/same': (i) => mergeRules.same(i.a, i.b),
     'merge/same_formats': (i) => mergeRules.sameFormats(i.a, i.a_format, i.b, i.b_format),

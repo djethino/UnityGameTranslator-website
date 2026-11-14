@@ -15,7 +15,8 @@
  *    or a text: that is R2.
  */
 import { impact as termImpact } from './term-changes.js';
-import { lineFields } from './translation-file.js';
+import { closedSlots } from './line-markers.js';
+import { isMetadataKey, lineFields } from './translation-file.js';
 
 const own = Object.prototype.hasOwnProperty;
 
@@ -47,6 +48,17 @@ export function rebase(state, line) {
     }
     return { ...state, original: { v: String(line.v ?? ''), forms } };
 }
+
+/**
+ * A term that does not exist yet, made from words a person selected: the source's (the key of the new
+ * line) and the translation's (its word). Nothing is written until `Apply`; the line it would write is
+ * a term line with those two and no form.
+ */
+export function openNew(key, word) {
+    return { key: String(key ?? '').trim(), word: String(word ?? '').trim(), forms: [], isNew: true, original: { v: '', forms: [] } };
+}
+
+export const setKey = (state, text) => ({ ...state, key: String(text ?? '') });
 
 export const setWord = (state, text) => ({ ...state, word: String(text ?? '') });
 
@@ -109,7 +121,14 @@ export function changes(state) {
 export const count = (state) => changes(state).length;
 
 /** Why Apply cannot write what the window holds, or null. */
-export function problem(state) {
+export function problem(state, exists = () => false) {
+    if (state.isNew) {
+        const key = state.key.trim();
+        if (key === '') return 'empty-key';
+        // Not a text of the game: a name of the file, or a template, or one that already holds a marker
+        if (isMetadataKey(key) || closedSlots(key).length > 0 || key.includes('[!')) return 'bad-key';
+        if (exists(key)) return 'key-exists';
+    }
     if (state.word.trim() === '') return 'empty-word';
     if (state.forms.some((form) => form.text.trim() === '')) return 'empty-form';
     return null;
@@ -118,6 +137,7 @@ export function problem(state) {
 /** The term's line as it would be: its other fields untouched, its word and forms as the window holds them. */
 export function after(state, original) {
     const line = { ...original, v: state.word };
+    if (state.isNew) line.term = true;
     delete line.forms;
     if (state.forms.length > 0) {
         const forms = {};
@@ -134,14 +154,14 @@ export function after(state, original) {
  * @param file `{key: line}` in the file's order (the file being written)
  * @param lists the game's lists, `{name: [values]}`
  */
-export function effect(state, original, file, lists) {
+export function effect(state, original, file, lists, casing = {}) {
     const lines = {};
     for (const [key, line] of Object.entries(file)) {
         if (line && typeof line === 'object' && !Array.isArray(line)) lines[key] = line;
     }
     lines[state.key] = original;
 
-    const result = termImpact(state.key, lines, lists, after(state, original));
+    const result = termImpact(state.key, lines, lists, after(state, original), casing);
 
     return {
         texts: result.uses.filter((use) => use.text_changes).length,
@@ -164,12 +184,13 @@ export function write(state, original) {
     const valueChanged = state.word !== state.original.v;
 
     return {
-        key: state.key,
+        key: state.isNew ? state.key.trim() : state.key,
         value: state.word,
         valueChanged,
         tag: valueChanged ? 'H' : (original.t ?? 'H'),
         originalValue: original.v ?? '',
         originalTag: original.t ?? 'H',
+        isNew: state.isNew === true,
         fields: lineFields(line),
     };
 }

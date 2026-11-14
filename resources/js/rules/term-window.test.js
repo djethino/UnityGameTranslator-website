@@ -196,3 +196,88 @@ test('the glossary: the rows that are terms, and how many texts cite each', asyn
     core.filters.termsOnly = true;
     assert.deepEqual(core._computeFilteredKeys().slice().sort(), ['Key', 'Star Coin']);
 });
+
+test('« Used in » lists the texts in the file\'s order, the order of the grids, not the order of the letters', async () => {
+    const lines = {
+        Star: { v: 'Étoile', t: 'V', term: true },
+        'Text 10': { v: 'Dix [!g*0]', t: 'A', links: [{ to: 'Star', by: 'A', was: 'Étoile' }] },
+        'Text 9': { v: 'Neuf [!g*0]', t: 'A', links: [{ to: 'Star', by: 'A', was: 'Étoile' }] },
+        'Text 11': { v: 'Onze [!g*0]', t: 'A', links: [{ to: 'Star', by: 'A', was: 'Étoile' }] },
+    };
+    const core = windowEditor(lines);
+    await open(core, 'Star');
+
+    assert.deepEqual(core.termWindowData.uses.map((use) => use.key), ['Text 10', 'Text 9', 'Text 11']);
+});
+
+function sentenceEditor(lines) {
+    const core = windowEditor(lines);
+    core.$nextTick = (callback) => callback();
+    core.$watch = () => {};
+    core.canEdit = () => true;
+    core.storedValue = (key) => core.getValue(lines[key]);
+    return core;
+}
+
+test('New term: the two selections make a term line, and the sentence is linked to it in the same hand-over', async () => {
+    const lines = linesOf();
+    const core = sentenceEditor(lines);
+    await core._askForTermCasing();
+    core.editCell('Play', 'Jouer');
+    await Promise.resolve();
+    core.editModalValue = 'Jouer à la Porte';
+    core.onModalText(core.editModalValue);
+    core.lineEditSelection = { start: 11, end: 16 };
+    core.termKeySelection = 'Gate';
+
+    core.openNewTerm();
+    assert.equal(core.termEdit.isNew, true);
+    assert.equal(core.termEdit.word, 'Porte');
+    assert.equal(core.termEdit.key, 'Gate');
+    assert.equal(core.termEditCount, 1);
+
+    core.applyTerm();
+
+    assert.equal(core.termWindow.open, false);
+    assert.equal(core.editedValues.Gate, 'Porte');
+    assert.equal(core.editedFields.Gate.term, true);
+    assert.ok(core.allKeys.includes('Gate'), 'its row is in the grid');
+    assert.equal(lines.Gate.t, 'H', 'held in the file data as an empty capture until the save');
+    assert.equal(core.lineEditView.passages.length, 1);
+    assert.equal(core.lineEditView.passages[0].term, 'Gate', 'the selection is a passage of the new term');
+    assert.equal(core.editModal.open, true, 'the sentence is still being edited');
+
+    core.saveEditModal();
+    assert.equal(core.editedValues.Play, 'Jouer à la [!g*0]');
+    assert.equal(core.editedFields.Play.links[0].to, 'Gate');
+});
+
+test('New term is refused for a key the file holds, or an empty one, and says which', async () => {
+    const core = sentenceEditor(linesOf());
+    await core._askForTermCasing();
+    core.editCell('Play', 'Jouer');
+    await Promise.resolve();
+    core.editModalValue = 'Jouer Clé';
+    core.onModalText(core.editModalValue);
+    core.lineEditSelection = { start: 6, end: 9 };
+
+    core.openNewTerm();
+    core.applyTerm();
+    assert.equal(core.termProblem, 'empty-key');
+
+    core.setTermKey('Key');
+    core.applyTerm();
+    assert.equal(core.termProblem, 'key-exists');
+    assert.deepEqual(core.editedValues, {}, 'nothing was born');
+});
+
+test('without a selection in the sentence, New term does not open', async () => {
+    const core = sentenceEditor(linesOf());
+    await core._askForTermCasing();
+    core.editCell('Play', 'Jouer');
+    await Promise.resolve();
+    core.openNewTerm();
+
+    assert.equal(core.termEdit, null);
+    assert.equal(core.lineEditProblem, 'bad-selection');
+});

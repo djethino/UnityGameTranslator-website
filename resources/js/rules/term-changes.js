@@ -24,9 +24,11 @@ const empty = (text) => text === null || text === undefined || text === '';
  * @param lines the lines of the file, `{key: line}` in the file's order
  * @param lists the game's lists, `{name: [values]}`
  * @param after the term's line as it would be (new text, new forms, new use/class); null when the term goes
+ * @param casing the case functions of the project's table (casing.js), as `readLink` takes them: a link that asks
+ *        for a capital or a small letter is read WITH it, as the screen reads it
  * @returns {{uses: Array<{key, kind: 'Link'|'Template', text_changes, needs_review_after, source_after}>, forms_to_redo: string[]}}
  */
-export function impact(entryKey, lines, lists, after) {
+export function impact(entryKey, lines, lists, after, casing = {}) {
     const uses = [];
     const redo = [];
 
@@ -59,8 +61,8 @@ export function impact(entryKey, lines, lists, after) {
         for (const link of line.links) {
             if (link.to !== entryKey) continue;
 
-            const readBefore = readLink(link, (k) => (k === entryKey ? before : null), {});
-            const readAfter = readLink(link, (k) => (k === entryKey ? after : null), {});
+            const readBefore = readLink(link, (k) => (k === entryKey ? before : null), casing);
+            const readAfter = readLink(link, (k) => (k === entryKey ? after : null), casing);
 
             if (readBefore.text !== readAfter.text) textChanges = true;
             const needs = needsReview(link, readAfter);

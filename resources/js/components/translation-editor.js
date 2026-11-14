@@ -364,8 +364,9 @@ export function editorCore(config) {
             if (side !== null && this.termFormat(side) >= 2) {
                 for (const key of Object.keys(this.editedFields)) {
                     const written = this.writtenLine(key);
-                    if (written === null) continue;
-                    const base = typeof written[0] === 'string' ? { v: written[0] } : written[0];
+                    // A line the file does not hold yet (a term just made) has nothing under it
+                    if (written === null && this.editedValues[key] === undefined) continue;
+                    const base = written === null ? {} : (typeof written[0] === 'string' ? { v: written[0] } : written[0]);
                     const fields = this.editedFields[key];
                     const v = this.editedValues[key] ?? base.v;
                     const known = this._overlayCache[key];
@@ -431,7 +432,6 @@ export function editorCore(config) {
                     if (useLine === null || typeof useLine !== 'object' || !Array.isArray(useLine.links)) continue;
                     if (useLine.links.some((link) => link.to === key)) uses.push(useKey);
                 }
-                uses.sort();
             }
 
             this.termWindowData = {
@@ -481,7 +481,7 @@ export function editorCore(config) {
             const scope = this._termScope;
             if (this.termEdit === null || scope === null) return;
 
-            this.termEffect = termEditing.effect(this.termEdit, scope.stored, scope.lines, scope.lists);
+            this.termEffect = termEditing.effect(this.termEdit, scope.stored, scope.lines, scope.lists, this.termCasing);
 
             const blocked = {};
             for (const form of this.termEdit.forms) {
@@ -563,9 +563,15 @@ export function editorCore(config) {
             const state = this.termEdit;
             if (state === null || termEditing.count(state) === 0) return;
 
-            const problem = termEditing.problem(state);
+            const file = this._writtenFile();
+            const problem = termEditing.problem(state, (key) => file !== null && Object.prototype.hasOwnProperty.call(file, key));
             if (problem !== null) {
                 this.termProblem = problem;
+                return;
+            }
+
+            if (state.isNew) {
+                this._createTerm(state);
                 return;
             }
 
@@ -575,6 +581,72 @@ export function editorCore(config) {
             if (written === null) this._unstageTerm(state.key);
             else this._stageTerm(written);
             this.closeTerm();
+        },
+
+        /**
+         * New term (conception §4.3): the line is born with the words the person selected — the source's
+         * as its key, the translation's as its word — and the sentence she is editing is linked to it, in
+         * the same hand-over (the server judges both together). The selection in the sentence becomes a
+         * passage of the new term like any other.
+         */
+        _createTerm(state) {
+            const written = termEditing.write(state, {});
+            this._registerNewLine(written.key);
+            this._stageTerm(written);
+
+            if (this.lineEdit !== null && this.lineEditSelection.end > this.lineEditSelection.start) {
+                this._linkSelectionTo(written.key);
+            }
+            this.closeTerm();
+        },
+
+        /**
+         * The line of a term that does not exist yet, held in the file's data as an empty capture so that
+         * the grid can show its row; nothing is sent for it but what is pending. The row appears in its
+         * place in the sorted keys.
+         */
+        _registerNewLine(key) {
+            const file = this._writtenFile();
+            if (file && !Object.prototype.hasOwnProperty.call(file, key)) file[key] = { v: '', t: 'H', term: true };
+            if (!this.allKeys.includes(key)) {
+                this.allKeys.push(key);
+                this.allKeys.sort();
+            }
+        },
+
+        /** The words selected in the SOURCE of the sentence being edited, noted when the mouse is released there. */
+        termKeySelection: '',
+
+        noteKeySelection(event) {
+            const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+            const text = selection ? String(selection).trim() : '';
+            const holder = event?.currentTarget ?? null;
+            this.termKeySelection = text !== '' && holder && selection.anchorNode && holder.contains(selection.anchorNode) ? text : '';
+        },
+
+        /** `New term`: the window opens on the two selections (the source's words may be typed or corrected there). */
+        openNewTerm() {
+            if (this.lineEdit === null) return;
+            const { start, end } = this.lineEditSelection;
+            const word = this.editModalValue.slice(start, end).trim();
+            if (word === '') {
+                this.lineEditProblem = 'bad-selection';
+                return;
+            }
+
+            this.termEdit = termEditing.openNew(this.termKeySelection, word);
+            this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
+            this.termBlocked = {};
+            this.termProblem = '';
+            this.termEffect = { texts: 0, review: 0, formsToRedo: [] };
+            this._termScope = { lines: {}, lists: {}, stored: {} };
+            this.termWindow = { open: true, key: '', side: this.writtenSide() };
+        },
+
+        setTermKey(text) {
+            if (this.termEdit === null || !this.termEdit.isNew) return;
+            this.termEdit = termEditing.setKey(this.termEdit, text);
+            this.termProblem = '';
         },
 
         _stageTerm(written) {
@@ -2950,14 +3022,25 @@ export function editorCore(config) {
 
         /** `Link to term`: the selection of the field becomes a passage of the chosen term. */
         pickTerm(termKey) {
+            this.closeTermPicker();
+            this._linkSelectionTo(termKey);
+        },
+
+        /** The selection of the sentence becomes a passage of this term. */
+        _linkSelectionTo(termKey) {
             const { start, end } = this.lineEditSelection;
             const { edit, problem } = lineEditing.linkSelection(
                 this.lineEdit, start, end - start, termKey, null, this._lineEditEntryOf(), this.termCasing);
-            this.closeTermPicker();
             this.lineEditProblem = problem ?? '';
             this.lineEdit = edit;
             this.lineEditSelection = { start: 0, end: 0 };
             this.editModalValue = lineEditing.textOf(edit);
+        },
+
+        /** A pending row the person can open to read it again: the badge « Needs review » is a way in. */
+        openToRead(key) {
+            if (!this.canEdit(key)) return;
+            this.editCell(key, this.storedValue(key));
         },
 
         unlinkLineEditPassage(index) {
@@ -3103,6 +3186,7 @@ export function editorCore(config) {
             this.lineEditQuestion = null;
             this.lineEditProblem = '';
             this.termPicker = { open: false, query: '' };
+            this.termKeySelection = '';
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && this.editModal.open) {
