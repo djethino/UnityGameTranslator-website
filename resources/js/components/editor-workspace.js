@@ -12,6 +12,9 @@ import * as stack from '../rules/edit-stack.js';
 import { reread } from '../rules/line-reread.js';
 import { glide } from '../ambient/ui-glide.js';
 
+/** The least a field is given when the room is short: three lines of text. */
+const FIELD_FLOOR_REM = 6.5;
+
 export function editorWorkspace() {
     const held = { stack: stack.create(), written: new Set(), glide: null };
 
@@ -56,17 +59,58 @@ export function editorWorkspace() {
         },
 
         /**
-         * The field of the translation is as tall as what is typed in it (the very measure of its content), to the
-         * ceiling its CSS gives it: then it scrolls. Asked again when the text changes, when a level opens (the
-         * panel was not drawn, so it measured nothing) and when the window is resized (the lines wrap elsewhere).
+         * The field of the translation is as tall as what is typed in it — to the room the panel leaves it. WIDE (two
+         * columns, rules/edit-stack.js `layout`): what is under the field (the preview, the questions, the problems) is
+         * always seen, so the field stops at what is left of the body and scrolls ALONE, at least 6,5 rem; the body does
+         * not scroll for it. NARROW: the field takes its whole height and the body is the only thing that scrolls — never
+         * two bars one in the other.
+         *
+         * Asked again by what changes the room, not by a delay: a keystroke, a level that opens or closes (the panel
+         * becomes narrower or wider), a window resized, the preview or the problems that appear (`watchField`). A panel
+         * not drawn measures nothing and is left as it is. When the field is stopped, the caret stays in view: at the end
+         * of the text the field is scrolled to its end, elsewhere to where it was.
          */
         fitField(field) {
             if (!field) return;
             this.$nextTick(() => {
                 if (field.offsetParent === null) return;
+
+                const top = field.scrollTop;
                 field.style.height = 'auto';
-                field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+                const natural = field.scrollHeight + field.offsetHeight - field.clientHeight;
+                const height = this._fieldCeiling(field, natural);
+                field.style.height = `${height}px`;
+
+                if (height < natural) field.scrollTop = field.selectionEnd >= field.value.length ? field.scrollHeight : top;
             });
+        },
+
+        /** The height the field may have: its own when it fits, what is left of the body when it does not (wide only). */
+        _fieldCeiling(field, natural) {
+            const body = field.closest('[data-panel-body]');
+            const column = field.closest('[data-field-column]');
+            if (!body || !column) return natural;
+
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            if (!stack.layout(body.clientWidth, 1, rem).sideBySide) return natural;
+
+            const grid = getComputedStyle(column.parentElement);
+            const around = parseFloat(grid.paddingTop) + parseFloat(grid.paddingBottom);
+            const below = column.offsetHeight - field.offsetHeight;
+            return Math.min(natural, Math.max(body.clientHeight - around - below, FIELD_FLOOR_REM * rem));
+        },
+
+        /**
+         * The room left to the field changes when the body is resized (the window, the term panel that opens beside
+         * it) and when what is under it grows or shrinks: they are told by the browser, once, for this field.
+         */
+        watchField(field) {
+            if (typeof ResizeObserver === 'undefined' || field._watched) return;
+            field._watched = true;
+
+            const observer = new ResizeObserver(() => this.fitField(field));
+            observer.observe(field.closest('[data-panel-body]'));
+            observer.observe(field.closest('[data-field-column]').querySelector('[data-field-rest]'));
         },
 
         // ── Movement (resources/css/ui-motion.css, ambient/ui-motion.js) ──

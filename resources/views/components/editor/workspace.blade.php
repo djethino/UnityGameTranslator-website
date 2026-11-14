@@ -307,7 +307,7 @@
                 </button>
                 <h3 class="text-lg font-semibold text-white">{{ __('merge.edit_translation') }}</h3>
             </div>
-            <div class="editor-scroll min-h-0 flex-1 overflow-y-auto @container/panel">
+            <div class="editor-scroll min-h-0 flex-1 overflow-y-auto @container/panel" data-panel-body>
                 <div class="grid items-start gap-4 px-4 py-4 sm:px-6 @min-[54rem]/panel:grid-cols-2">
                     {{-- The source, WHOLE and with its line breaks, never subject to the display switch: this is the
                          reference you match while typing, and a translation is expected to keep the original's
@@ -315,19 +315,22 @@
                     <p class="break-words whitespace-pre-wrap rounded-lg border border-transparent bg-gray-900/40 px-4 py-3 text-base leading-6 text-gray-200"
                        x-safe-html="lineHtml(editModal.key)"
                        @mouseup="noteSelection($event, 'modal-key')" @keyup="noteSelection($event, 'modal-key')"></p>
-                    <div class="min-w-0">
+                    <div class="min-w-0" data-field-column>
                         {{-- x-model must target a TOP-LEVEL property: the Alpine CSP build prohibits property
                              assignments (editModal.value = x) --}}
                         <textarea
                             id="editModalTextarea" x-ref="editField"
                             x-model="editModalValue"
+                            x-init="watchField($el)"
                             x-effect="fitField($refs.editField, editModalValue, workspaceVersion)"
                             @resize.window="fitField($refs.editField)"
                             @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
                             :dir="textDirection(editModalValue)"
-                            class="editor-scroll block min-h-[6.5rem] max-h-[min(60vh,40rem)] w-full resize-none overflow-y-auto rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-base leading-6 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                            class="editor-scroll block min-h-[6.5rem] w-full resize-none overflow-y-auto rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-base leading-6 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
                             placeholder="{{ __('merge.enter_translation') }}"
                         ></textarea>
+                        {{-- What is under the field: the room it leaves is what the field may take (editor-workspace.js `fitField`) --}}
+                        <div data-field-rest>
                         <x-editor.line-edit />
                         {{-- 🔴 The placeholder gate, live: the same rule the mod refuses on (resources/js/rules/placeholders.js),
                              compared to the source key. While a problem stands the Save below is greyed and each problem is
@@ -338,6 +341,7 @@
                                 <i class="fas fa-exclamation-triangle mr-1"></i><span x-text="placeholderProblemText(problem)"></span>
                             </p>
                         </template>
+                        </div>
                     </div>
                 </div>
             </div>
