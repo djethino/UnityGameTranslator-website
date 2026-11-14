@@ -26,6 +26,7 @@ import * as termChanges from './term-changes.js';
 import * as templateIds from './template-ids.js';
 import { makeWordGlue } from './word-glue.js';
 import * as citing from './cites.js';
+import { writtenIn } from './written-in.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -100,6 +101,7 @@ const held = {
     'term_changes/impact': (i) => termChanges.impact(i.entry_key, i.lines, i.lists ?? {}, i.after ?? null, casing),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),
+    'link_finding/written_in': (i) => writtenIn(i.text, i.writings, i.claimed ?? null, casing, glue),
     'word_glue/is_glued': (i) => glue.isGlued(i.code_point),
     'word_glue/edge_before': (i) => glue.edgeBefore(i.text, i.index),
     'word_glue/edge_after': (i) => glue.edgeAfter(i.text, i.index),
