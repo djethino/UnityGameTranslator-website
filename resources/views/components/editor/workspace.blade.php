@@ -41,10 +41,10 @@
             <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
                 <button type="button" x-show="workspaceDepth > 1 && workspaceTopIs('term')" x-cloak @click="closeTerm()"
                         class="mb-2 flex max-w-full items-center gap-2 text-sm text-gray-300 hover:text-white @min-[54rem]/ws:hidden">
-                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" dir="auto" x-text="workspaceBackLabel"></span>
+                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400"><bdi x-text="workspaceBackLabel"></bdi></span>
                 </button>
             <h3 class="text-lg font-semibold text-cyan-300">{{ __('editor.term') }}</h3>
-            <p class="text-sm text-gray-400 font-mono mt-1 break-words whitespace-pre-wrap" dir="auto" x-text="termWindow.key"></p>
+            <p class="text-sm text-gray-400 font-mono mt-1 break-words whitespace-pre-wrap"><bdi x-text="termWindow.key"></bdi></p>
             <p class="text-white mt-2 break-words whitespace-pre-wrap" dir="auto" x-show="termWindowData.exists && termEdit === null" x-text="termWindowData.translation"></p>
             <p class="text-sm text-amber-300 mt-2" x-show="!termWindowData.exists">{{ __('editor.term_gone') }}</p>
             </div>
@@ -116,7 +116,7 @@
 
                     {{-- A new term whose words an existing term already has: said, not refused --}}
                     <p class="mt-3 text-sm text-amber-300" x-show="termEdit.isNew && termSimilar.length > 0" x-cloak>
-                        {{ __('editor.new_term_exists') }} <span class="font-mono" dir="auto" x-text="termSimilar.join(', ')"></span>
+                        {{ __('editor.new_term_exists') }} <bdi class="font-mono" x-text="termSimilar.join(', ')"></bdi>
                     </p>
                     {{-- Applied, not saved: the same words as everywhere an edit waits for the page's Save --}}
                     <p class="mt-3 text-sm text-cyan-300" x-show="termHasPending" x-cloak>{{ __('editor.pending_hint') }}</p>
@@ -144,7 +144,7 @@
                 <h4 class="text-xs uppercase tracking-wide text-gray-400 mb-1">{{ __('editor.term_forms') }}</h4>
                 <ul class="space-y-1">
                     <template x-for="form in termWindowData.forms" :key="form.id">
-                        <li class="text-sm text-white break-words"><span class="font-mono text-xs text-gray-500 mr-2" x-text="form.id"></span><span dir="auto" x-text="form.text"></span></li>
+                        <li class="text-sm text-white break-words"><span class="font-mono text-xs text-gray-500 mr-2" x-text="form.id"></span><bdi x-text="form.text"></bdi></li>
                     </template>
                 </ul>
             </div>
@@ -194,7 +194,7 @@
                                     class="w-5 h-5 shrink-0 rounded border border-gray-500 bg-gray-900 text-cyan-300 flex items-center justify-center text-xs leading-none focus:outline-none focus:border-cyan-500">
                                 <i class="fas fa-check" x-show="section.all"></i><i class="fas fa-minus" x-show="section.some"></i>
                             </button>
-                            <h5 class="text-sm font-semibold text-white break-words min-w-0" dir="auto" x-text="section.title"></h5>
+                            <h5 class="text-sm font-semibold text-white break-words min-w-0"><bdi x-text="section.title"></bdi></h5>
                             <span class="text-xs text-gray-400" x-text="section.total"></span>
                         </div>
 
@@ -231,7 +231,7 @@
                                                         <button type="button" @click="pickTermPlace(row.key, choice.index)" :aria-pressed="choice.chosen ? 'true' : 'false'"
                                                                 class="px-2 py-0.5 rounded border text-xs text-left"
                                                                 :class="choice.chosen ? 'border-cyan-400 bg-cyan-900/60 text-cyan-100' : 'border-gray-600 bg-gray-800 text-gray-200 hover:bg-gray-700'">
-                                                            <span class="font-semibold" dir="auto" x-text="choice.text"></span> <span class="text-gray-400" dir="auto" x-text="choice.context"></span>
+                                                            <bdi class="font-semibold" x-text="choice.text"></bdi> <bdi class="text-gray-400" x-text="choice.context"></bdi>
                                                         </button>
                                                     </li>
                                                 </template>
@@ -240,7 +240,7 @@
                                             {{-- The words selected are not a writing the term knows: a form of it, or this text's own --}}
                                             <template x-if="row.question !== null">
                                                 <div class="mt-2 rounded border border-cyan-700 bg-gray-800 p-2">
-                                                    <p class="text-sm text-white"><strong class="text-cyan-300" dir="auto" x-text="row.question.words"></strong></p>
+                                                    <p class="text-sm text-white"><strong class="text-cyan-300"><bdi x-text="row.question.words"></bdi></strong></p>
                                                     <div class="flex flex-wrap gap-2 mt-1">
                                                         <button type="button" @click="answerTermLine('form')"
                                                                 class="px-3 py-1 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded transition">{{ __('editor.form_of_term') }}</button>
@@ -303,7 +303,7 @@
             <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
                 <button type="button" x-show="workspaceDepth > 1 && workspaceTopIs('edit')" x-cloak @click="closeEditModal()"
                         class="mb-2 flex max-w-full items-center gap-2 text-sm text-gray-300 hover:text-white @min-[54rem]/ws:hidden">
-                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" dir="auto" x-text="workspaceBackLabel"></span>
+                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400"><bdi x-text="workspaceBackLabel"></bdi></span>
                 </button>
                 <h3 class="text-lg font-semibold text-white">{{ __('merge.edit_translation') }}</h3>
             </div>
