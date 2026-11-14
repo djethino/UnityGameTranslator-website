@@ -72,6 +72,8 @@ class EditorScreensMountTest extends TestCase
         $this->assertGreaterThan(100, $verdict['evaluated'], "expressions were evaluated: $said");
         $this->assertGreaterThanOrEqual(1, $verdict['termWindows'], "the term window was opened and its bindings evaluated: $said");
         $this->assertGreaterThanOrEqual(1, $verdict['termLines'], "the window listed lines, each drawn with every binding evaluated: $said");
+        $this->assertGreaterThanOrEqual(3, $verdict['maxDepth'], "a line, a term from it, a line of that term: three levels, every binding evaluated at each: $said");
+        $this->assertSame(0, $verdict['depthAtEnd'], "one Escape per level leaves them all, and then the grid: $said");
         $this->assertSame([], $verdict['errors'], 'every binding of the page evaluates for every row:' . "\n"
             . implode("\n", array_map(fn ($e) => "  {$e['expr']}  [{$e['scope']}]  → {$e['message']}", $verdict['errors'])));
     }

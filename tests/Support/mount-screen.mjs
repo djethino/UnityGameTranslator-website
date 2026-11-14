@@ -26,7 +26,7 @@ const memory = () => {
 };
 const element = () => new Proxy({ style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, dataset: {}, value: '', children: [], offsetHeight: 0, scrollTop: 0, scrollLeft: 0,
     getBoundingClientRect: () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }), addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
-    setAttribute() {}, focus() {}, contains: () => false, closest: () => null, appendChild() {}, remove() {} }, { get: (t, p) => (p in t ? t[p] : undefined) });
+    setAttribute() {}, focus() {}, setSelectionRange() {}, select() {}, contains: () => false, closest: () => null, appendChild() {}, remove() {} }, { get: (t, p) => (p in t ? t[p] : undefined) });
 
 const handlers = {};
 globalThis.window = globalThis;
@@ -304,6 +304,37 @@ if (side !== null && typeof component.termFormat === 'function' && component.ter
     }
 }
 
-console.log(JSON.stringify({ screen: bundle.screen, name, loaded: component.loaded === true, rows: (component.filteredKeys ?? []).length, keys: (component.allKeys ?? []).length, filters: component.filters, expressions: found.length, evaluated, errors, loads, termWindows, termLines }));
+// ── the workspace, one level, then two, then three ──────────────────────────
+// A line opened from the grid; a term opened from it; a line of that term opened over it: every binding of the
+// page is evaluated at each depth, then the levels are left one Escape at a time, and again at each. A fault that
+// only shows with a stack (a panel reading what the level above emptied) is a mute panel in a browser.
+let maxDepth = 0;
+let leftBy = 0;
+if (side !== null && typeof component.workspaceDepth === 'number' && typeof component.canEdit === 'function') {
+    const file = component.termFile(side) ?? {};
+    const isTerm = (key) => file[key] && file[key].term === true;
+    const linked = Object.keys(file).find((key) => !isTerm(key) && Array.isArray(file[key]?.links) && component.canEdit(key));
+    const termKey = Object.keys(file).find(isTerm);
+    const seeDepth = async () => { for (let i = 0; i < 3; i++) await settle(); maxDepth = Math.max(maxDepth, component.workspaceDepth); pass(); };
+
+    if (linked !== undefined && termKey !== undefined) {
+        component.editCell(linked, component.storedValue(linked));
+        await seeDepth();
+        component.openTerm(termKey, side);
+        await seeDepth();
+        const row = (component.termLinesSections ?? []).flatMap((section) => section.rows).find((r) => r.key !== linked && component.canEdit(r.key));
+        if (row !== undefined) {
+            component.editTermLine(row.key);
+            await seeDepth();
+        }
+        for (let i = 0; i < 12 && component.workspaceDepth > 0; i++) {
+            component.escapeWorkspace({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+            leftBy++;
+            await seeDepth();
+        }
+    }
+}
+
+console.log(JSON.stringify({ screen: bundle.screen, name, loaded: component.loaded === true, rows: (component.filteredKeys ?? []).length, keys: (component.allKeys ?? []).length, filters: component.filters, expressions: found.length, evaluated, errors, loads, termWindows, termLines, maxDepth, leftBy, depthAtEnd: component.workspaceDepth }));
 // The page sets timers of its own (polling, debounce): the answer is given, the process ends
 process.exit(0);
