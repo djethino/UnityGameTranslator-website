@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "연결 해제됨: 텍스트가 교체되었습니다.",
     "editor.lost_entry_gone": "연결 해제됨: 용어가 더 이상 없습니다.",
     "editor.problem_marker": "텍스트에서 용어 표시를 삭제하세요.",
+    "editor.problem_slot_marker": "원문에 없는 플레이스홀더를 삭제하세요.",
+    "editor.problem_refused": "이 텍스트를 저장할 수 없습니다. 오류 코드:",
     "editor.problem_already_a_term": "이미 용어에 연결되어 있습니다.",
     "editor.problem_bad_selection": "먼저 텍스트를 선택하세요.",
     "editor.problem_answer_first": "먼저 질문에 답하세요.",

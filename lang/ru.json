@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Связь удалена: текст заменён.",
     "editor.lost_entry_gone": "Связь удалена: термина больше нет.",
     "editor.problem_marker": "Уберите из текста маркер термина.",
+    "editor.problem_slot_marker": "Уберите плейсхолдер, которого нет в исходном тексте.",
+    "editor.problem_refused": "Этот текст нельзя сохранить. Код ошибки:",
     "editor.problem_already_a_term": "Уже привязано к термину.",
     "editor.problem_bad_selection": "Сначала выделите текст.",
     "editor.problem_answer_first": "Сначала ответьте на вопрос.",

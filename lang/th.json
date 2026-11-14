@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "ยกเลิกการเชื่อมโยงแล้ว: ข้อความถูกแทนที่",
     "editor.lost_entry_gone": "ยกเลิกการเชื่อมโยงแล้ว: คำศัพท์ไม่มีอยู่แล้ว",
     "editor.problem_marker": "ลบเครื่องหมายคำศัพท์ออกจากข้อความ",
+    "editor.problem_slot_marker": "ลบตัวยึดตำแหน่งที่ไม่มีในข้อความต้นทาง",
+    "editor.problem_refused": "บันทึกข้อความนี้ไม่ได้ รหัสข้อผิดพลาด:",
     "editor.problem_already_a_term": "เชื่อมโยงกับคำศัพท์อยู่แล้ว",
     "editor.problem_bad_selection": "เลือกข้อความก่อน",
     "editor.problem_answer_first": "ตอบคำถามก่อน",

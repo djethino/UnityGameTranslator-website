@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Collegamento rimosso: testo sostituito.",
     "editor.lost_entry_gone": "Collegamento rimosso: il termine non esiste più.",
     "editor.problem_marker": "Rimuovi dal testo il marcatore di termine.",
+    "editor.problem_slot_marker": "Rimuovi il segnaposto che non è nel testo di origine.",
+    "editor.problem_refused": "Impossibile salvare questo testo. Codice di errore:",
     "editor.problem_already_a_term": "Già collegato a un termine.",
     "editor.problem_bad_selection": "Seleziona prima un testo.",
     "editor.problem_answer_first": "Rispondi prima alla domanda.",

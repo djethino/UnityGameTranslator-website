@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Tautan dilepas: teks diganti.",
     "editor.lost_entry_gone": "Tautan dilepas: istilahnya sudah tidak ada.",
     "editor.problem_marker": "Hapus penanda istilah dari teks.",
+    "editor.problem_slot_marker": "Hapus placeholder yang tidak ada di teks sumber.",
+    "editor.problem_refused": "Teks ini tidak bisa disimpan. Kode kesalahan:",
     "editor.problem_already_a_term": "Sudah tertaut ke sebuah istilah.",
     "editor.problem_bad_selection": "Pilih teks dulu.",
     "editor.problem_answer_first": "Jawab pertanyaannya dulu.",

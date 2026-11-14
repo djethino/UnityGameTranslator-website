@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Lien perdu : texte remplacé.",
     "editor.lost_entry_gone": "Lien perdu : le terme n'existe plus.",
     "editor.problem_marker": "Retirez le marqueur de terme du texte.",
+    "editor.problem_slot_marker": "Retirez le placeholder absent du texte source.",
+    "editor.problem_refused": "Ce texte ne peut pas être enregistré. Code d'erreur :",
     "editor.problem_already_a_term": "Déjà lié à un terme.",
     "editor.problem_bad_selection": "Sélectionnez d'abord du texte.",
     "editor.problem_answer_first": "Répondez d'abord à la question.",

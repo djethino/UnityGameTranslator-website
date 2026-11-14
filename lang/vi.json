@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Đã bỏ liên kết: văn bản bị thay thế.",
     "editor.lost_entry_gone": "Đã bỏ liên kết: thuật ngữ không còn tồn tại.",
     "editor.problem_marker": "Xóa dấu thuật ngữ khỏi văn bản.",
+    "editor.problem_slot_marker": "Xóa phần giữ chỗ không có trong văn bản nguồn.",
+    "editor.problem_refused": "Không thể lưu văn bản này. Mã lỗi:",
     "editor.problem_already_a_term": "Đã liên kết với một thuật ngữ.",
     "editor.problem_bad_selection": "Hãy chọn văn bản trước.",
     "editor.problem_answer_first": "Hãy trả lời câu hỏi trước.",

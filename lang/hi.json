@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "लिंक हटाया गया: टेक्स्ट बदल दिया गया।",
     "editor.lost_entry_gone": "लिंक हटाया गया: टर्म अब मौजूद नहीं है।",
     "editor.problem_marker": "टेक्स्ट से टर्म मार्कर हटाएं।",
+    "editor.problem_slot_marker": "वह प्लेसहोल्डर हटाएं जो स्रोत टेक्स्ट में नहीं है।",
+    "editor.problem_refused": "यह टेक्स्ट सेव नहीं किया जा सकता। एरर कोड:",
     "editor.problem_already_a_term": "पहले से एक टर्म से लिंक है।",
     "editor.problem_bad_selection": "पहले टेक्स्ट चुनें।",
     "editor.problem_answer_first": "पहले सवाल का जवाब दें।",

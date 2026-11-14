@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "リンクを解除しました: テキストが置き換えられました。",
     "editor.lost_entry_gone": "リンクを解除しました: 用語がもう存在しません。",
     "editor.problem_marker": "テキストから用語マーカーを削除してください。",
+    "editor.problem_slot_marker": "原文にないプレースホルダーを削除してください。",
+    "editor.problem_refused": "このテキストは保存できません。エラーコード:",
     "editor.problem_already_a_term": "すでに用語にリンクされています。",
     "editor.problem_bad_selection": "先にテキストを選択してください。",
     "editor.problem_answer_first": "先に質問に答えてください。",

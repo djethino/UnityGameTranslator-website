@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Link removed: text replaced.",
     "editor.lost_entry_gone": "Link removed: the term no longer exists.",
     "editor.problem_marker": "Remove the term marker from the text.",
+    "editor.problem_slot_marker": "Remove the placeholder that is not in the source text.",
+    "editor.problem_refused": "This text cannot be saved. Error code:",
     "editor.problem_already_a_term": "Already linked to a term.",
     "editor.problem_bad_selection": "Select text first.",
     "editor.problem_answer_first": "Answer the question first.",

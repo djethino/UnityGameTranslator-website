@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Verknüpfung entfernt: Text ersetzt.",
     "editor.lost_entry_gone": "Verknüpfung entfernt: Den Begriff gibt es nicht mehr.",
     "editor.problem_marker": "Entferne die Begriffsmarkierung aus dem Text.",
+    "editor.problem_slot_marker": "Entferne den Platzhalter, der im Ausgangstext nicht vorkommt.",
+    "editor.problem_refused": "Dieser Text kann nicht gespeichert werden. Fehlercode:",
     "editor.problem_already_a_term": "Bereits mit einem Begriff verknüpft.",
     "editor.problem_bad_selection": "Markiere zuerst Text.",
     "editor.problem_answer_first": "Beantworte zuerst die Frage.",

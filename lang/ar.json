@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "أُزيل الربط: استُبدل النص.",
     "editor.lost_entry_gone": "أُزيل الربط: المصطلح لم يعد موجودًا.",
     "editor.problem_marker": "يجب حذف علامة المصطلح من النص.",
+    "editor.problem_slot_marker": "يجب حذف العنصر النائب غير الموجود في النص المصدر.",
+    "editor.problem_refused": "تعذّر حفظ هذا النص. رمز الخطأ:",
     "editor.problem_already_a_term": "مرتبط بمصطلح بالفعل.",
     "editor.problem_bad_selection": "يجب تحديد نص أولًا.",
     "editor.problem_answer_first": "يجب الإجابة عن السؤال أولًا.",

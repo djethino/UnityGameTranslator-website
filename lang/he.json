@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "הקישור הוסר: הטקסט הוחלף.",
     "editor.lost_entry_gone": "הקישור הוסר: המונח כבר לא קיים.",
     "editor.problem_marker": "יש להסיר מהטקסט את סימון המונח.",
+    "editor.problem_slot_marker": "יש להסיר את מציין המיקום שאינו בטקסט המקור.",
+    "editor.problem_refused": "לא ניתן לשמור את הטקסט הזה. קוד שגיאה:",
     "editor.problem_already_a_term": "כבר מקושר למונח.",
     "editor.problem_bad_selection": "יש לבחור טקסט קודם.",
     "editor.problem_answer_first": "יש לענות על השאלה קודם.",

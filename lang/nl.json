@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Koppeling verwijderd: tekst vervangen.",
     "editor.lost_entry_gone": "Koppeling verwijderd: de term bestaat niet meer.",
     "editor.problem_marker": "Verwijder de termmarkering uit de tekst.",
+    "editor.problem_slot_marker": "Verwijder de placeholder die niet in de brontekst staat.",
+    "editor.problem_refused": "Deze tekst kan niet worden opgeslagen. Foutcode:",
     "editor.problem_already_a_term": "Al aan een term gekoppeld.",
     "editor.problem_bad_selection": "Selecteer eerst tekst.",
     "editor.problem_answer_first": "Beantwoord eerst de vraag.",

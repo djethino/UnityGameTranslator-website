@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Vínculo removido: texto substituído.",
     "editor.lost_entry_gone": "Vínculo removido: o termo não existe mais.",
     "editor.problem_marker": "Remova do texto o marcador de termo.",
+    "editor.problem_slot_marker": "Remova o marcador que não está no texto de origem.",
+    "editor.problem_refused": "Não é possível salvar este texto. Código de erro:",
     "editor.problem_already_a_term": "Já vinculado a um termo.",
     "editor.problem_bad_selection": "Selecione um texto primeiro.",
     "editor.problem_answer_first": "Responda à pergunta primeiro.",

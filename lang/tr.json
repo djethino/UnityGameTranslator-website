@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Bağlantı kaldırıldı: metin değiştirildi.",
     "editor.lost_entry_gone": "Bağlantı kaldırıldı: terim artık yok.",
     "editor.problem_marker": "Terim işaretini metinden kaldırın.",
+    "editor.problem_slot_marker": "Kaynak metinde olmayan yer tutucuyu kaldırın.",
+    "editor.problem_refused": "Bu metin kaydedilemiyor. Hata kodu:",
     "editor.problem_already_a_term": "Zaten bir terime bağlı.",
     "editor.problem_bad_selection": "Önce metin seçin.",
     "editor.problem_answer_first": "Önce soruyu yanıtlayın.",

@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "已取消关联：文本已替换。",
     "editor.lost_entry_gone": "已取消关联：术语已不存在。",
     "editor.problem_marker": "请从文本中删除术语标记。",
+    "editor.problem_slot_marker": "请删除源文本中没有的占位符。",
+    "editor.problem_refused": "无法保存此文本。错误代码：",
     "editor.problem_already_a_term": "已关联到某个术语。",
     "editor.problem_bad_selection": "请先选择文本。",
     "editor.problem_answer_first": "请先回答问题。",

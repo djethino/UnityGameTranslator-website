@@ -1137,6 +1137,8 @@
     "editor.lost_straddled": "Usunięto połączenie: tekst zastąpiony.",
     "editor.lost_entry_gone": "Usunięto połączenie: termin już nie istnieje.",
     "editor.problem_marker": "Usuń z tekstu znacznik terminu.",
+    "editor.problem_slot_marker": "Usuń symbol zastępczy, którego nie ma w tekście źródłowym.",
+    "editor.problem_refused": "Nie można zapisać tego tekstu. Kod błędu:",
     "editor.problem_already_a_term": "Już połączono z terminem.",
     "editor.problem_bad_selection": "Najpierw zaznacz tekst.",
     "editor.problem_answer_first": "Najpierw udziel odpowiedzi na pytanie.",
