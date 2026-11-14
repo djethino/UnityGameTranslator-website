@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Translation;
 use App\Services\TranslationService;
+use App\Support\GameNaming;
 use App\Support\LineEndings;
 use App\Support\LineMarkers;
 use App\Support\LineWrites;
@@ -83,6 +84,12 @@ class CorpusTest extends TestCase
             'merge/contribution_wins' => fn (array $in) => TranslationService::contributionWins($in['main'], $in['contribution']),
             'merge/same' => fn (array $in) => MergeRules::same($in['a'], $in['b']),
             'merge/same_formats' => fn (array $in) => MergeRules::sameFormats($in['a'], $in['a_format'], $in['b'], $in['b_format']),
+            // Two names are one game's title when their flat forms are equal and not empty
+            'game_names/same' => function (array $in) {
+                $a = GameNaming::flatten($in['a']);
+
+                return $a !== '' && $a === GameNaming::flatten($in['b']);
+            },
             'placeholders/frozen_sequences' => fn (array $in) => Placeholders::frozenSequences($in['source'] ?? ''),
             'placeholders/accepts_edit' => fn (array $in) => Placeholders::acceptsEdit($in['source'] ?? '', $in['edited'] ?? ''),
             'placeholders/tokens' => fn (array $in) => Placeholders::tokens($in['text'] ?? ''),
