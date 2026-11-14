@@ -15,8 +15,7 @@
 <div x-show="termWindow.open" x-cloak
      class="fixed inset-0 z-[60] flex items-center justify-center bg-black/70"
      role="dialog" aria-modal="true"
-     @click.self="closeTerm()"
-     @keydown.escape.window="closeTermOnEscape($event)">
+     @click.self="closeTerm()">
     <div class="bg-gray-800 rounded-lg shadow-xl border border-gray-700 w-full max-w-3xl mx-4 max-h-[88vh] flex flex-col">
         <div class="px-6 py-4 border-b border-gray-700">
             <h3 class="text-lg font-semibold text-cyan-300">{{ __('editor.term') }}</h3>
@@ -164,7 +163,7 @@
 
                         <ul class="space-y-2">
                             <template x-for="row in section.rows" :key="row.key">
-                                <li tabindex="0" data-term-line @keydown="termLineKey($event, row.key)"
+                                <li tabindex="0" data-term-line :data-focus="'term-line:' + row.key" @keydown="termLineKey($event, row.key)"
                                     class="rounded border border-gray-700 bg-gray-900/40 p-2 focus:outline-none focus:border-cyan-500">
                                     <div class="flex items-start gap-2">
                                         <button type="button" x-show="row.checkable" role="checkbox" @click="toggleTermLine(row.key)"
@@ -174,14 +173,11 @@
                                         </button>
                                         <div class="flex-1 min-w-0">
                                             <p class="font-mono text-xs text-gray-500 break-words whitespace-pre-wrap" x-text="row.key"></p>
-                                            <div x-show="!row.editing" dir="auto" class="text-white break-words whitespace-pre-wrap"
+                                            <div dir="auto" class="text-white break-words whitespace-pre-wrap"
                                                  x-safe-html="row.html" @mouseup="selectInTermLine(row.key, $event)"></div>
-                                            <textarea x-show="row.editing" x-cloak dir="auto" rows="2" :value="termLineText(row.key)" @input="typeTermLine(row.key, $event.target.value)"
-                                                      class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
 
                                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs">
                                                 <span class="px-1.5 py-0.5 rounded bg-gray-700 text-gray-200" x-text="row.label"></span>
-                                                <span x-show="row.edited" x-cloak class="px-1.5 py-0.5 rounded border border-dashed border-cyan-300 text-cyan-300" x-text="termLabels.lineEdited"></span>
                                                 <span x-show="row.citedLine !== ''" x-cloak class="text-gray-400" x-text="row.citedLine"></span>
                                                 <span x-show="row.notWritten" x-cloak class="text-amber-300">{{ __('editor.line_not_written') }}</span>
                                             </div>

@@ -36,11 +36,11 @@ export const depth = (stack) => stack.entries.length;
 export const top = (stack) => stack.entries[stack.entries.length - 1] ?? null;
 export const below = (stack) => (stack.entries.length > 1 ? stack.entries[stack.entries.length - 2] : null);
 
-/** The index of the last level of that sort and key, or -1. */
-export function find(stack, kind, key) {
+/** The index of the last level of that sort, key and side (the column a term was opened from), or -1. */
+export function find(stack, kind, key, side = null) {
     for (let i = stack.entries.length - 1; i >= 0; i--) {
         const entry = stack.entries[i];
-        if (entry.kind === kind && entry.key === key) return i;
+        if (entry.kind === kind && entry.key === key && entry.side === side) return i;
     }
     return -1;
 }
@@ -57,7 +57,7 @@ const copy = (stack, entries) => ({ entries });
  *          levels above it are to be left (use `popTo`, which this called)
  */
 export function push(stack, entry, { focus = null, snapshotOf = () => null } = {}) {
-    const at = find(stack, entry.kind, entry.key);
+    const at = find(stack, entry.kind, entry.key, entry.side ?? null);
     if (at >= 0) return { stack, reopened: true, displaced: null, index: at };
 
     const entries = stack.entries.map((e) => ({ ...e }));

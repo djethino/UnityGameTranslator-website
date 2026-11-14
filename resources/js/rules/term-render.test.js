@@ -327,15 +327,15 @@ test('Escape closes the term window alone, once, and does nothing when it is shu
     const core = editor();
     core.termFile = () => ({});
     let stopped = 0;
-    const event = { stopImmediatePropagation: () => { stopped++; } };
+    const event = { key: 'Escape', preventDefault() {}, stopPropagation: () => { stopped++; } };
 
-    core.closeTermOnEscape(event);
-    assert.equal(stopped, 0, 'shut: the key is left to the layers under');
+    core.escapeWorkspace(event);
+    assert.equal(stopped, 0, 'shut: the key is left to the page');
 
     core.openTerm('Star Coin', 'file');
-    core.closeTermOnEscape(event);
+    core.escapeWorkspace(event);
     assert.equal(core.termWindow.open, false);
-    assert.equal(stopped, 1, 'open: the key stops here, the edit window under it stays');
+    assert.equal(stopped, 1, 'open: the key stops here, the level under it stays');
 });
 
 test('every passage carries the side it was drawn on, so a click knows where to read the term', () => {

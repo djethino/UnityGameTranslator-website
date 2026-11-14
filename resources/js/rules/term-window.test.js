@@ -402,9 +402,11 @@ test('after Apply the window says the change waits for the page\'s Save, and lis
     assert.equal(core.termUsesToRead, 1, 'the one sentence that reads the word itself');
 
     core.openUse('Found one');
-    assert.equal(core.termWindow.open, false);
+    assert.equal(core.termWindow.open, true, 'the term stays under the line: the way back to it');
     assert.equal(core.editModal.open, true);
     assert.equal(core.editModal.key, 'Found one');
+    core.closeEditModal();
+    assert.equal(core.termWindow.open, true, 'and leaving the line gives it back');
 });
 
 test('a new term whose words an existing term already has is told so, and not refused', async () => {
@@ -731,4 +733,93 @@ test('a file of the format 1 has no lines in the window', async () => {
     core.openTerm('Star Coin', 'file');
     assert.equal(core.termLinesOn, false);
     assert.deepEqual(core.termLinesSections, []);
+});
+
+// ── The workspace: levels opened from one another, and the way back ─────
+
+async function workspace(lines = gateLines()) {
+    const core = await keyed(lines);
+    core.openToRead = (key) => core.editCell(key, core.storedValue(key));
+    core.$nextTick = (callback) => callback();
+    return core;
+}
+
+const typeInto = (core, text) => { core.editModalValue = text; core.onModalText(text); };
+
+test('a line opens a term, the term opens a line: the first line, as typed, is there when they are left, one level at a time', async () => {
+    const core = await workspace();
+    core.editCell('Where is the Star Gate?', 'Où est la porte ?');
+    await Promise.resolve();
+    typeInto(core, 'Où donc est la porte ?');
+    const typed = core.editModalValue;
+
+    core.openTerm('Star Coin', 'file');
+    assert.equal(core.workspaceDepth, 2);
+    core.editTermLine('Hide the Star Gate'); // the row's Edit: the whole edit window of that line, stacked
+    assert.equal(core.workspaceDepth, 3);
+    assert.equal(core.editModal.key, 'Hide the Star Gate', 'the line opened takes the edit window');
+    assert.equal(core.termWindow.open, true, 'and the term stays under it');
+
+    core.closeEditModal(); // Cancel
+    assert.equal(core.workspaceDepth, 2);
+    assert.equal(core.termWindow.key, 'Star Coin');
+    assert.equal(core.editModal.key, 'Where is the Star Gate?', 'the first line is back in its place');
+    assert.equal(core.editModalValue, typed, 'with what was typed in it');
+
+    core.closeTerm();
+    assert.equal(core.workspaceDepth, 1);
+    assert.equal(core.editModal.open, true, 'never the grid while a level is left');
+    core.closeEditModal();
+    assert.equal(core.workspaceDepth, 0);
+});
+
+test('a term applied above an edit window is read again in it', async () => {
+    const lines = linesOf();
+    const core = await workspace(lines);
+    core.editCell('Found one', 'Une [!g*0] brille.');
+    await Promise.resolve();
+    assert.equal(core.lineEditView.text, "Une Pièce d'étoile brille.");
+
+    core.openTerm('Star Coin', 'file');
+    core.setTermWord('Gemme');
+    core.applyTerm();
+
+    assert.equal(core.workspaceDepth, 1);
+    assert.equal(core.lineEditView.text, 'Une Gemme brille.', 'the preview says the new word');
+    assert.equal(core.editModalValue, 'Une Gemme brille.', 'and so does the field');
+});
+
+test('Escape leaves ONE level, whatever key was pressed before, and says what waits before leaving', async () => {
+    const core = await workspace();
+    core.termLabels.gesturesWaiting = 'Changes not applied: :count';
+    core.editCell('Where is the Star Gate?', 'Où est la porte ?');
+    await Promise.resolve();
+    core.noteSelection(selectIn('Star Gate'), 'modal-key');
+    core.useSelectionTool();
+    core.setTermWord('porte');
+    assert.equal(core.workspaceDepth, 2);
+
+    core.toggleTermLine('Open the Star Gate');
+    let kept = false;
+    const escape = () => core.escapeWorkspace({ key: 'Escape', preventDefault() { kept = true; }, stopPropagation() {} });
+    escape();
+    assert.equal(core.workspaceDepth, 2, 'a gesture waits: said first');
+    assert.equal(core.termLinesNoticeText, 'Changes not applied: 1');
+
+    escape();
+    assert.equal(core.workspaceDepth, 1, 'the term left, the line is still there');
+    assert.equal(core.editModal.open, true);
+    escape();
+    assert.equal(core.workspaceDepth, 0);
+    assert.equal(kept, true);
+});
+
+test('opening what a level already holds goes back to it, and the terms of the stack are not stacked twice', async () => {
+    const core = await workspace();
+    core.editCell('Where is the Star Gate?', 'Où est la porte ?');
+    await Promise.resolve();
+    core.openTerm('Star Coin', 'file');
+    core.editCell('Where is the Star Gate?', 'Où est la porte ?');
+    assert.equal(core.workspaceDepth, 1, 'the line was already under: back to it');
+    assert.equal(core.termWindow.open, false);
 });

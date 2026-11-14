@@ -1,0 +1,235 @@
+/**
+ * The editing workspace: the edit window of a line, the window of a term and the field of a description opened
+ * from one another, and the way back (rules/edit-stack.js). The levels' own state stays where it always was —
+ * `editModal…` for a line or a scope, `termWindow…` for a term: those are the TOP of their sort. This mixin
+ * keeps the stack, puts a level aside when another of its sort takes its place, gives it back when that one
+ * leaves, reads a level again when the one above it wrote, and gives the focus back.
+ *
+ * Every opening goes through `_enter`, every closing through `_leave`: a window that is not in the stack is a
+ * window nobody can come back to (the user, 2026-11-14: « on devrait revenir sur l'écran précédent »).
+ */
+import * as stack from '../rules/edit-stack.js';
+import { reread } from '../rules/line-reread.js';
+
+export function editorWorkspace() {
+    const held = { stack: stack.create(), written: new Set() };
+
+    return {
+        workspaceVersion: 0,
+
+        // ── What is drawn ──────────────────────────────────────────────
+
+        get workspaceDepth() {
+            void this.workspaceVersion;
+            return stack.depth(held.stack);
+        },
+
+        /** The level on top: `{kind, slot, key}`, or null. */
+        get workspaceTop() {
+            void this.workspaceVersion;
+            const top = stack.top(held.stack);
+            return top === null ? null : { kind: top.kind, slot: top.slot, key: top.key };
+        },
+
+        /** The level under the top (drawn at its side when the width allows, the way back when it does not), or null. */
+        get workspaceUnder() {
+            void this.workspaceVersion;
+            const under = stack.below(held.stack);
+            return under === null ? null : { kind: under.kind, slot: under.slot, key: under.key };
+        },
+
+        get workspaceBackLabel() {
+            void this.workspaceVersion;
+            return stack.backLabel(held.stack);
+        },
+
+        /** Is a place of the page (`edit` or `term`) the top one? The panel of the top is on the left. */
+        workspaceTopIs(slot) {
+            const top = this.workspaceTop;
+            return top !== null && top.slot === slot;
+        },
+
+        workspaceUnderIs(slot) {
+            const under = this.workspaceUnder;
+            return under !== null && under.slot === slot;
+        },
+
+        // ── Opening ────────────────────────────────────────────────────
+
+        /**
+         * A level is about to open. Returns true when it is new (the caller fills its place), false when the
+         * stack already held it: the levels above it are left and it is back, nothing to open.
+         */
+        _enter(kind, key, side = null) {
+            const result = stack.push(held.stack, { kind, key, side }, {
+                focus: this._focusToken(),
+                snapshotOf: (entry) => this._snapshot(entry.slot),
+            });
+
+            if (result.reopened) {
+                this._unwindTo(result.index);
+                return false;
+            }
+
+            held.stack = result.stack;
+            this._workspaceChanged();
+            return true;
+        },
+
+        // ── Leaving ────────────────────────────────────────────────────
+
+        /** The place of the page (`edit` or `term`) was emptied by its own closing: leave its level. */
+        _leave(slot) {
+            const top = stack.top(held.stack);
+            if (top === null || top.slot !== slot) return;
+
+            const step = stack.pop(held.stack);
+            held.stack = step.stack;
+            this._arrive(step);
+        },
+
+        /** Leave every level above `index`, emptying the place of each. */
+        _unwindTo(index) {
+            const { stack: next, steps } = stack.popTo(held.stack, index);
+            held.stack = next;
+            for (const step of steps) {
+                if (step.closed.slot === 'edit') this._clearEdit();
+                else this._clearTerm();
+                this._arrive(step);
+            }
+        },
+
+        /** What leaving a level gives back: the level of its sort it had displaced, the one now on top, read again, with its focus. */
+        _arrive(step) {
+            if (step.restore !== null) this._restore(step.restore.slot, step.restore.snapshot);
+            if (step.top !== null && step.refresh) this._read(step.top);
+            if (stack.depth(held.stack) === 0) held.written.clear();
+            this._workspaceChanged();
+
+            const token = step.focus;
+            if (token) this.$nextTick(() => document.querySelector(token)?.focus?.());
+        },
+
+        /** Click on the level under the top (it is drawn at its side): the way back to it. */
+        returnToUnder() {
+            if (stack.depth(held.stack) < 2) return;
+            this._unwindTo(stack.depth(held.stack) - 2);
+        },
+
+        // ── Escape: one listener, one level ────────────────────────────
+
+        /** Escape leaves the top level, with what the window says before it leaves what waits in it. */
+        escapeWorkspace(event) {
+            const top = stack.top(held.stack);
+            if (top === null || this.tagDropdown?.open) return;
+
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            if (top.slot === 'term') this.closeTerm();
+            else this.closeEditModal();
+        },
+
+        /** Tab stays inside the workspace: the last control leads to the first, and back. */
+        workspaceTab(event, root) {
+            if (event.key !== 'Tab' || !root) return;
+            const controls = [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+                .filter((el) => !el.disabled && el.tabIndex >= 0 && el.offsetParent !== null && !el.closest('[inert]'));
+            if (controls.length === 0) return;
+
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            const active = document.activeElement;
+            if (event.shiftKey && (active === first || !root.contains(active))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+                event.preventDefault();
+                first.focus();
+            }
+        },
+
+        // ── Something was written: the levels under read it again ──────
+
+        /** A line was staged (a sentence, a term): the levels under the top read it again when they come back. */
+        _stackWritten(key) {
+            if (stack.depth(held.stack) < 2) return;
+            held.written.add(key);
+            held.stack = stack.markStale(held.stack);
+        },
+
+        _read(level) {
+            if (level.slot === 'edit') {
+                if (this.lineEdit !== null && this.editModal.open) {
+                    this.lineEdit = reread(this.lineEdit, this._lineEditEntryOf(), this.termCasing);
+                    this.editModalValue = this.lineEdit.state.text;
+                    this.lineEditSelection = { start: 0, end: 0 };
+                }
+                return;
+            }
+
+            if (this.termEdit === null) return;
+            const file = this._writtenFile();
+            if (!this.termEdit.isNew && file) this._scopeOfTerm(this.termEdit.key, file);
+            this._refreshTermEffect();
+            this._termLinesRefreshRows([...held.written]);
+        },
+
+        // ── Putting a level aside, giving it back ──────────────────────
+
+        _snapshot(slot) {
+            if (slot === 'edit') {
+                return {
+                    editModal: this.editModal, editModalValue: this.editModalValue, lineEdit: this.lineEdit,
+                    lineEditQuestion: this.lineEditQuestion, lineEditProblem: this.lineEditProblem, lineEditSelection: this.lineEditSelection,
+                    termPicker: this.termPicker, termKeySelection: this.termKeySelection,
+                };
+            }
+            return {
+                termWindow: this.termWindow, termEdit: this.termEdit, termWindowData: this.termWindowData, termSimilar: this.termSimilar,
+                termEffect: this.termEffect, termBlocked: this.termBlocked, termProblem: this.termProblem, termScope: this._termScope,
+                lines: this._termLinesDetach(),
+            };
+        },
+
+        _restore(slot, snapshot) {
+            if (snapshot === null || snapshot === undefined) return;
+            if (slot === 'edit') {
+                this.editModal = snapshot.editModal;
+                this.editModalValue = snapshot.editModalValue;
+                this.lineEdit = snapshot.lineEdit;
+                this.lineEditQuestion = snapshot.lineEditQuestion;
+                this.lineEditProblem = snapshot.lineEditProblem;
+                this.lineEditSelection = snapshot.lineEditSelection;
+                this.termPicker = snapshot.termPicker;
+                this.termKeySelection = snapshot.termKeySelection;
+                return;
+            }
+            this.termWindow = snapshot.termWindow;
+            this.termEdit = snapshot.termEdit;
+            this.termWindowData = snapshot.termWindowData;
+            this.termSimilar = snapshot.termSimilar;
+            this.termEffect = snapshot.termEffect;
+            this.termBlocked = snapshot.termBlocked;
+            this.termProblem = snapshot.termProblem;
+            this._termScope = snapshot.termScope;
+            this._termLinesAttach(snapshot.lines);
+        },
+
+        /** Where the focus was when the level was opened from: an id, or a `data-focus`, found again after a redraw. */
+        _focusToken() {
+            const active = typeof document !== 'undefined' ? document.activeElement : null;
+            if (!active || active === document.body) return null;
+            if (active.id) return `#${active.id}`;
+            const named = active.closest?.('[data-focus]');
+            return named ? `[data-focus="${named.dataset.focus}"]` : null;
+        },
+
+        _workspaceChanged() {
+            this.workspaceVersion++;
+            if (typeof document !== 'undefined' && document.body?.classList) {
+                // The page under the workspace does not scroll while a level is open
+                document.body.classList[stack.depth(held.stack) > 0 ? 'add' : 'remove']('overflow-hidden');
+            }
+        },
+    };
+}

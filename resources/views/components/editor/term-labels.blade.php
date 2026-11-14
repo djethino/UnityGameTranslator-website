@@ -22,7 +22,6 @@
     'lineNotFound' => __('editor.line_not_found'),
     'lineEmpty' => __('editor.line_empty'),
     'lineRefused' => __('editor.line_refused'),
-    'lineEdited' => __('editor.line_edited'),
     'notFoundHelp' => __('editor.not_found_help'),
     'severalHelp' => __('editor.several_help'),
     'citedTimes' => __('editor.cited_times'),

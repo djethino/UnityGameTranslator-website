@@ -33,7 +33,6 @@ export function editorTermLines() {
         termLinesOn: false,
         termLinesShown: {},
         termLinesQuestion: null,
-        termLinesEditing: '',
         termLinesProblem: { key: '', code: '' },
         termLinesNotice: false,
         termLinesApplyProblem: '',
@@ -51,7 +50,6 @@ export function editorTermLines() {
             this.termLinesOn = false;
             this.termLinesShown = {};
             this.termLinesQuestion = null;
-            this.termLinesEditing = '';
             this.termLinesProblem = { key: '', code: '' };
             this.termLinesNotice = false;
             this.termLinesApplyProblem = '';
@@ -130,11 +128,15 @@ export function editorTermLines() {
                 const cited = Math.max(cites(index, rowKey, null, glue).length, linked);
                 if (cited === 0) continue;
 
-                const waiting = this.editedFields[rowKey] !== undefined || this.editedValues[rowKey] !== undefined;
-                const current = waiting ? { ...line, ...(this.editedFields[rowKey] ?? {}), v: this.editedValues[rowKey] ?? line.v } : null;
-                rows.push({ key: rowKey, line, current, cited });
+                rows.push({ key: rowKey, line, current: this._pendingOf(rowKey, line), cited });
             }
             return rows;
+        },
+
+        /** The line as it waits to be saved (its pending words and fields laid over the stored one), or null when nothing waits. */
+        _pendingOf(key, line) {
+            const waiting = this.editedFields[key] !== undefined || this.editedValues[key] !== undefined;
+            return waiting ? { ...line, ...(this.editedFields[key] ?? {}), v: this.editedValues[key] ?? line.v } : null;
         },
 
         /** The word or a form of the term changed in the window: the lines are read again against it. */
@@ -157,7 +159,6 @@ export function editorTermLines() {
             held.sections = null;
             this.termLinesOn = false;
             this.termLinesQuestion = null;
-            this.termLinesEditing = '';
             this.termLinesNotice = false;
         },
 
@@ -202,7 +203,7 @@ export function editorTermLines() {
 
             const shown = this.termLinesShown;
             const signature = this.termLinesVersion + '|' + Object.entries(shown).map(([id, n]) => id + n).join(',')
-                + '|' + this.termLinesEditing + '|' + this.termLinesProblem.key + this.termLinesProblem.code
+                + '|' + this.termLinesProblem.key + this.termLinesProblem.code
                 + '|' + (this.termLinesQuestion === null ? '' : this.termLinesQuestion.key + this.termLinesQuestion.matches);
             if (held.sections !== null && held.sectionsKey === signature) return held.sections;
 
@@ -246,7 +247,6 @@ export function editorTermLines() {
                 checkable,
                 checked: line.checked,
                 notWritten: checkable && !line.checked && !(state === 'several' && line.chosen.length === 0),
-                edited: line.corrected,
                 // « Undo » takes back what was done in the window; a refusal the file holds is lifted by « Link »
                 canUndo: line.row.history.length > 0,
                 canUnlink: state === 'linked' || state === 'found',
@@ -257,7 +257,6 @@ export function editorTermLines() {
                 choices: state === 'several' ? line.places.map((place, index) => ({
                     index, chosen: line.chosen.includes(index), text: line.text.slice(place.start, place.start + place.length), context: this._termLineContext(line.text, place),
                 })) : [],
-                editing: this.termLinesEditing === line.key,
                 problem: this.termLinesProblem.key === line.key ? this.termLinesProblem.code : '',
                 question: this.termLinesQuestion !== null && this.termLinesQuestion.key === line.key ? this.termLinesQuestion : null,
             };
@@ -422,21 +421,48 @@ export function editorTermLines() {
             if (asked !== null && held.ctrl !== null) held.ctrl = termLines.undo(held.ctrl, asked.key);
         },
 
-        // ── Correcting the translation where it stands ─────────────────
+        // ── Changing the translation of a line: its own edit window, stacked on this one ──
 
+        /** `Edit` on a row: the whole edit window of that line (the one that knows how to give the true value, link, unlink, answer). */
         editTermLine(key) {
-            this.termLinesEditing = this.termLinesEditing === key ? '' : key;
-            this._termLinesChanged();
+            this.openToRead(key);
         },
 
-        typeTermLine(key, text) {
+        /** The line written in its own window: its row is read again, and the gestures on the other rows stay. */
+        _termLinesRefreshRows(keys) {
             if (held.ctrl === null) return;
-            this._termLinesAct(termLines.correct(held.ctrl, key, text));
+            let next = held.ctrl;
+            const file = this._writtenFile();
+            for (const key of keys) {
+                if (next.rows[key] === undefined || file === null || file === undefined || file[key] === undefined) continue;
+                const raw = file[key];
+                const line = typeof raw === 'string' ? { v: raw } : raw;
+                next = termLines.refreshRow(next, key, { line, current: this._pendingOf(key, line) });
+            }
+            held.question = null;
+            this.termLinesQuestion = null;
+            this._termLinesAct(next);
         },
 
-        /** The text of a line, for its field. */
-        termLineText(key) {
-            return held.ctrl === null ? '' : termLines.read(held.ctrl, key).text;
+        /** What this level of the workspace holds, put aside while another term takes the window. */
+        _termLinesDetach() {
+            return {
+                ctrl: held.ctrl, question: held.question, on: this.termLinesOn, shown: this.termLinesShown, questionView: this.termLinesQuestion,
+                notice: this.termLinesNotice, problem: this.termLinesProblem, applyProblem: this.termLinesApplyProblem,
+            };
+        },
+
+        _termLinesAttach(state) {
+            held.ctrl = state.ctrl;
+            held.question = state.question;
+            held.sections = null;
+            this.termLinesOn = state.on;
+            this.termLinesShown = state.shown;
+            this.termLinesQuestion = state.questionView;
+            this.termLinesNotice = state.notice;
+            this.termLinesProblem = state.problem;
+            this.termLinesApplyProblem = state.applyProblem;
+            this.termLinesVersion++;
         },
 
         // ── Keyboard: ↑ ↓ move between lines, Space checks, U undoes, Enter edits ────

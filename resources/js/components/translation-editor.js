@@ -25,6 +25,7 @@ import { editorOffScreen } from './editor-offscreen.js';
 import { editorMetadata } from './editor-metadata.js';
 import { editorPin } from './editor-pin.js';
 import { editorTermLines } from './editor-term-lines.js';
+import { editorWorkspace } from './editor-workspace.js';
 import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
@@ -426,6 +427,7 @@ export function editorCore(config) {
         _termScope: null,
 
         openTerm(key, side) {
+            if (!this._enter('term', key, side)) return;
             const file = this.termFile(side);
             const dictionary = this._dictionaryOf(side);
             const line = dictionary ? dictionary(key) : undefined;
@@ -548,7 +550,7 @@ export function editorCore(config) {
 
         /** From the list of texts of a term: close the window and open that text, to read it again. */
         openUse(key) {
-            this._shutTerm();
+            // The term stays under the line: the way back to it is the stack's
             this.openToRead(key);
         },
 
@@ -814,6 +816,7 @@ export function editorCore(config) {
                 return;
             }
 
+            if (!this._enter('term', key === '' ? '(new)' : key)) return;
             this.termEdit = termEditing.openNew(key, word, existing);
             this.termSimilar = word === '' ? [] : this._similarTerms(word);
             this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
@@ -835,6 +838,7 @@ export function editorCore(config) {
 
         _stageTerm(written) {
             const key = written.key;
+            this._stackWritten(key);
             if (written.valueChanged) {
                 // A word is a person's writing: a pending edit, tagged as hers unless she chose another tag
                 this.editedValues[key] = written.value;
@@ -883,19 +887,18 @@ export function editorCore(config) {
         },
 
         _shutTerm() {
+            this._clearTerm();
+            this._leave('term');
+        },
+
+        /** The place of the term window, emptied. */
+        _clearTerm() {
             this.termWindow = { open: false, key: '', side: '' };
             this.termEdit = null;
             this.termSimilar = [];
             this._termScope = null;
             this.termProblem = '';
             this._termLinesShut();
-        },
-
-        /** Escape closes the term window and nothing under it: one layer at a time, innermost first. */
-        closeTermOnEscape(event) {
-            if (!this.termWindow.open) return;
-            event.stopImmediatePropagation();
-            this.closeTerm();
         },
 
         /**
@@ -920,6 +923,11 @@ export function editorCore(config) {
                 if (event.key !== 'Enter' && event.key !== ' ') return;
                 const passage = passageOf(event);
                 if (passage) open(event, passage);
+            }, true);
+
+            // ONE Escape for the whole workspace: it leaves the top level (rules/edit-stack.js), whatever was pressed before
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') this.escapeWorkspace(event);
             }, true);
 
             // The button of a selection goes with the selection, and with the page that moves under it
@@ -3169,6 +3177,7 @@ export function editorCore(config) {
          * translated line named "notes". Anything other than 'line' is handed to the page.
          */
         editCell(key, currentValue, scope = 'line') {
+            if (!this._enter(scope === 'line' ? 'line' : 'scope', key)) return;
             if (scope === 'line') this.focusRow(key);
             this.lineEdit = null;
             this.lineEditQuestion = null;
@@ -3222,6 +3231,7 @@ export function editorCore(config) {
          * value back to the stored original removes the pending edit.
          */
         stageEdit(key, value, originalValue) {
+            this._stackWritten(key);
             // Plain text written over the stored one: the fields it was edited with no longer describe it
             delete this.editedFields[key];
             this._rebuildTermOverlay();
@@ -3440,6 +3450,7 @@ export function editorCore(config) {
 
         /** A sentence staged with its fields as their WHOLE set: what the edit window and the term window both write. */
         _stageSentence(sentence) {
+            this._stackWritten(sentence.key);
             this.editedValues[sentence.key] = sentence.value;
             this.editedFields[sentence.key] = sentence.fields;
             delete this.deletions[sentence.key];
@@ -3454,6 +3465,7 @@ export function editorCore(config) {
             this._stageSentence(sentence);
 
             for (const term of terms) {
+                this._stackWritten(term.key);
                 // The term keeps its words and its tag; a tag the person set by hand stays hers
                 const held = this.tagChanges[term.key];
                 this.tagChanges[term.key] = {
@@ -3515,6 +3527,12 @@ export function editorCore(config) {
         onEditUnstaged(key) {},
 
         closeEditModal() {
+            this._clearEdit();
+            this._leave('edit');
+        },
+
+        /** The place of the edit window, emptied. */
+        _clearEdit() {
             this.editModal = { open: false, key: '', originalValue: '', scope: 'line' };
             this.editModalValue = '';
             this.lineEdit = null;
@@ -3523,12 +3541,6 @@ export function editorCore(config) {
             this.termPicker = { open: false, query: '' };
             this.termKeySelection = '';
             this._hideSelectionTool();
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && this.editModal.open) {
-                    this.closeEditModal();
-                }
-            }, { once: true });
         },
 
         // ── Tag dropdown (branches/sessions can only set Skip) ───────────
@@ -3653,5 +3665,7 @@ export function editorCore(config) {
 
     // The lines of the term window (see editor-term-lines.js). Not a spread: it has getters, which a spread
     // would evaluate now, before there is a term window to ask — the descriptors keep them getters.
-    return Object.defineProperties(core, Object.getOwnPropertyDescriptors(editorTermLines()));
+    Object.defineProperties(core, Object.getOwnPropertyDescriptors(editorTermLines()));
+    // The workspace: the levels opened from one another and the way back (see editor-workspace.js)
+    return Object.defineProperties(core, Object.getOwnPropertyDescriptors(editorWorkspace()));
 }

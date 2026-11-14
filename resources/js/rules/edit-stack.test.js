@@ -65,6 +65,7 @@ test('opening what the stack already holds goes back to it, never stacks it twic
 
     assert.equal(open(s, 'term', 'T').reopened, true, 'the top itself: nothing to do');
     assert.equal(open(s, 'term', 'Other').reopened, false, 'another term is another level');
+    assert.equal(stack.push(s, { kind: 'term', key: 'T', side: 'branch_7' }).reopened, false, 'the same key of another column is another level');
 });
 
 test('a scope (a description) shares the place of the edit window, a term has its own', () => {
