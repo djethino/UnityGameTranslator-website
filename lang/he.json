@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": "תרומה אחת ממתינה לבדיקה בתרגום שלכם למשחק :game (:lang) — מאת @:user|:count תרומות ממתינות לבדיקה בתרגום שלכם למשחק :game (:lang) — האחרונה מאת @:user",
     "notif.review_now": "לבדוק עכשיו",
     "notif.take_it_over": "לקחת אחריות",
+    "notif.merged_terms": "מונחים: :count",
     "notif.branch_merged": "@:owner מיזג שורה אחת שלכם לתוך התרגום של :game (:lang)|@:owner מיזג :count מהשורות שלכם לתוך התרגום של :game (:lang)",
     "notif.branch_orphaned": "התרגום שאליו הייתה מקושרת התרומה שלכם ל־:game (:lang) נמחק. אף אחד כבר לא יכול למזג את עבודתכם, אבל אפשר לפרסם אותה בשמכם.",
     "notif.branches_closed": ":owner כבר לא מקבל תרומות ב־:game (:lang). העבודה שלכם נשארה כפי שהיא — פרסמו אותה כגרסה משלכם כדי להמשיך.",

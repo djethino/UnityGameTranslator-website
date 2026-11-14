@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count wkład oczekuje na przejrzenie w Twoim tłumaczeniu :game (:lang) – od @:user|:count wkłady oczekują na przejrzenie w Twoim tłumaczeniu :game (:lang) – najnowszy od @:user|:count wkładów oczekuje na przejrzenie w Twoim tłumaczeniu :game (:lang) – najnowszy od @:user",
     "notif.review_now": "Przejrzyj teraz",
     "notif.take_it_over": "Przejmij je",
+    "notif.merged_terms": "Terminy: :count",
     "notif.branch_merged": ":count Twój wiersz został scalony z tłumaczeniem :game (:lang) przez @:owner|:count Twoje wiersze zostały scalone z tłumaczeniem :game (:lang) przez @:owner|:count Twoich wierszy zostało scalonych z tłumaczeniem :game (:lang) przez @:owner",
     "notif.branch_orphaned": "Tłumaczenie, do którego był dołączony Twój wkład dla :game (:lang), zostało usunięte. Nikt nie może już scalić Twojej pracy, ale możesz opublikować ją pod własnym nazwiskiem.",
     "notif.branches_closed": ":owner nie przyjmuje już wkładów do :game (:lang). Twoja praca pozostaje nietknięta — opublikuj ją jako własną wersję, aby kontynuować.",

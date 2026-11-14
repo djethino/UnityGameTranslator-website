@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": "มีการมีส่วนร่วม :count รายการรอการตรวจสอบในคำแปล :game ของคุณ (:lang) — ล่าสุดจาก @:user",
     "notif.review_now": "ตรวจสอบเลย",
     "notif.take_it_over": "รับช่วงต่อ",
+    "notif.merged_terms": "คำศัพท์: :count",
     "notif.branch_merged": "@:owner ได้รวม :count บรรทัดของคุณเข้ากับคำแปล :game (:lang)",
     "notif.branch_orphaned": "การแปลที่การมีส่วนร่วมของคุณสำหรับ :game (:lang) ผูกอยู่ ถูกลบแล้ว ไม่มีใครรวมงานของคุณได้อีก แต่คุณเผยแพร่ในชื่อของคุณเองได้",
     "notif.branches_closed": ":owner ไม่รับการมีส่วนร่วมใน :game (:lang) อีกต่อไป งานของคุณยังอยู่ครบ — เผยแพร่เป็นเวอร์ชันของคุณเองเพื่อทำต่อ",

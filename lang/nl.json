@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count bijdrage wacht op beoordeling van je :game-vertaling (:lang) – van @:user|:count bijdragen wachten op beoordeling van je :game-vertaling (:lang) – laatste van @:user",
     "notif.review_now": "Nu beoordelen",
     "notif.take_it_over": "Overnemen",
+    "notif.merged_terms": "Termen: :count",
     "notif.branch_merged": "@:owner heeft één van je regels samengevoegd in de :game-vertaling (:lang)|@:owner heeft :count van je regels samengevoegd in de :game-vertaling (:lang)",
     "notif.branch_orphaned": "De vertaling waaraan je bijdrage voor :game (:lang) hing, is verwijderd. Niemand kan je werk nog samenvoegen, maar je kunt het onder je eigen naam publiceren.",
     "notif.branches_closed": ":owner neemt geen bijdragen meer aan voor :game (:lang). Jouw werk is onaangeroerd – publiceer het als je eigen versie om verder te gaan.",

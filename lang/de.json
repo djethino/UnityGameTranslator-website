@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count Beitrag wartet auf die Prüfung deiner :game-Übersetzung (:lang) – zuletzt von @:user|:count Beiträge warten auf die Prüfung deiner :game-Übersetzung (:lang) – zuletzt von @:user",
     "notif.review_now": "Jetzt prüfen",
     "notif.take_it_over": "Übernehmen",
+    "notif.merged_terms": "Begriffe: :count",
     "notif.branch_merged": "@:owner hat eine deiner Zeilen in die :game-Übersetzung (:lang) übernommen|@:owner hat :count deiner Zeilen in die :game-Übersetzung (:lang) übernommen",
     "notif.branch_orphaned": "Die Übersetzung, an die dein Beitrag zu :game (:lang) angehängt war, wurde gelöscht. Niemand kann deine Arbeit mehr zusammenführen – du kannst sie aber unter deinem Namen veröffentlichen.",
     "notif.branches_closed": ":owner nimmt für :game (:lang) keine Beiträge mehr an. Deine Arbeit ist unberührt – veröffentliche sie als eigene Version, um weiterzumachen.",

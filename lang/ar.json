@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": "لا مساهمات بانتظار المراجعة على ترجمتك للعبة :game (:lang).|مساهمة واحدة بانتظار المراجعة على ترجمتك للعبة :game (:lang) — من @:user|مساهمتان بانتظار المراجعة على ترجمتك للعبة :game (:lang) — آخرها من @:user|:count مساهمات بانتظار المراجعة على ترجمتك للعبة :game (:lang) — آخرها من @:user|:count مساهمة بانتظار المراجعة على ترجمتك للعبة :game (:lang) — آخرها من @:user|:count مساهمة بانتظار المراجعة على ترجمتك للعبة :game (:lang) — آخرها من @:user",
     "notif.review_now": "راجع الآن",
     "notif.take_it_over": "تولَّ أمرها",
+    "notif.merged_terms": "المصطلحات: :count",
     "notif.branch_merged": "لم يُدمج أي سطر من أسطرك في ترجمة :game (:lang).|دمج @:owner سطرًا واحدًا من أسطرك في ترجمة :game (:lang)|دمج @:owner سطرين من أسطرك في ترجمة :game (:lang)|دمج @:owner :count أسطر من أسطرك في ترجمة :game (:lang)|دمج @:owner :count سطرًا من أسطرك في ترجمة :game (:lang)|دمج @:owner :count سطر من أسطرك في ترجمة :game (:lang)",
     "notif.branch_orphaned": "حُذفت الترجمة التي كانت مساهمتك في :game (:lang) مرتبطة بها. لم يعد بإمكان أحد دمج عملك، لكن يمكنك نشره باسمك.",
     "notif.branches_closed": "لم يعد :owner يقبل المساهمات في :game (:lang). عملك سليم كما هو — انشره باسمك كنسخة خاصة بك لتتابع.",

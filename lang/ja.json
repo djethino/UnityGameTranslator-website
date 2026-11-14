@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": "あなたの :game 翻訳（:lang）に :count 件の貢献がレビュー待ちです — 最新は @:user より",
     "notif.review_now": "今すぐレビュー",
     "notif.take_it_over": "引き継ぐ",
+    "notif.merged_terms": "用語: :count 件",
     "notif.branch_merged": "@:owner さんがあなたの :count 行を :game 翻訳（:lang）にマージしました",
     "notif.branch_orphaned": ":game（:lang）へのあなたの貢献がぶら下がっていた翻訳が削除されました。もう誰もあなたの作業を統合できませんが、自分の名前で公開できます。",
     "notif.branches_closed": ":owner は :game（:lang）への貢献を受け付けなくなりました。あなたの成果はそのまま残っています。続けるには、自分の版として公開してください。",

@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count đóng góp đang chờ xem xét trong bản dịch :game của bạn (:lang) – mới nhất từ @:user",
     "notif.review_now": "Xem xét ngay",
     "notif.take_it_over": "Tiếp quản",
+    "notif.merged_terms": "Thuật ngữ: :count",
     "notif.branch_merged": "@:owner đã hợp nhất :count dòng của bạn vào bản dịch :game (:lang)",
     "notif.branch_orphaned": "Bản dịch mà đóng góp của bạn cho :game (:lang) gắn vào đã bị xóa. Không còn ai hợp nhất được công sức của bạn, nhưng bạn có thể công bố dưới tên mình.",
     "notif.branches_closed": ":owner không còn nhận đóng góp cho :game (:lang). Công sức của bạn vẫn nguyên vẹn — hãy xuất bản nó thành phiên bản riêng để tiếp tục.",

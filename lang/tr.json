@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count katkı, :game çevirinizde (:lang) incelenmeyi bekliyor – en son @:user tarafından",
     "notif.review_now": "Şimdi incele",
     "notif.take_it_over": "Devral",
+    "notif.merged_terms": "Terimler: :count",
     "notif.branch_merged": "@:owner, :count satırınızı :game çevirisine (:lang) birleştirdi",
     "notif.branch_orphaned": ":game (:lang) için katkınızın bağlı olduğu çeviri silindi. Emeğinizi artık kimse birleştiremez, ama kendi adınıza yayımlayabilirsiniz.",
     "notif.branches_closed": ":owner :game (:lang) için artık katkı kabul etmiyor. Emeğiniz olduğu gibi duruyor — devam etmek için kendi sürümünüz olarak yayımlayın.",

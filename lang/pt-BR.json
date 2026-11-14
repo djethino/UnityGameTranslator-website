@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count contribuição aguardando revisão na sua tradução de :game (:lang) — de @:user|:count contribuições aguardando revisão na sua tradução de :game (:lang) — a mais recente de @:user",
     "notif.review_now": "Revisar agora",
     "notif.take_it_over": "Assumi-la",
+    "notif.merged_terms": "Termos: :count",
     "notif.branch_merged": "@:owner mesclou uma das suas linhas na tradução de :game (:lang)|@:owner mesclou :count das suas linhas na tradução de :game (:lang)",
     "notif.branch_orphaned": "A tradução à qual sua contribuição para :game (:lang) estava ligada foi excluída. Ninguém mais pode mesclar seu trabalho, mas você pode publicá-lo em seu nome.",
     "notif.branches_closed": ":owner não aceita mais contribuições em :game (:lang). Seu trabalho está intacto: publique-o como sua própria versão para continuar.",

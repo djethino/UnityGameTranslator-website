@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count contribution waiting for review on your :game translation (:lang) — latest from @:user|:count contributions waiting for review on your :game translation (:lang) — latest from @:user",
     "notif.review_now": "Review now",
     "notif.take_it_over": "Take it over",
+    "notif.merged_terms": "Terms: :count",
     "notif.branch_merged": "@:owner merged :count line of yours into the :game translation (:lang)|@:owner merged :count lines of yours into the :game translation (:lang)",
     "notif.branch_orphaned": "The translation your contribution to :game (:lang) was attached to has been deleted. Nobody can merge your work now — but you can publish it under your own name.",
     "notif.branches_closed": ":owner no longer takes contributions on :game (:lang). Your work is untouched — publish it as your own version to carry on.",

@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": ":count kontribusi menunggu ditinjau pada terjemahan :game milikmu (:lang) – terbaru dari @:user",
     "notif.review_now": "Tinjau sekarang",
     "notif.take_it_over": "Ambil alih",
+    "notif.merged_terms": "Istilah: :count",
     "notif.branch_merged": "@:owner menggabungkan :count barismu ke dalam terjemahan :game (:lang)",
     "notif.branch_orphaned": "Terjemahan tempat kontribusimu untuk :game (:lang) bergantung telah dihapus. Tidak ada lagi yang bisa menggabungkan karyamu, tetapi kamu bisa menerbitkannya atas nama sendiri.",
     "notif.branches_closed": ":owner tidak lagi menerima kontribusi untuk :game (:lang). Pekerjaanmu tetap utuh — terbitkan sebagai versimu sendiri untuk melanjutkan.",

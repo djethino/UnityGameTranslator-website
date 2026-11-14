@@ -1440,6 +1440,7 @@
     "notif.branch_submitted": "有 :count 条贡献正在等待审核你的 :game 翻译（:lang）— 最新来自 @:user",
     "notif.review_now": "立即审核",
     "notif.take_it_over": "接手",
+    "notif.merged_terms": "术语：:count",
     "notif.branch_merged": "@:owner 将你的 :count 行合并到了 :game 翻译（:lang）中",
     "notif.branch_orphaned": "你对 :game（:lang）的贡献所依附的翻译已被删除。已经没有人能合并你的成果，但你可以用自己的名义发布它。",
     "notif.branches_closed": ":owner 不再接受 :game（:lang）的贡献。你的成果原封未动——用自己的名义发布它即可继续。",
