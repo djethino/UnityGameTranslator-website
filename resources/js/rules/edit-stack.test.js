@@ -48,7 +48,7 @@ test('what a level above wrote is read again by the levels under it when they co
     const back = stack.pop(s);
     assert.equal(back.top.key, 'A');
     assert.equal(back.refresh, true, 'the term was applied: the line reads its words again');
-    assert.equal(stack.pop(back.stack).refresh, false, 'read once, not twice');
+    assert.equal(stack.top(back.stack).stale, false, 'read once, not twice');
 });
 
 test('opening what the stack already holds goes back to it, never stacks it twice', () => {
