@@ -26,7 +26,7 @@ import { LINK, CLOSED_SLOT, OPEN_SLOT } from './line-markers.js';
  * types is a token the source never had. A port of `common/Placeholders.cs`.
  */
 const TOKEN = new RegExp(
-    String.raw`(?:\[!(?:v\*\d+|t\*\d+|STR\*\d+|nl)\]|` + LINK + '|' + CLOSED_SLOT + '|' + OPEN_SLOT + ')', 'g');
+    String.raw`(?:\[!(?:v\*[0-9]+|t\*[0-9]+|STR\*[0-9]+|nl)\]|` + LINK + '|' + CLOSED_SLOT + '|' + OPEN_SLOT + ')', 'g');
 
 /** Every placeholder in a text, in order, repeats included. */
 export function tokens(text) {
