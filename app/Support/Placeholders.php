@@ -124,28 +124,28 @@ final class Placeholders
     }
 
     /**
-     * Whether a game would accept a translation somebody typed here: the frozen sequences
-     * verbatim, then the tokens as the same multiset — nothing missing, duplicated or invented.
+     * What is wrong with a person's edit, as FACTS a screen words in its own language — the socle's `EditFaults`:
+     * a frozen sequence missing or altered (`sequence`), a token that does not appear as often as in the source
+     * (`count`, with `found` and `expected`), a token the source never had (`invented`). Empty for an empty edit:
+     * it is a capture, not a translation — the game shows its source and substitutes nothing, so there is no
+     * placeholder to keep.
      *
-     * ⚠ One check a MODEL is held to and a person is not: the count of brackets over the whole
-     * text. Applied to a person it would refuse "Save" → "Save [F5]", which is theirs to make.
+     * ⚠ One check a MODEL is held to and a person is not: the count of brackets over the whole text. Applied to a
+     * person it would refuse "Save" → "Save [F5]", which is theirs to make.
      *
-     * ⚠ An empty edit is accepted whatever the source holds: it is a capture, not a translation —
-     * the game shows its source and substitutes nothing, so there is no placeholder to keep.
-     *
-     * @return array{accepted: bool, errors: list<string>} the lines are the corpus's, verbatim.
+     * @return list<array{kind: string, sequence?: string, token?: string, found?: int, expected?: int}>
      */
-    public static function acceptsEdit(string $source, string $edited): array
+    public static function editFaults(string $source, string $edited): array
     {
         if ($edited === '') {
-            return ['accepted' => true, 'errors' => []];
+            return [];
         }
 
-        $errors = [];
+        $faults = [];
 
         foreach (self::frozenSequences($source) as $sequence) {
             if (self::occurrences($edited, $sequence) < self::occurrences($source, $sequence)) {
-                $errors[] = "the exact sequence \"$sequence\" is missing or altered";
+                $faults[] = ['kind' => 'sequence', 'sequence' => $sequence];
             }
         }
 
@@ -153,13 +153,31 @@ final class Placeholders
         foreach (self::tally($source) as $token => $expected) {
             $found = $inAnswer[$token] ?? 0;
             if ($found !== $expected) {
-                $errors[] = "token $token appears $found time(s) instead of $expected";
+                $faults[] = ['kind' => 'count', 'token' => $token, 'found' => $found, 'expected' => $expected];
             }
         }
 
         foreach (self::invented($source, $edited) as $token) {
-            $errors[] = "token $token does not exist in the source";
+            $faults[] = ['kind' => 'invented', 'token' => $token];
         }
+
+        return $faults;
+    }
+
+    /**
+     * Whether a game would accept a translation somebody typed here: the frozen sequences
+     * verbatim, then the tokens as the same multiset — nothing missing, duplicated or invented.
+     *
+     * @return array{accepted: bool, errors: list<string>} the lines are the corpus's, verbatim — the faults of
+     *         `editFaults`, said in the English the mod and the Manager send to a model.
+     */
+    public static function acceptsEdit(string $source, string $edited): array
+    {
+        $errors = array_map(fn (array $fault) => match ($fault['kind']) {
+            'sequence' => "the exact sequence \"{$fault['sequence']}\" is missing or altered",
+            'count' => "token {$fault['token']} appears {$fault['found']} time(s) instead of {$fault['expected']}",
+            default => "token {$fault['token']} does not exist in the source",
+        }, self::editFaults($source, $edited));
 
         return ['accepted' => $errors === [], 'errors' => $errors];
     }

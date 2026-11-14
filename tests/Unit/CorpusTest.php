@@ -92,6 +92,7 @@ class CorpusTest extends TestCase
             },
             'placeholders/frozen_sequences' => fn (array $in) => Placeholders::frozenSequences($in['source'] ?? ''),
             'placeholders/accepts_edit' => fn (array $in) => Placeholders::acceptsEdit($in['source'] ?? '', $in['edited'] ?? ''),
+            'placeholders/edit_faults' => fn (array $in) => Placeholders::editFaults($in['source'] ?? '', $in['edited'] ?? ''),
             'placeholders/tokens' => fn (array $in) => Placeholders::tokens($in['text'] ?? ''),
             'placeholders/invented' => fn (array $in) => Placeholders::invented($in['source'] ?? '', $in['translation'] ?? null),
             'placeholders/tally' => fn (array $in) => Placeholders::tally($in['text'] ?? ''),
