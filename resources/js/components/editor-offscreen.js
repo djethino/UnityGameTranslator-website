@@ -176,23 +176,27 @@ export function editorOffScreen() {
         // comparison screen had no off-screen marks AT ALL — its rows could hold an answer two
         // columns past the edge with nothing to say so.
 
+        // ⚠ A screen that arbitrates nothing — the live editor — has no `selections` at all, and its key cell
+        // draws these marks all the same (the cell is the core's, shared by the three screens). « No table of
+        // answers » is the answer « no answer »: the way the rest of the core already asks (`this.selections?.[key]`).
+        // Since 2026-08-23 the live editor threw on every row of the grid without this.
         lineAnswerLeft(key) {
-            const sel = this.selections[key];
+            const sel = this.selections?.[key];
             return !!sel && this.answerLeft(sel.source);
         },
 
         lineAnswerRight(key) {
-            const sel = this.selections[key];
+            const sel = this.selections?.[key];
             return !!sel && this.answerRight(sel.source);
         },
 
         lineAnswerIconClass(key) {
-            const sel = this.selections[key];
+            const sel = this.selections?.[key];
             return sel ? this.answerIconClass(sel.source) : '';
         },
 
         goToLineAnswer(key) {
-            const sel = this.selections[key];
+            const sel = this.selections?.[key];
             if (sel) this.goToAnswer(sel.source);
         },
 
