@@ -24,6 +24,8 @@ import { makeCasing } from './casing.js';
 import * as mergeRules from './merge-rules.js';
 import * as termChanges from './term-changes.js';
 import * as templateIds from './template-ids.js';
+import { makeWordGlue } from './word-glue.js';
+import * as citing from './cites.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -68,6 +70,7 @@ const snake = (value) => {
 const act = (result) => snake(result);
 
 const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'first-letter.json'), 'utf8')));
+const glue = makeWordGlue(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'word-glue.json'), 'utf8')));
 const casingOf = (i) => (i.casing === 'first-letter' ? casing : {});
 
 /** rule/op → what the EDITOR answers. One line per operation, calling the rule and nothing else. */
@@ -96,6 +99,10 @@ const held = {
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
     'term_changes/impact': (i) => termChanges.impact(i.entry_key, i.lines, i.lists ?? {}, i.after ?? null, casing),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
+    'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),
+    'word_glue/is_glued': (i) => glue.isGlued(i.code_point),
+    'word_glue/edge_before': (i) => glue.edgeBefore(i.text, i.index),
+    'word_glue/edge_after': (i) => glue.edgeAfter(i.text, i.index),
     'merge/same': (i) => mergeRules.same(i.a, i.b),
     'merge/same_formats': (i) => mergeRules.sameFormats(i.a, i.a_format, i.b, i.b_format),
     'text_diff/hunk': (i) => {
