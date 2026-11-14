@@ -41,14 +41,14 @@
             <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
                 <button type="button" x-show="workspaceDepth > 1 && workspaceTopIs('term')" x-cloak @click="closeTerm()"
                         class="mb-2 flex max-w-full items-center gap-2 text-sm text-gray-300 hover:text-white @min-[54rem]/ws:hidden">
-                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" x-text="workspaceBackLabel"></span>
+                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" dir="auto" x-text="workspaceBackLabel"></span>
                 </button>
             <h3 class="text-lg font-semibold text-cyan-300">{{ __('editor.term') }}</h3>
-            <p class="text-sm text-gray-400 font-mono mt-1 break-words whitespace-pre-wrap" x-text="termWindow.key"></p>
-            <p class="text-white mt-2 break-words whitespace-pre-wrap" x-show="termWindowData.exists && termEdit === null" x-text="termWindowData.translation"></p>
+            <p class="text-sm text-gray-400 font-mono mt-1 break-words whitespace-pre-wrap" dir="auto" x-text="termWindow.key"></p>
+            <p class="text-white mt-2 break-words whitespace-pre-wrap" dir="auto" x-show="termWindowData.exists && termEdit === null" x-text="termWindowData.translation"></p>
             <p class="text-sm text-amber-300 mt-2" x-show="!termWindowData.exists">{{ __('editor.term_gone') }}</p>
             </div>
-            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 @container/panel">
+            <div class="editor-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 @container/panel">
             {{-- The term is editable here: its word, then its forms --}}
             <template x-if="termEdit !== null">
                 <div class="mb-4">
@@ -116,7 +116,7 @@
 
                     {{-- A new term whose words an existing term already has: said, not refused --}}
                     <p class="mt-3 text-sm text-amber-300" x-show="termEdit.isNew && termSimilar.length > 0" x-cloak>
-                        {{ __('editor.new_term_exists') }} <span class="font-mono" x-text="termSimilar.join(', ')"></span>
+                        {{ __('editor.new_term_exists') }} <span class="font-mono" dir="auto" x-text="termSimilar.join(', ')"></span>
                     </p>
                     {{-- Applied, not saved: the same words as everywhere an edit waits for the page's Save --}}
                     <p class="mt-3 text-sm text-cyan-300" x-show="termHasPending" x-cloak>{{ __('editor.pending_hint') }}</p>
@@ -144,7 +144,7 @@
                 <h4 class="text-xs uppercase tracking-wide text-gray-400 mb-1">{{ __('editor.term_forms') }}</h4>
                 <ul class="space-y-1">
                     <template x-for="form in termWindowData.forms" :key="form.id">
-                        <li class="text-sm text-white break-words"><span class="font-mono text-xs text-gray-500 mr-2" x-text="form.id"></span><span x-text="form.text"></span></li>
+                        <li class="text-sm text-white break-words"><span class="font-mono text-xs text-gray-500 mr-2" x-text="form.id"></span><span dir="auto" x-text="form.text"></span></li>
                     </template>
                 </ul>
             </div>
@@ -161,8 +161,8 @@
                         <li class="text-sm break-words">
                             {{-- A text opens to be read again: the way from the term to its sentences --}}
                             <button type="button" @click="openUse(use.key)" class="block w-full text-left rounded hover:bg-gray-700/60 px-1 -mx-1">
-                                <span class="block text-gray-500 font-mono text-xs whitespace-pre-wrap" x-text="use.key"></span>
-                                <span class="block text-white whitespace-pre-wrap" x-text="use.text"></span>
+                                <span class="block text-gray-500 font-mono text-xs whitespace-pre-wrap" dir="auto" x-text="use.key"></span>
+                                <span class="block text-white whitespace-pre-wrap" dir="auto" x-text="use.text"></span>
                                 <span x-show="rowNeedsReview(use.key)" x-cloak class="inline-block mt-0.5 px-1.5 py-0.5 rounded border border-dashed border-cyan-300 text-cyan-300 text-xs">
                                     <i class="fas fa-rotate mr-1"></i>{{ __('editor.review_badge') }}
                                 </span>
@@ -212,7 +212,7 @@
                                             {{-- The source is the REFERENCE: the same letters and line height as the translation beside it,
                                                  only a quieter colour; two columns of equal width, aligned at the top --}}
                                             <div class="grid items-start gap-x-3 gap-y-1 text-sm leading-5 @min-[34rem]/panel:grid-cols-2">
-                                                <p class="min-w-0 break-words whitespace-pre-wrap text-gray-300" x-text="row.key"></p>
+                                                <p class="min-w-0 break-words whitespace-pre-wrap text-gray-300" dir="auto" x-text="row.key"></p>
                                                 <div dir="auto" class="min-w-0 break-words whitespace-pre-wrap text-white"
                                                      x-safe-html="row.html" @mouseup="selectInTermLine(row.key, $event)"></div>
                                             </div>
@@ -231,7 +231,7 @@
                                                         <button type="button" @click="pickTermPlace(row.key, choice.index)" :aria-pressed="choice.chosen ? 'true' : 'false'"
                                                                 class="px-2 py-0.5 rounded border text-xs text-left"
                                                                 :class="choice.chosen ? 'border-cyan-400 bg-cyan-900/60 text-cyan-100' : 'border-gray-600 bg-gray-800 text-gray-200 hover:bg-gray-700'">
-                                                            <span class="font-semibold" x-text="choice.text"></span> <span class="text-gray-400" x-text="choice.context"></span>
+                                                            <span class="font-semibold" dir="auto" x-text="choice.text"></span> <span class="text-gray-400" dir="auto" x-text="choice.context"></span>
                                                         </button>
                                                     </li>
                                                 </template>
@@ -240,7 +240,7 @@
                                             {{-- The words selected are not a writing the term knows: a form of it, or this text's own --}}
                                             <template x-if="row.question !== null">
                                                 <div class="mt-2 rounded border border-cyan-700 bg-gray-800 p-2">
-                                                    <p class="text-sm text-white"><strong class="text-cyan-300" x-text="row.question.words"></strong></p>
+                                                    <p class="text-sm text-white"><strong class="text-cyan-300" dir="auto" x-text="row.question.words"></strong></p>
                                                     <div class="flex flex-wrap gap-2 mt-1">
                                                         <button type="button" @click="answerTermLine('form')"
                                                                 class="px-3 py-1 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded transition">{{ __('editor.form_of_term') }}</button>
@@ -303,11 +303,11 @@
             <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
                 <button type="button" x-show="workspaceDepth > 1 && workspaceTopIs('edit')" x-cloak @click="closeEditModal()"
                         class="mb-2 flex max-w-full items-center gap-2 text-sm text-gray-300 hover:text-white @min-[54rem]/ws:hidden">
-                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" x-text="workspaceBackLabel"></span>
+                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" dir="auto" x-text="workspaceBackLabel"></span>
                 </button>
                 <h3 class="text-lg font-semibold text-white">{{ __('merge.edit_translation') }}</h3>
             </div>
-            <div class="min-h-0 flex-1 overflow-y-auto @container/panel">
+            <div class="editor-scroll min-h-0 flex-1 overflow-y-auto @container/panel">
                 <div class="grid items-start gap-4 px-4 py-4 sm:px-6 @min-[54rem]/panel:grid-cols-2">
                     {{-- The source, WHOLE and with its line breaks, never subject to the display switch: this is the
                          reference you match while typing, and a translation is expected to keep the original's
@@ -325,7 +325,7 @@
                             @resize.window="fitField($refs.editField)"
                             @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
                             :dir="textDirection(editModalValue)"
-                            class="block min-h-[6.5rem] max-h-[min(60vh,40rem)] w-full resize-none overflow-y-auto rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-base leading-6 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                            class="editor-scroll block min-h-[6.5rem] max-h-[min(60vh,40rem)] w-full resize-none overflow-y-auto rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-base leading-6 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
                             placeholder="{{ __('merge.enter_translation') }}"
                         ></textarea>
                         <x-editor.line-edit />

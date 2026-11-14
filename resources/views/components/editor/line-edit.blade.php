@@ -52,7 +52,7 @@
         <input type="text" x-model="termPicker.query" :dir="textDirection(termPicker.query)"
                placeholder="{{ __('editor.term_search') }}"
                class="w-full px-3 py-1.5 bg-gray-800 border border-gray-700 rounded text-white text-sm placeholder-gray-500 focus:border-cyan-500">
-        <ul class="mt-2 max-h-40 overflow-y-auto space-y-1">
+        <ul class="editor-scroll mt-2 max-h-40 overflow-y-auto space-y-1">
             <template x-for="term in termPickerResults.items" :key="term.key">
                 <li>
                     <button type="button" @click="pickTerm(term.key)"

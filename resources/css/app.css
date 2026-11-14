@@ -214,11 +214,14 @@ span.editor-text[dir] { display: block; text-align: start; }
  * a grey sliver on a dark bar, or on some platforms nothing at all until the
  * pointer moves. Scoped to this class: the rest of the site keeps its native
  * scrollbars. */
-.editor-hscroll { scrollbar-width: thin; scrollbar-color: rgb(107 114 128) rgb(17 24 39); }
-.editor-hscroll::-webkit-scrollbar { height: 10px; }
-.editor-hscroll::-webkit-scrollbar-track { background: rgb(17 24 39); border-radius: 9999px; }
-.editor-hscroll::-webkit-scrollbar-thumb { background: rgb(75 85 99); border-radius: 9999px; }
-.editor-hscroll::-webkit-scrollbar-thumb:hover { background: rgb(139 92 246); }
+/* ⚠ `.editor-scroll` is the same bar for a zone that scrolls UP AND DOWN (the panels of the editing workspace, a list
+   in them): the colours of the grid's horizontal bar, not a second style. The native bar of an element is light on a
+   dark page. */
+.editor-hscroll, .editor-scroll { scrollbar-width: thin; scrollbar-color: rgb(107 114 128) rgb(17 24 39); }
+.editor-hscroll::-webkit-scrollbar, .editor-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.editor-hscroll::-webkit-scrollbar-track, .editor-scroll::-webkit-scrollbar-track { background: rgb(17 24 39); border-radius: 9999px; }
+.editor-hscroll::-webkit-scrollbar-thumb, .editor-scroll::-webkit-scrollbar-thumb { background: rgb(75 85 99); border-radius: 9999px; }
+.editor-hscroll::-webkit-scrollbar-thumb:hover, .editor-scroll::-webkit-scrollbar-thumb:hover { background: rgb(139 92 246); }
 
 /* The far end of the scrolling area, per row.
  *
@@ -481,7 +484,7 @@ span.editor-text[dir] { display: block; text-align: start; }
 
 /* Hover affordances: pencil (edit) and trash (delete) revealed on the cell,
  * because a double-click alone is never discoverable */
-.edit-affordance { position: absolute; top: 0.25rem; right: 0.25rem; display: none; gap: 0.25rem; }
+.edit-affordance { position: absolute; top: 0.25rem; inset-inline-end: 0.25rem; display: none; gap: 0.25rem; }
 .merge-cell:hover .edit-affordance { display: inline-flex; }
 .edit-affordance button { padding: 0.125rem 0.375rem; border-radius: 0.25rem; background-color: rgba(31, 41, 55, 0.9); color: rgb(156 163 175); font-size: 0.75rem; }
 .edit-affordance button:hover { color: white; background-color: rgb(88 28 135); }
