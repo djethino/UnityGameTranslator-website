@@ -278,42 +278,28 @@ class EditorScriptSanityTest extends TestCase
     }
 
     /**
-     * 🔴 **The three edit windows are ONE window** — until they are written once (analyse/smart-suivi-site.md,
-     * « La fenêtre d'édition aujourd'hui copiée trois fois »). Today the block is copied in the three
-     * pages; this holds the copies equal, so that a fix made in one is refused until it is made in the
-     * others, and so that the day they are reunited the reunion is known to change nothing.
+     * 🔴 **The three edit screens draw ONE workspace** (components/editor/workspace.blade.php): the edit window of a
+     * line and the window of a term are two panels of it, opened from one another. The copy of the edit window that
+     * each page used to hold is gone, and must not come back: a fix made in a page's own copy would be a fix the
+     * other two do not have, and a window drawn beside the workspace is a level nobody can come back from.
      *
-     * Compared with comments, whitespace and the TEXT KEYS taken out: the keys are a known difference
-     * (six keys for three texts, one of which really differs in seven languages), which the person who
-     * writes the languages settles at the reunion — not a behaviour.
+     * The width at which two panels fit is the CONTENT's (rules/edit-stack.js `TWO_PANELS_REM`); the workspace says
+     * the same number in its container queries, and holds no fixed ceiling that would shrink it again.
      */
-    public function test_the_three_edit_windows_are_the_same_window(): void
+    public function test_the_three_edit_screens_draw_one_workspace(): void
     {
-        $windows = [];
         foreach (self::SCREENS as $relative) {
             $source = file_get_contents(base_path($relative));
-            $start = strpos($source, '<div x-show="editModal.open"');
-            $this->assertNotFalse($start, "$relative has no edit window");
-            $end = strpos($source, 'x-ref="tagMenu"', $start);
-            $this->assertNotFalse($end, "$relative has no tag menu after its edit window");
-
-            $block = substr($source, $start, $end - $start);
-            $block = preg_replace('/\{\{--.*?--\}\}/s', '', $block);
-            $block = preg_replace('/\{\{\s*__\([^)]*\)\s*\}\}/', '{{ TEXT }}', $block);
-            // the tag menu's own opening, cut at the start of its element
-            $block = preg_replace('/<div x-show="tagDropdown\.open"[^<]*$/s', '', $block);
-            $windows[$relative] = preg_replace('/\s+/', ' ', trim($block));
+            $this->assertStringNotContainsString('x-show="editModal.open"', $source, "$relative holds its own copy of the edit window");
+            $this->assertStringNotContainsString('x-editor.term-window', $source, "$relative draws the old term window");
         }
 
-        $reference = reset($windows);
-        foreach ($windows as $relative => $window) {
-            $this->assertSame($reference, $window, "$relative: the edit window differs from the others — fix all three");
-        }
-
-        // And what the window needs from the core is there, named once, on the three
-        foreach (['editModalTextarea', 'editModalValue', 'editModalProblems', 'editModalBlocked', 'editModalSaveTitle', 'saveEditModal', 'closeEditModal'] as $name) {
-            $this->assertStringContainsString($name, $reference, "the window no longer reads $name");
-        }
+        $workspace = file_get_contents(base_path('resources/views/components/editor/workspace.blade.php'));
+        $this->assertStringContainsString('@min-[54rem]/ws:', $workspace, 'the width at which two panels fit');
+        $this->assertStringContainsString('@min-[54rem]/panel:', $workspace, 'the width at which a source and its translation sit side by side');
+        $this->assertDoesNotMatchRegularExpression('/\bmax-w-(xs|sm|md|lg|xl|2xl|3xl|4xl|5xl)\b/', $workspace, "a small fixed window: the space is the screen's");
+        $this->assertSame(1, substr_count($workspace, 'x-show="editModal.open"'), 'the edit panel, once');
+        $this->assertSame(1, substr_count($workspace, 'x-show="termWindow.open"'), 'the term panel, once');
     }
 
     /** The four texts of the placeholder gate are declared by each screen, the same four (a fourth copy of the window's words). */
@@ -347,7 +333,7 @@ class EditorScriptSanityTest extends TestCase
             }
 
             // The screen that has the game's AI gives the window the label of its button; the others give nothing
-            $this->assertSame(1, preg_match_all('/<x-editor\.term-window(\s.*?)?\/>/s', $source), "$relative has not exactly one term window");
+            $this->assertSame(1, preg_match_all('/<x-editor\.workspace(\s.*?)?\/>/s', $source), "$relative has not exactly one workspace");
         }
     }
 }

@@ -468,6 +468,12 @@ export function editorCore(config) {
                 this._refreshTermEffect();
                 this._termLinesOpen();
             }
+            this._focusTermWord();
+        },
+
+        /** A level that opens takes the focus: the word of the term, to be read or changed. */
+        _focusTermWord() {
+            this.$nextTick(() => document.getElementById('term-word')?.focus());
         },
 
         /**
@@ -827,6 +833,7 @@ export function editorCore(config) {
             this.termWindow = { open: true, key: '', side: this.writtenSide() };
             this._termLinesShut();
             this._termLinesOpen();
+            this._focusTermWord();
         },
 
         setTermKey(text) {

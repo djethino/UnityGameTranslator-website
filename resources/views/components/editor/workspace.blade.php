@@ -1,29 +1,42 @@
 @props(['translate' => null])
-{{-- The term window (translation-editor.js `openTerm`, editor-term-lines.js): a term's word, its forms and the
-     lines whose source cites it. ONE window to see, change and make a term. Opened by a click on the words of
-     a term in a cell, on a term row's chip, or by `New term` on a selection; it stands OVER the edit window
-     (z above its 50) and Escape closes it alone.
+{{-- The editing workspace (translation-editor.js, editor-workspace.js, rules/edit-stack.js): ONE overlay for the
+     edit window of a line, the window of a term and the field of a description, opened from one another. The
+     levels are a stack; the top is drawn on the LEFT, the one it was opened from at its RIGHT (inert: a click on
+     it goes back to it). Where the two do not fit, only the top is drawn and its header names the way back.
 
-     On the file being WRITTEN, in a file of the format 2, the word and each form are fields, and every line
-     whose source cites the term is listed in a section by what was found in its translation. The window says
-     what the change does BEFORE it is applied (how many texts change, how many to read again), refuses before
-     the click to remove a form a sentence needs, and writes through ONE act — `Apply (N)`, N being the lines
-     written, the term's own included. Cancel and Escape write nothing (gestures waiting are said once).
-     Anywhere else (a column that is somebody else's, a term that is gone, the format 1) it only reads. The
-     three edit screens draw this one component; `$translate`, given by the screen that has the game's AI, is
-     the label of the button that asks it for the word. --}}
-<div x-show="termWindow.open" x-cloak
-     class="fixed inset-0 z-[60] flex items-center justify-center bg-black/70"
+     🔴 The widths are the content's, not the screen's: a panel holds a readable line of text, 26 rem; two
+     panels and the gap between them are 54 rem (rules/edit-stack.js `TWO_PANELS_REM`, held to this file by a
+     test). The overlay is a container named `ws`; a panel is a container named `panel`: whatever is wider
+     than 54 rem of its panel puts the source and the translation of a line next to each other.
+
+     Each panel has a fixed header and footer and a body that scrolls on its own (`min-h-0` is what lets a flex
+     child shrink below its content). `$translate`, given by the screen that has the game's AI, is the label
+     of the button that asks it for a term's word. The three edit screens draw this one component. --}}
+<div x-show="workspaceDepth > 0" x-cloak data-workspace
+     class="fixed inset-0 z-50 bg-black/70 p-2 sm:p-4 @container/ws"
      role="dialog" aria-modal="true"
-     @click.self="closeTerm()">
-    <div class="bg-gray-800 rounded-lg shadow-xl border border-gray-700 w-full max-w-3xl mx-4 max-h-[88vh] flex flex-col">
-        <div class="px-6 py-4 border-b border-gray-700">
+     @click.self="closeWorkspaceTop()"
+     @keydown="workspaceTab($event, $el)">
+    <div class="mx-auto flex h-full w-full max-w-[96rem] gap-8 justify-center">
+
+        {{-- ── A term ─────────────────────────────────────────────────── --}}
+        <section x-show="termWindow.open" x-cloak data-panel="term"
+                 :inert="!workspaceTopIs('term')"
+                 :class="workspaceTopIs('term') ? 'order-first flex' : (workspaceUnderIs('term') ? 'order-last hidden @min-[54rem]/ws:flex' : 'hidden')"
+                 class="relative min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl">
+            <button type="button" x-show="!workspaceTopIs('term')" x-cloak @click="returnToUnder()" aria-label="{{ __('common.back') }}"
+                    class="absolute inset-0 z-10 cursor-pointer bg-gray-900/40 hover:bg-gray-900/20"></button>
+            <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
+                <button type="button" x-show="workspaceDepth > 1 && workspaceTopIs('term')" x-cloak @click="closeTerm()"
+                        class="mb-2 flex max-w-full items-center gap-2 text-sm text-gray-300 hover:text-white @min-[54rem]/ws:hidden">
+                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" x-text="workspaceBackLabel"></span>
+                </button>
             <h3 class="text-lg font-semibold text-cyan-300">{{ __('editor.term') }}</h3>
             <p class="text-sm text-gray-400 font-mono mt-1 break-words whitespace-pre-wrap" x-text="termWindow.key"></p>
             <p class="text-white mt-2 break-words whitespace-pre-wrap" x-show="termWindowData.exists && termEdit === null" x-text="termWindowData.translation"></p>
             <p class="text-sm text-amber-300 mt-2" x-show="!termWindowData.exists">{{ __('editor.term_gone') }}</p>
-        </div>
-        <div class="px-6 py-4 overflow-y-auto">
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 @container/panel">
             {{-- The term is editable here: its word, then its forms --}}
             <template x-if="termEdit !== null">
                 <div class="mb-4">
@@ -172,9 +185,11 @@
                                             <i class="fas fa-check" x-show="row.checked"></i>
                                         </button>
                                         <div class="flex-1 min-w-0">
-                                            <p class="font-mono text-xs text-gray-500 break-words whitespace-pre-wrap" x-text="row.key"></p>
-                                            <div dir="auto" class="text-white break-words whitespace-pre-wrap"
-                                                 x-safe-html="row.html" @mouseup="selectInTermLine(row.key, $event)"></div>
+                                            <div class="grid gap-x-3 gap-y-1 @min-[34rem]/panel:grid-cols-2">
+                                                <p class="font-mono text-xs text-gray-400 break-words whitespace-pre-wrap" x-text="row.key"></p>
+                                                <div dir="auto" class="text-white break-words whitespace-pre-wrap"
+                                                     x-safe-html="row.html" @mouseup="selectInTermLine(row.key, $event)"></div>
+                                            </div>
 
                                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs">
                                                 <span class="px-1.5 py-0.5 rounded bg-gray-700 text-gray-200" x-text="row.label"></span>
@@ -237,8 +252,8 @@
                     </section>
                 </template>
             </div>
-        </div>
-        <div class="px-6 py-4 border-t border-gray-700 flex items-center justify-end gap-2">
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
             <p class="mr-auto text-sm text-amber-300" x-show="termLinesNotice" x-cloak x-text="termLinesNoticeText"></p>
             <button type="button" @click="closeTerm()"
                     class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition">
@@ -248,6 +263,67 @@
                     class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
                 <span>{{ __('editor.apply') }}</span><span x-show="termApplyCount > 0"> (<span x-text="termApplyCount"></span>)</span>
             </button>
-        </div>
+            </div>
+        </section>
+
+        {{-- ── A line, or a field that is not a line (a description) ───── --}}
+        <section x-show="editModal.open" x-cloak data-panel="edit"
+                 :inert="!workspaceTopIs('edit')"
+                 :class="workspaceTopIs('edit') ? 'order-first flex' : (workspaceUnderIs('edit') ? 'order-last hidden @min-[54rem]/ws:flex' : 'hidden')"
+                 class="relative min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl"
+                 @keydown.ctrl.enter="saveEditModal()">
+            <button type="button" x-show="!workspaceTopIs('edit')" x-cloak @click="returnToUnder()" aria-label="{{ __('common.back') }}"
+                    class="absolute inset-0 z-10 cursor-pointer bg-gray-900/40 hover:bg-gray-900/20"></button>
+            <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
+                <button type="button" x-show="workspaceDepth > 1 && workspaceTopIs('edit')" x-cloak @click="closeEditModal()"
+                        class="mb-2 flex max-w-full items-center gap-2 text-sm text-gray-300 hover:text-white @min-[54rem]/ws:hidden">
+                    <i class="fas fa-arrow-left shrink-0"></i><span class="shrink-0">{{ __('common.back') }}</span><span class="truncate text-gray-400" x-text="workspaceBackLabel"></span>
+                </button>
+                <h3 class="text-lg font-semibold text-white">{{ __('merge.edit_translation') }}</h3>
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto @container/panel">
+                <div class="grid gap-4 px-4 py-4 sm:px-6 @min-[54rem]/panel:grid-cols-2">
+                    {{-- The source, WHOLE and with its line breaks, never subject to the display switch: this is the
+                         reference you match while typing, and a translation is expected to keep the original's
+                         breaks. It scrolls with the panel, so a long text is never cut. --}}
+                    <p class="break-words whitespace-pre-wrap font-mono text-sm text-gray-400" x-safe-html="lineHtml(editModal.key)"
+                       @mouseup="noteSelection($event, 'modal-key')" @keyup="noteSelection($event, 'modal-key')"></p>
+                    <div class="min-w-0">
+                        {{-- x-model must target a TOP-LEVEL property: the Alpine CSP build prohibits property
+                             assignments (editModal.value = x) --}}
+                        <textarea
+                            id="editModalTextarea"
+                            x-model="editModalValue"
+                            @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
+                            :dir="textDirection(editModalValue)"
+                            class="h-48 w-full resize-y rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                            placeholder="{{ __('merge.enter_translation') }}"
+                        ></textarea>
+                        <x-editor.line-edit />
+                        {{-- 🔴 The placeholder gate, live: the same rule the mod refuses on (resources/js/rules/placeholders.js),
+                             compared to the source key. While a problem stands the Save below is greyed and each problem is
+                             named here, so the fix happens while the edit is still open — never as a server error after
+                             the work is gone (decision of 2026-09-08). --}}
+                        <template x-for="problem in editModalProblems">
+                            <p class="mt-2 text-xs text-red-400">
+                                <i class="fas fa-exclamation-triangle mr-1"></i><span x-text="placeholderProblemText(problem)"></span>
+                            </p>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
+                <p class="mr-auto text-xs text-gray-500">
+                    <kbd class="rounded bg-gray-700 px-1.5 py-0.5 text-gray-300">Ctrl+Enter</kbd> {{ __('merge.save_shortcut') }} &bull;
+                    <kbd class="rounded bg-gray-700 px-1.5 py-0.5 text-gray-300">Esc</kbd> {{ __('merge.cancel_shortcut') }}
+                </p>
+                <button type="button" @click="closeEditModal()"
+                        class="px-4 py-2 text-gray-400 transition hover:text-white">{{ __('common.cancel') }}</button>
+                <button type="button" @click="saveEditModal()" :disabled="editModalBlocked" :title="editModalSaveTitle()"
+                        class="rounded-lg bg-purple-600 px-4 py-2 text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:bg-gray-600">
+                    <i class="fas fa-check mr-1"></i> {{ __('common.save') }}
+                </button>
+            </div>
+        </section>
     </div>
 </div>

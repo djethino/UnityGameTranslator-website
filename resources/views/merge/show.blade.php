@@ -847,61 +847,9 @@
             </div>
         </div>
 
-        <x-editor.term-window />
+        <x-editor.workspace />
         <x-editor.selection-tool />
 
-        {{-- Edit Modal --}}
-        <div x-show="editModal.open" x-cloak
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
-            @click.self="closeEditModal()">
-            <div class="bg-gray-800 rounded-lg shadow-xl border border-gray-700 w-full max-w-2xl mx-4"
-                @keydown.ctrl.enter="saveEditModal()">
-                <div class="px-6 py-4 border-b border-gray-700">
-                    <h3 class="text-lg font-semibold text-white">{{ __('merge.edit_translation') }}</h3>
-                    {{-- Always with its line breaks, never subject to the display switch: this is the
-                         reference you match while typing, and a translation is expected to keep the
-                         original's breaks. The textarea below has always kept them. --}}
-                    <p class="text-sm text-gray-400 font-mono mt-1 break-words whitespace-pre-wrap" x-safe-html="lineHtml(editModal.key)" @mouseup="noteSelection($event, 'modal-key')" @keyup="noteSelection($event, 'modal-key')"></p>
-                </div>
-                <div class="px-6 py-4">
-                    {{-- x-model must target a TOP-LEVEL property: the Alpine CSP
-                         build prohibits property assignments (editModal.value = x) --}}
-                    <textarea
-                        id="editModalTextarea"
-                        x-model="editModalValue"
-                    @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
-                        :dir="textDirection(editModalValue)"
-                        class="w-full h-48 px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 resize-y"
-                        placeholder="{{ __('merge.enter_translation') }}"
-                    ></textarea>
-                        <x-editor.line-edit />
-                    {{-- 🔴 The placeholder gate, live: the same rule the mod refuses on
-                         (resources/js/rules/placeholders.js), compared to the source key. While a
-                         problem stands the Save below is greyed and each problem is named here, so
-                         the fix happens while the edit is still open — never as a server error
-                         after the work is gone (decision of 2026-09-08). --}}
-                    <template x-for="problem in editModalProblems">
-                        <p class="mt-2 text-xs text-red-400">
-                            <i class="fas fa-exclamation-triangle mr-1"></i><span x-text="placeholderProblemText(problem)"></span>
-                        </p>
-                    </template>
-                    <p class="mt-2 text-xs text-gray-500">
-                        <kbd class="px-1.5 py-0.5 bg-gray-700 rounded text-gray-300">Ctrl+Enter</kbd> {{ __('merge.save_shortcut') }} &bull;
-                        <kbd class="px-1.5 py-0.5 bg-gray-700 rounded text-gray-300">Esc</kbd> {{ __('merge.cancel_shortcut') }}
-                    </p>
-                </div>
-                <div class="px-6 py-4 border-t border-gray-700 flex justify-end gap-3">
-                    <button type="button" @click="closeEditModal()"
-                        class="px-4 py-2 text-gray-400 hover:text-white transition">
-                        {{ __('common.cancel') }}
-                    </button>
-                    <button type="button" @click="saveEditModal()" :disabled="editModalBlocked" :title="editModalSaveTitle()"
-                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg transition">
-                        <i class="fas fa-check mr-1"></i> {{ __('common.save') }}
-                    </button>
-                </div>
-            </div>
-        </div>
 
         {{-- Tag Dropdown Menu (V = validate, A = invalidate, S = skip — same in every editor) --}}
         {{-- x-ref so the core can measure it and keep it inside the window (see

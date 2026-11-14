@@ -40,6 +40,7 @@ const linesOf = () => ({
 
 function windowEditor(lines, { format = 2, side = 'file' } = {}) {
     const core = editorCore({ view: 'test', termLabels: { termTextsChange: 'Texts that change: :count', termToReview: 'To review: :count', termFormCited: 'Used in texts: :count. Cannot be removed.' } });
+    core.$nextTick = (callback) => callback();
     core.termDictionary = () => (key) => lines[key];
     core.termFormat = () => format;
     core.termFile = () => lines;

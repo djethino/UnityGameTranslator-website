@@ -39,6 +39,7 @@ function editor({ labels = {}, dictionary = (key) => terms[key], format = 2 } = 
     const asked = [];
     core.termDictionary = (side) => { asked.push(side); return dictionary; };
     core.termFormat = () => format;
+    core.$nextTick = () => {}; // no DOM here: what is drawn is the HTML
     core.asked = asked;
     core._debouncedQuery = '';
     return core;

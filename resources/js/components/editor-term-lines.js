@@ -5,7 +5,7 @@
  * The rules are `rules/term-lines.js` (what a line is, what Apply writes) over `rules/term-finder.js` (where
  * the term is written, over the socle's operation): nothing here decides anything, it draws what they answer
  * and hands them the person's gestures. The window of the three edit screens is ONE component
- * (views/components/editor/term-window.blade.php), this is its half of the core.
+ * (views/components/editor/workspace.blade.php), this is its half of the core.
  *
  * The controller is immutable and big (a row per line): it lives in this closure, never in the reactive state,
  * and `termLinesVersion` is what the page watches.

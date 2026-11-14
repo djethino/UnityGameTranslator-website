@@ -120,11 +120,17 @@ export function editorWorkspace() {
 
         /** Escape leaves the top level, with what the window says before it leaves what waits in it. */
         escapeWorkspace(event) {
-            const top = stack.top(held.stack);
-            if (top === null || this.tagDropdown?.open) return;
+            if (stack.top(held.stack) === null || this.tagDropdown?.open) return;
 
             event.preventDefault?.();
             event.stopPropagation?.();
+            this.closeWorkspaceTop();
+        },
+
+        /** Escape, the backdrop, the way back of a narrow screen: the top level is left, and never more than it. */
+        closeWorkspaceTop() {
+            const top = stack.top(held.stack);
+            if (top === null) return;
             if (top.slot === 'term') this.closeTerm();
             else this.closeEditModal();
         },
