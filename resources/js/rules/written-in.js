@@ -11,13 +11,16 @@
  * One place is what `Find` would link; several are the person's to choose; none is « not found ».
  */
 
+import { tagSpans, touchesTag } from './markup.js';
+
 const overlaps = (taken, start, end) => taken.some(([from, to]) => start < to && end > from);
 
 /** Every place where `variant` stands in `text` at word edges. */
-function look(text, variant, casing, writing, into, glue) {
+function look(text, variant, casing, writing, into, glue, tags) {
     for (let at = text.indexOf(variant); at >= 0; at = at + 1 <= text.length ? text.indexOf(variant, at + 1) : -1) {
         const end = at + variant.length;
-        if (glue.edgeBefore(text, at) && glue.edgeAfter(text, end)) into.push({ writing, start: at, end, case: casing });
+        // A tag is not text: a place that touches one is no place (markup.js)
+        if (glue.edgeBefore(text, at) && glue.edgeAfter(text, end) && !touchesTag(tags, at, end)) into.push({ writing, start: at, end, case: casing });
     }
 }
 
@@ -34,6 +37,7 @@ export function writtenIn(text, writings, claimed, casing, glue) {
     if (text.includes('[!g*')) return [];
 
     const found = [];
+    const tags = tagSpans(text);
     const seen = new Set();
     writings.forEach((writing, w) => {
         const words = writing.words;
@@ -42,9 +46,9 @@ export function writtenIn(text, writings, claimed, casing, glue) {
 
         const up = casing.upperFirst(words);
         const low = casing.lowerFirst(words);
-        look(text, words, null, w, found, glue);
-        if (up !== words) look(text, up, 'upper-first', w, found, glue);
-        if (low !== words) look(text, low, 'lower-first', w, found, glue);
+        look(text, words, null, w, found, glue, tags);
+        if (up !== words) look(text, up, 'upper-first', w, found, glue, tags);
+        if (low !== words) look(text, low, 'lower-first', w, found, glue, tags);
     });
 
     // The longest first; as written before another writing's capital on the same words; the first writing; the place

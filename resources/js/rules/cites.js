@@ -13,6 +13,8 @@
  * costs its own length, not the number of terms.
  */
 
+import { tagSpans, touchesTag } from './markup.js';
+
 /** A key that is empty, or a template (it holds a closed slot), is no key. */
 const usable = (key) => key !== '' && !key.includes('[!L*');
 
@@ -75,6 +77,8 @@ export function cites(index, source, refused, glue) {
     if (index.termOf.has(source) || source.includes('[!L*')) return [];
 
     const found = [];
+    // A tag is not text: the words of one (a colour, a sprite's name) are no place, and a place touching one is refused
+    const tags = tagSpans(source);
     for (let i = 0; i < source.length; i++) {
         if (!glue.edgeBefore(source, i)) continue;
         let node = index.root;
@@ -83,6 +87,7 @@ export function cites(index, source, refused, glue) {
             node = node.next.get(source[k]);
             if (node === undefined) break;
             if (node.hits === null || !glue.edgeAfter(source, k + 1)) continue;
+            if (tags.length > 0 && touchesTag(tags, i, k + 1)) continue;
             for (const term of node.hits) found.push({ start: i, end: k + 1, term });
         }
     }
