@@ -1615,8 +1615,7 @@ class TranslationService
      * Sort every nested object so that key order cannot change a hash.
      *
      * ⚠ Lists keep their order: a font rule list is applied in sequence, so two files holding the
-     * same rules in a different order are genuinely two different files. ksort over a list whose
-     * keys are already 0..n leaves it exactly as it was.
+     * same rules in a different order are genuinely two different files. Only an object is sorted.
      */
     private function canonicalize(mixed $value): mixed
     {
@@ -1628,7 +1627,10 @@ class TranslationService
         foreach ($value as $key => $inner) {
             $out[$key] = $this->canonicalize($inner);
         }
-        ksort($out);
+        // A list keeps its order; an object is sorted by its keys as strings (see digest())
+        if (!array_is_list($out)) {
+            ksort($out, SORT_STRING);
+        }
 
         return $out;
     }
@@ -1703,9 +1705,13 @@ class TranslationService
      */
     public static function digest(array $hashData): string
     {
-        ksort($hashData);
+        // 🔴 Keys are STRINGS, compared byte by byte, as the mod does: "10" < "9" < "a". PHP turns a key
+        // made of digits into an integer, and a plain ksort then puts 9 before 10 (and "1e3" or "007"
+        // among numbers): the same file would hash differently here and in the game. Encoded as an
+        // object so that keys 0..n cannot turn the file into a list.
+        ksort($hashData, SORT_STRING);
 
-        return hash('sha256', json_encode($hashData, self::HASH_JSON_FLAGS));
+        return hash('sha256', json_encode((object) $hashData, self::HASH_JSON_FLAGS));
     }
 
     /**
