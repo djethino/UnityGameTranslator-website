@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\EditSessionToken;
 use App\Services\SsePublisher;
 use App\Services\TranslationService;
+use App\Support\LineEndings;
 use App\Support\TranslationFileKeys;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -315,7 +316,7 @@ class EditSessionController extends Controller
 
         // 🔴 Refused as a whole, before anything is written: see TranslationService::emptiesALine
         foreach ($request->input('selections', []) as $i => $sel) {
-            $key = $service->normalizeContent($sel['key']);
+            $key = LineEndings::toLf($sel['key']);
             if (TranslationFileKeys::writable($key, $content) && TranslationService::emptiesALine($sel, $content, $key)) {
                 return response()->json([
                     'message' => 'A line cannot be saved empty.',
@@ -327,7 +328,7 @@ class EditSessionController extends Controller
         $modifiedCount = 0;
         $modifiedKeys = [];
         foreach ($request->input('selections', []) as $sel) {
-            $key = $service->normalizeContent($sel['key']);
+            $key = LineEndings::toLf($sel['key']);
 
             // Metadata keys (_uuid, _game, _source, ...) must never be written
             // through selections: the mod reloads this file verbatim and a
@@ -368,7 +369,7 @@ class EditSessionController extends Controller
         // Deletions — same guard as selections: metadata keys are untouchable
         $deletedCount = 0;
         foreach ($request->input('deletions', []) as $delKey) {
-            $delKey = $service->normalizeContent($delKey);
+            $delKey = LineEndings::toLf($delKey);
             if (array_key_exists($delKey, $content) && TranslationFileKeys::isLineEntry($delKey, $content[$delKey])) {
                 unset($content[$delKey]);
                 $deletedCount++;

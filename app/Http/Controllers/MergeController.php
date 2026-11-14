@@ -8,6 +8,7 @@ use App\Notifications\BranchMerged;
 use App\Rules\ResourcesLink;
 use App\Services\SsePublisher;
 use App\Services\TranslationService;
+use App\Support\LineEndings;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
 use Illuminate\Http\Request;
@@ -350,7 +351,7 @@ class MergeController extends Controller
         if (!empty($selections)) {
             foreach ($selections as $sel) {
                 // Normalize line endings: \r\n -> \n (forms may convert line endings)
-                $key = $this->translationService->normalizeContent($sel['key']);
+                $key = LineEndings::toLf($sel['key']);
                 $value = $this->translationService->normalizeContent($sel['value']);
                 $tag = $sel['tag'];
                 $source = $sel['source'];
@@ -402,7 +403,7 @@ class MergeController extends Controller
         if (!empty($deletions)) {
             foreach ($deletions as $key) {
                 // Normalize line endings: \r\n -> \n
-                $key = $this->translationService->normalizeContent($key);
+                $key = LineEndings::toLf($key);
                 // Only delete non-metadata keys that exist
                 if (isset($content[$key]) && TranslationFileKeys::isLineEntry($key, $content[$key])) {
                     unset($content[$key]);
@@ -416,7 +417,7 @@ class MergeController extends Controller
         $tagChangedCount = 0;
         if (!empty($tagChanges)) {
             foreach ($tagChanges as $change) {
-                $key = $this->translationService->normalizeContent($change['key']);
+                $key = LineEndings::toLf($change['key']);
                 $newTag = $change['tag'];
                 $value = $this->translationService->normalizeContent($change['value']);
 

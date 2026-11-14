@@ -11,6 +11,7 @@ use App\Services\SsePublisher;
 use App\Services\TranslationService;
 use Illuminate\Http\Request;
 use App\Rules\ResourcesLink;
+use App\Support\LineEndings;
 use App\Support\OwnerTranslations;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
@@ -1425,14 +1426,14 @@ class TranslationController extends Controller
         $modifiedKeys = [];
 
         foreach ($request->input('selections', []) as $i => $sel) {
-            $emptyKey = $service->normalizeContent($sel['key']);
+            $emptyKey = LineEndings::toLf($sel['key']);
             if (TranslationFileKeys::writable($emptyKey, $result) && TranslationService::emptiesALine($sel, $result, $emptyKey)) {
                 return back()->withErrors(["selections.$i.value" => 'A line cannot be saved empty.']);
             }
         }
 
         foreach ($request->input('selections', []) as $sel) {
-            $key = $service->normalizeContent($sel['key']);
+            $key = LineEndings::toLf($sel['key']);
             // Metadata keys are never written through selections — same guard as the edit
             // session: a forged {v,t} object there would corrupt the file's lineage
             if (!TranslationFileKeys::writable($key, $result)) {
@@ -1470,7 +1471,7 @@ class TranslationController extends Controller
         }
 
         foreach ($request->input('deletions', []) as $delKey) {
-            $delKey = $service->normalizeContent($delKey);
+            $delKey = LineEndings::toLf($delKey);
             if (array_key_exists($delKey, $result) && TranslationFileKeys::isLineEntry($delKey, $result[$delKey])) {
                 unset($result[$delKey]);
             }
@@ -1560,7 +1561,7 @@ class TranslationController extends Controller
         // 🔴 Never an empty value written by hand over a line (TranslationService::emptiesALine);
         // the whole save is refused before anything is written.
         foreach ($request->input('selections', []) as $i => $sel) {
-            $emptyKey = $service->normalizeContent($sel['key']);
+            $emptyKey = LineEndings::toLf($sel['key']);
             if (TranslationFileKeys::writable($emptyKey, $content) && TranslationService::emptiesALine($sel, $content, $emptyKey)) {
                 return back()->withErrors(["selections.$i.value" => 'A line cannot be saved empty.']);
             }
@@ -1571,7 +1572,7 @@ class TranslationController extends Controller
         $modifiedCount = 0;
         $modifiedKeys = [];
         foreach ($request->input('selections', []) as $sel) {
-            $key = $service->normalizeContent($sel['key']);
+            $key = LineEndings::toLf($sel['key']);
             $value = $service->normalizeContent($sel['value']);
             $tag = $sel['tag'];
             $source = $sel['source'];
@@ -1601,7 +1602,7 @@ class TranslationController extends Controller
         // Apply deletions — metadata keys are untouchable (same rule as MergeController)
         $deletedCount = 0;
         foreach ($request->input('deletions', []) as $delKey) {
-            $delKey = $service->normalizeContent($delKey);
+            $delKey = LineEndings::toLf($delKey);
             if (array_key_exists($delKey, $content) && TranslationFileKeys::isLineEntry($delKey, $content[$delKey])) {
                 unset($content[$delKey]);
                 $deletedCount++;
