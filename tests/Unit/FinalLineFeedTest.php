@@ -21,6 +21,24 @@ class FinalLineFeedTest extends TestCase
         (new TranslationService())->parseAndValidate(json_encode(['_uuid' => "abc-123\n", 'Hello' => ['v' => 'Bonjour', 't' => 'H']]));
     }
 
+    public function test_a_lineage_is_letters_digits_and_dashes_and_nothing_else(): void
+    {
+        $door = fn (string $uuid) => (new TranslationService())->parseAndValidate(json_encode(['_uuid' => $uuid, 'Hello' => ['v' => 'Bonjour', 't' => 'H']]))['uuid'];
+
+        $this->assertSame('abc-123', $door('abc-123'));
+        $this->assertSame(str_repeat('a', 36), $door(str_repeat('a', 36)));
+
+        foreach (["abc\n", "abc\n\n", "a\nb", "\nabc", "abc\r\n", "abc\r", "abc\0", 'abc ', 'abc.json', 'a/b', '../x', 'abc%0A',
+            str_repeat('a', 36) . "\n", str_repeat('a', 37), "abc\x0B", "abc\x0C", "\u{FF21}bc", "abc\u{2028}", ''] as $refused) {
+            try {
+                $door($refused);
+                $this->fail('the door took ' . json_encode($refused));
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_a_main_hash_with_a_final_line_feed_is_no_hash(): void
     {
         $hash = str_repeat('a', 64);
