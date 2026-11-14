@@ -348,6 +348,7 @@ class MergeController extends Controller
         // Apply modifications
         $modifiedCount = 0;
         $modifiedKeys = [];
+        $answeredKeys = [];
         $conflicts = [];
         if (!empty($selections)) {
             foreach ($selections as $sel) {
@@ -395,7 +396,7 @@ class MergeController extends Controller
                 $content[$key] = TranslationService::rebuildEntry(
                     $content[$key] ?? null, $value, $tag, TranslationService::takenFields($sel));
                 $modifiedKeys[] = $key;
-                $modifiedCount++;
+                $answeredKeys[$key] = true;
             }
         }
 
@@ -436,6 +437,17 @@ class MergeController extends Controller
                 }
             }
         }
+
+        // 🔴 How many lines this merge CHANGED — not how many answers arrived. The page sends one entry
+        // per answered row, and the contested ones arrive answered by « keep the Main », written back as
+        // they were: counting the entries told 6 where the button said 3. A line counts when what it ends
+        // as is not what the Main held before, by the one rule every count on the site uses (the words,
+        // the tag AND the fields: MergeRules::same).
+        $modifiedCount = count(array_filter(
+            array_keys($answeredKeys),
+            fn ($key) => array_key_exists($key, $content)
+                && (!array_key_exists($key, $before) || !MergeRules::same($before[$key], $content[$key]))
+        ));
 
         // What any writer owes the file, asked of every line this merge rebuilt — before anything is
         // written (TranslationService::refusalOfWrite). The whole merge is refused, naming the line.
@@ -651,18 +663,11 @@ class MergeController extends Controller
         ]);
 
         // Build success message
-        $messages = [];
-        if ($modifiedCount > 0) {
-            $messages[] = "{$modifiedCount} modification(s)";
-        }
-        if ($deletedCount > 0) {
-            $messages[] = "{$deletedCount} suppression(s)";
-        }
-        if ($tagChangedCount > 0) {
-            $messages[] = "{$tagChangedCount} changement(s) de tag";
-        }
-        $successMessage = $messages
-            ? implode(' et ', $messages) . ' appliquée(s).'
+        // The same sentence the comparison screen says for the same fact (TranslationController), one
+        // number: the lines changed, the lines deleted and the tags set by hand.
+        $changes = $modifiedCount + $deletedCount + $tagChangedCount;
+        $successMessage = $changes > 0
+            ? trans_choice('merge_preview.save_success', $changes, ['count' => $changes])
             : null;
 
         // Preserve query parameters (sort, search, page, filters, branches)
