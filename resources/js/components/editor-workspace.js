@@ -54,6 +54,20 @@ export function editorWorkspace() {
             return under !== null && under.slot === slot;
         },
 
+        /**
+         * The field of the translation is as tall as what is typed in it (the very measure of its content), to the
+         * ceiling its CSS gives it: then it scrolls. Asked again when the text changes, when a level opens (the
+         * panel was not drawn, so it measured nothing) and when the window is resized (the lines wrap elsewhere).
+         */
+        fitField(field) {
+            if (!field) return;
+            this.$nextTick(() => {
+                if (field.offsetParent === null) return;
+                field.style.height = 'auto';
+                field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+            });
+        },
+
         // ── Opening ────────────────────────────────────────────────────
 
         /**

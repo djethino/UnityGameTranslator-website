@@ -1,29 +1,38 @@
 @props(['translate' => null])
 {{-- The editing workspace (translation-editor.js, editor-workspace.js, rules/edit-stack.js): ONE overlay for the
      edit window of a line, the window of a term and the field of a description, opened from one another. The
-     levels are a stack; the top is drawn on the LEFT, the one it was opened from at its RIGHT (inert: a click on
-     it goes back to it). Where the two do not fit, only the top is drawn and its header names the way back.
+     levels are a stack; what is opened is drawn AFTER what it was opened from, in the reading direction of the
+     page: at the RIGHT in a page that reads left to right, at the left in one that reads right to left (a flex
+     row follows `dir`, so `order-last` is the end of the line in both). The level it was opened from stays at its
+     other side, inert: a click on it goes back to it. Where the two do not fit, only the top is drawn and its
+     header names the way back (rules/edit-stack.js `TOP_PANEL_AT`, held to this file by a test).
 
      🔴 The widths are the content's, not the screen's: a panel holds a readable line of text, 26 rem; two
      panels and the gap between them are 54 rem (rules/edit-stack.js `TWO_PANELS_REM`, held to this file by a
      test). The overlay is a container named `ws`; a panel is a container named `panel`: whatever is wider
      than 54 rem of its panel puts the source and the translation of a line next to each other.
 
-     Each panel has a fixed header and footer and a body that scrolls on its own (`min-h-0` is what lets a flex
-     child shrink below its content). `$translate`, given by the screen that has the game's AI, is the label
+     🔴 A panel is as TALL as what it holds, up to the height there is (`max-h-full`, centred): a line of three words
+     is not a box the height of the screen. Its body scrolls on its own when the content is taller (`min-h-0` is what
+     lets a flex child shrink below its content); the header and the footer stay. It is as WIDE as its content can be
+     read: 64 rem for a line, 72 rem for a term, never the whole screen. The field of the translation grows with
+     what is typed in it (`fitField`) and the source, beside it or above it, has the very same letters and line
+     height, so the two read line against line.
+
+     Each panel has a fixed header and footer. `$translate`, given by the screen that has the game's AI, is the label
      of the button that asks it for a term's word. The three edit screens draw this one component. --}}
 <div x-show="workspaceDepth > 0" x-cloak data-workspace
      class="fixed inset-0 z-50 bg-black/70 p-2 sm:p-4 @container/ws"
      role="dialog" aria-modal="true"
      @click.self="closeWorkspaceTop()"
      @keydown="workspaceTab($event, $el)">
-    <div class="mx-auto flex h-full w-full max-w-[96rem] gap-8 justify-center">
+    <div class="pointer-events-none mx-auto flex h-full w-full max-w-[96rem] items-center justify-center gap-4">
 
         {{-- ── A term ─────────────────────────────────────────────────── --}}
         <section x-show="termWindow.open" x-cloak data-panel="term"
                  :inert="!workspaceTopIs('term')"
-                 :class="workspaceTopIs('term') ? 'order-first flex' : (workspaceUnderIs('term') ? 'order-last hidden @min-[54rem]/ws:flex' : 'hidden')"
-                 class="relative min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl">
+                 :class="workspaceTopIs('term') ? 'order-last flex' : (workspaceUnderIs('term') ? 'order-first hidden @min-[54rem]/ws:flex' : 'hidden')"
+                 class="pointer-events-auto relative max-h-full w-full min-w-0 max-w-[72rem] flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl">
             <button type="button" x-show="!workspaceTopIs('term')" x-cloak @click="returnToUnder()" aria-label="{{ __('common.back') }}"
                     class="absolute inset-0 z-10 cursor-pointer bg-gray-900/40 hover:bg-gray-900/20"></button>
             <div class="shrink-0 border-b border-gray-700 px-4 py-3 sm:px-6 sm:py-4">
@@ -281,8 +290,8 @@
         {{-- ── A line, or a field that is not a line (a description) ───── --}}
         <section x-show="editModal.open" x-cloak data-panel="edit"
                  :inert="!workspaceTopIs('edit')"
-                 :class="workspaceTopIs('edit') ? 'order-first flex' : (workspaceUnderIs('edit') ? 'order-last hidden @min-[54rem]/ws:flex' : 'hidden')"
-                 class="relative min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl"
+                 :class="workspaceTopIs('edit') ? 'order-last flex' : (workspaceUnderIs('edit') ? 'order-first hidden @min-[54rem]/ws:flex' : 'hidden')"
+                 class="pointer-events-auto relative max-h-full w-full min-w-0 max-w-[64rem] flex-col overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl"
                  @keydown.ctrl.enter="saveEditModal()">
             <button type="button" x-show="!workspaceTopIs('edit')" x-cloak @click="returnToUnder()" aria-label="{{ __('common.back') }}"
                     class="absolute inset-0 z-10 cursor-pointer bg-gray-900/40 hover:bg-gray-900/20"></button>
@@ -298,17 +307,20 @@
                     {{-- The source, WHOLE and with its line breaks, never subject to the display switch: this is the
                          reference you match while typing, and a translation is expected to keep the original's
                          breaks. It scrolls with the panel, so a long text is never cut. --}}
-                    <p class="break-words whitespace-pre-wrap font-mono text-sm text-gray-400" x-safe-html="lineHtml(editModal.key)"
+                    <p class="break-words whitespace-pre-wrap rounded-lg border border-transparent bg-gray-900/40 px-4 py-3 text-base leading-6 text-gray-200"
+                       x-safe-html="lineHtml(editModal.key)"
                        @mouseup="noteSelection($event, 'modal-key')" @keyup="noteSelection($event, 'modal-key')"></p>
                     <div class="min-w-0">
                         {{-- x-model must target a TOP-LEVEL property: the Alpine CSP build prohibits property
                              assignments (editModal.value = x) --}}
                         <textarea
-                            id="editModalTextarea"
+                            id="editModalTextarea" x-ref="editField"
                             x-model="editModalValue"
+                            x-effect="fitField($refs.editField, editModalValue, workspaceVersion)"
+                            @resize.window="fitField($refs.editField)"
                             @select="noteLineEditSelection($event)" @keyup="noteLineEditSelection($event)" @mouseup="noteLineEditSelection($event)"
                             :dir="textDirection(editModalValue)"
-                            class="h-48 w-full resize-y rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                            class="block min-h-[6.5rem] max-h-[min(60vh,40rem)] w-full resize-none overflow-y-auto rounded-lg border border-gray-600 bg-gray-900 px-4 py-3 text-base leading-6 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
                             placeholder="{{ __('merge.enter_translation') }}"
                         ></textarea>
                         <x-editor.line-edit />

@@ -841,6 +841,19 @@ test('a sentence the file would refuse is not offered for saving: the window say
     assert.deepEqual(core.editedValues, {}, 'nothing was staged');
 });
 
+test('the field of the translation is as tall as its text, measured when it is drawn', async () => {
+    const core = await workspace(linesOf());
+    const field = { offsetParent: {}, style: {}, scrollHeight: 266, offsetHeight: 98, clientHeight: 96 };
+
+    core.fitField(field);
+    assert.equal(field.style.height, '268px', 'its content and its borders');
+
+    const hidden = { offsetParent: null, style: { height: '40px' }, scrollHeight: 0, offsetHeight: 0, clientHeight: 0 };
+    core.fitField(hidden);
+    assert.equal(hidden.style.height, '40px', 'a panel not drawn measures nothing: left as it was');
+    core.fitField(null);
+});
+
 test('a form the sentence being edited links to cannot be removed from the term opened over it, and the sentence is never refused for it', async () => {
     const lines = linesOf();
     lines['Star Coin'].forms.f3 = 'des pièces';

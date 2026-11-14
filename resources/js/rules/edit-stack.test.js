@@ -100,6 +100,16 @@ test('the layout is the content: two panels from 54 rem, one panel wide enough f
     assert.deepEqual(stack.layout(2 * 864, 1, 32), { panels: 1, sideBySide: true }, 'a larger root size moves the numbers with it');
 });
 
+test('what is opened is drawn after what it was opened from, in the reading direction: the workspace says it', () => {
+    assert.equal(stack.TOP_PANEL_AT, 'end');
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const workspace = fs.readFileSync(path.join(here, '..', '..', 'views', 'components', 'editor', 'workspace.blade.php'), 'utf8');
+    for (const slot of ['term', 'edit']) {
+        assert.ok(workspace.includes(`workspaceTopIs('${slot}') ? 'order-last flex' : (workspaceUnderIs('${slot}') ? 'order-first hidden`), `the ${slot} panel: the top last, the one under it first`);
+    }
+    assert.ok(!workspace.includes('order-first flex'), 'never the top first');
+});
+
 test('the workspace names the same width as the layout rule', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const workspace = path.join(here, '..', '..', 'views', 'components', 'editor', 'workspace.blade.php');

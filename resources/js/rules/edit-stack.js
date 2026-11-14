@@ -26,6 +26,12 @@ export const GAP_REM = 2;
 /** Two panels side by side, or one panel wide enough to put a source and its translation side by side. */
 export const TWO_PANELS_REM = 2 * PANEL_REM + GAP_REM;
 
+/**
+ * Where the level on top is drawn: at the END of the row, in the reading direction of the page (the right of a page
+ * that reads left to right) — what is opened is read after what it was opened from. The level under it is at the start.
+ */
+export const TOP_PANEL_AT = 'end';
+
 export const KINDS = Object.freeze(['line', 'term', 'scope']);
 
 /** The place of the page a sort of level lives in: a line and a scope share the edit window's. */
