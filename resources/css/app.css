@@ -4,6 +4,8 @@
    for ever, and the search icon of the upload form never hid. A class written on an icon must win. */
 @import '@fortawesome/fontawesome-free/css/all.css' layer(components);
 @import 'flag-icons/css/flag-icons.min.css';
+/* How a thing that opens or closes moves, in one place (@pop, app/Support/Pop.php) */
+@import './ui-motion.css';
 
 /* Override FontAwesome font-display: block → swap (avoid render-blocking) */
 @font-face { font-family: "Font Awesome 7 Free"; font-style: normal; font-weight: 400; font-display: swap; src: url("@fortawesome/fontawesome-free/webfonts/fa-regular-400.woff2") format("woff2"); }

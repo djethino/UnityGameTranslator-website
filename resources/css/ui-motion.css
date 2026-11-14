@@ -1,0 +1,84 @@
+/*
+ * How a thing that opens or closes moves — ONE place (the user, 2026-11-14: « on a rien de mutualisé pour les
+ * ouvertures de panels ? »). The directive `@pop('menu' | 'slide' | 'fade' | 'pane')` (app/Support/Pop.php) writes the
+ * Alpine transition attributes of a family; the classes below are what those attributes name.
+ *
+ * 🔴 Only `opacity` and `transform`: nothing here changes the layout or asks for a paint at each frame. A HEIGHT
+ * is never animated (a field that grows with its text would lag behind the caret).
+ *
+ * 🔴 No media query in this file. The answer of the system (« reduce motion ») is read by ambient/motion.js and
+ * written on the root by ambient/ui-motion.js as `data-motion="calm"` or `"full"`; a second reading here would be a
+ * second place to disagree. In calm mode nothing MOVES: the same fade, shorter, and no travel.
+ *
+ * The meaning is the Manager's `Motion.Arrive` (rise of 8 px, ease-out, 140-160 ms): « what you look at has been
+ * replaced ». A panel that comes from the SIDE says where it comes from; `--ui-dir` turns every lateral travel
+ * around under `dir="rtl"`. This is a functional movement, not a decoration: no setting of the profile touches it,
+ * only the system's request for less.
+ */
+:root {
+    --ui-duration: 160ms;
+    --ui-leave-duration: 120ms;
+    --ui-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --ui-rise: 0.5rem;
+    --ui-slide: 1.5rem;
+    --ui-scale: 0.95;
+    --ui-dir: 1;
+}
+
+html[dir="rtl"] {
+    --ui-dir: -1;
+}
+
+html[data-motion="calm"] {
+    --ui-duration: 100ms;
+    --ui-leave-duration: 100ms;
+    --ui-rise: 0rem;
+    --ui-slide: 0rem;
+    --ui-scale: 1;
+}
+
+.ui-enter {
+    transition: opacity var(--ui-duration) var(--ui-ease), transform var(--ui-duration) var(--ui-ease);
+}
+
+.ui-leave {
+    transition: opacity var(--ui-leave-duration) var(--ui-ease), transform var(--ui-leave-duration) var(--ui-ease);
+}
+
+.ui-rest {
+    opacity: 1;
+    transform: none;
+}
+
+/* A menu that hangs from what opened it */
+.ui-from-menu {
+    opacity: 0;
+    transform: scale(var(--ui-scale));
+}
+
+/* A sheet that comes down from the bar */
+.ui-from-slide {
+    opacity: 0;
+    transform: translateY(calc(var(--ui-rise) * -1));
+}
+
+/* A veil */
+.ui-from-fade {
+    opacity: 0;
+}
+
+/* A panel of the workspace: from below when it is the first, from the END of the row (the right in a page that
+   reads left to right) when it is opened from another, from the START when the one under it comes back. The page
+   says which with `data-from` on the workspace (editor-workspace.js). */
+.ui-from-pane {
+    opacity: 0;
+    transform: translateY(var(--ui-rise));
+}
+
+[data-workspace][data-from="end"] .ui-from-pane {
+    transform: translateX(calc(var(--ui-slide) * var(--ui-dir)));
+}
+
+[data-workspace][data-from="start"] .ui-from-pane {
+    transform: translateX(calc(var(--ui-slide) * var(--ui-dir) * -1));
+}

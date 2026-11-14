@@ -117,7 +117,10 @@ function publish() {
 
 query.addEventListener('change', publish);
 
-/** Does the visitor's system ask for less motion? Shown on the settings screen, not acted on here. */
+/**
+ * Does the visitor's system ask for less motion? Shown on the settings screen, and the one answer the interface's
+ * own opening and closing obeys (ambient/ui-motion.js): none of the three settings above touches that movement.
+ */
 export function systemAsksReduced() {
     return query.matches;
 }

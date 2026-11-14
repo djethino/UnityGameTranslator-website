@@ -268,6 +268,10 @@ startRubberBand();
 import { startSiteBar } from './site-bar.js';
 startSiteBar();
 
+// How what opens and closes answers the system's request for less motion (ambient/ui-motion.js)
+import { startUiMotion } from './ambient/ui-motion.js';
+startUiMotion();
+
 // F: Stats counter ramping — any element with [data-counter] gets its number
 // animated from 0 to its final value on first viewport entry. Source value
 // is parsed from data-counter (preferred) or from the existing textContent.

@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // @pop('menu'): the transition attributes of a family of movement, written in one place (App\Support\Pop)
+        Blade::directive('pop', fn (string $family) => "<?php echo \App\Support\Pop::attributes($family); ?>");
+
         // Force HTTPS in production
         if (app()->environment('production')) {
             URL::forceScheme('https');
