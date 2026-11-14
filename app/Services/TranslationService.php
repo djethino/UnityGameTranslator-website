@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Translation;
+use App\Support\KeyOrder;
 use App\Support\LineEndings;
 use App\Support\LineFields;
 use App\Support\LineMarkers;
@@ -1629,7 +1630,7 @@ class TranslationService
         }
         // A list keeps its order; an object is sorted by its keys as strings (see digest())
         if (!array_is_list($out)) {
-            ksort($out, SORT_STRING);
+            $out = KeyOrder::sorted($out);
         }
 
         return $out;
@@ -1705,11 +1706,10 @@ class TranslationService
      */
     public static function digest(array $hashData): string
     {
-        // 🔴 Keys are STRINGS, compared byte by byte, as the mod does: "10" < "9" < "a". PHP turns a key
-        // made of digits into an integer, and a plain ksort then puts 9 before 10 (and "1e3" or "007"
-        // among numbers): the same file would hash differently here and in the game. Encoded as an
-        // object so that keys 0..n cannot turn the file into a list.
-        ksort($hashData, SORT_STRING);
+        // 🔴 Keys in the socle's order — UTF-16 code units, as text (App\Support\KeyOrder): a plain ksort
+        // read 9 before 10 and, with SORT_STRING, the bytes of UTF-8: the same file hashed differently here
+        // and in the game. Encoded as an object so that keys 0..n cannot turn the file into a list.
+        $hashData = KeyOrder::sorted($hashData);
 
         return hash('sha256', json_encode((object) $hashData, self::HASH_JSON_FLAGS));
     }

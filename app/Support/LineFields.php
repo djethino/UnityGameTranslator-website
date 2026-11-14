@@ -11,16 +11,16 @@ namespace App\Support;
  * and it is the FIXED order, never the file's own:
  *
  *   1. `term`    — `true`, only when true.
- *   2. `forms`   — an object, ids sorted BY BYTE.
- *   3. `use`     — an object, template ids sorted by byte; a value is a form, a form per class
- *                  (an object, classes sorted by byte) or null when it holds nothing.
- *   4. `class`   — an object, template ids sorted by byte.
+ *   2. `forms`   — an object, ids in the socle's key order (KeyOrder).
+ *   3. `use`     — an object, template ids in the socle's key order (KeyOrder); a value is a form, a form per class
+ *                  (an object, classes in that order) or null when it holds nothing.
+ *   4. `class`   — an object, template ids in the socle's key order (KeyOrder).
  *   5. `oracle`  — a string, only when not empty.
  *   6. `links`   — an array in the line's own order (the position is the N of `[!g*N]`); each
  *                  link writes `to`, `form`, `case`, `by`, `was`, `own` in that order, only those held
  *                  (`own`: the writing of THIS sentence alone, when a person kept the link but wrote the
  *                  term otherwise here).
- *   7. `unlinked`— an array of `{"to": …}` sorted by byte on `to`.
+ *   7. `unlinked`— an array of `{"to": …}` in the socle's key order on `to`.
  *
  * Nothing here knows what an id looks like: they are opaque strings the corpus gives, so a change
  * of their shape in the socle moves the vectors and not this class.
@@ -101,7 +101,7 @@ final class LineFields
     }
 
     /**
-     * An object of strings, keys sorted by byte; null when it is not one. `[]` is the empty
+     * An object of strings, keys in the socle's order; null when it is not one. `[]` is the empty
      * object (and the empty list): held as nothing.
      *
      * @return array<string, string>|null
@@ -193,9 +193,7 @@ final class LineFields
             }
             $keys[] = $item['to'];
         }
-        sort($keys, SORT_STRING);
-
-        return array_map(fn (string $to) => ['to' => $to], $keys);
+        return array_map(fn (string $to) => ['to' => $to], KeyOrder::sortedTexts($keys));
     }
 
     /**
@@ -204,10 +202,8 @@ final class LineFields
      */
     private static function byteSorted(array $map): array
     {
-        // SORT_STRING compares the keys as strings, byte by byte — "1" < "10" < "2", never 1 < 2 < 10.
-        ksort($map, SORT_STRING);
-
-        return $map;
+        // As text, by UTF-16 code unit — "1" < "10" < "2", never 1 < 2 < 10 (App\Support\KeyOrder).
+        return KeyOrder::sorted($map);
     }
 
     /** Keeps an object an object once encoded, whatever its keys look like. */

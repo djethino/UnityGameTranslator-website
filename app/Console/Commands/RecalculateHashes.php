@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Translation;
+use App\Support\KeyOrder;
 use Illuminate\Console\Command;
 
 class RecalculateHashes extends Command
@@ -32,6 +33,9 @@ class RecalculateHashes extends Command
                 break;
             }
         }
+        if (is_array($json) && self::unitOrderDiffersFromByteOrder($json)) {
+            $why[] = 'keys beyond the basic plane (order)';
+        }
         if (preg_match('/\x{2028}|\x{2029}|\\\\u202[89]/u', $raw) === 1) {
             $why[] = 'U+2028 or U+2029';
         }
@@ -40,6 +44,27 @@ class RecalculateHashes extends Command
         }
 
         return $why;
+    }
+
+    /** Whether, anywhere in the file, ordering keys by UTF-16 unit gives another order than by UTF-8 byte. */
+    private static function unitOrderDiffersFromByteOrder(array $value): bool
+    {
+        if (!array_is_list($value)) {
+            $keys = array_map('strval', array_keys($value));
+            $byBytes = $keys;
+            sort($byBytes, SORT_STRING);
+            $byUnits = array_map('strval', array_keys(KeyOrder::sorted(array_flip($keys))));
+            if ($byBytes !== $byUnits) {
+                return true;
+            }
+        }
+        foreach ($value as $inner) {
+            if (is_array($inner) && self::unitOrderDiffersFromByteOrder($inner)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function handle(): int

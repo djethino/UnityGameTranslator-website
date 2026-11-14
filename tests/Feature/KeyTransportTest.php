@@ -86,21 +86,40 @@ class KeyTransportTest extends TestCase
     }
 
     /**
-     * ⚠ Waiting for the socle's vector (2026-11-14): is the mod's order the UTF-8 BYTES of the key or its
-     * UTF-16 CODE UNITS? They differ when a key begins outside the basic plane (an emoji, D83D…) and
-     * another with U+E000–U+FFFF (a full-width "！", FF01): bytes put "！" first, code units the emoji.
-     * The socle's working copy of its reference script already sorts by code units. Hashes from it:
-     *   by code units  661fec94f4f3c0b1a36a9c12fe832846f16ae3958aca4a942e3bde8ad95d433b
-     *   by UTF-8 bytes bb9c4f44b481ccbb30b144b2429b83322dadad71c4383fe448ca619a72d365e7
-     * Unskip with the hash of the vector that arrives; `digest` sorts bytes today (SORT_STRING).
+     * The order is UTF-16 CODE UNITS (C# StringComparer.Ordinal — `x-hash-key-order` in the socle's
+     * schema), not UTF-8 bytes: they differ when a key starts beyond the basic plane (an emoji, D83D…)
+     * and another in U+E000–U+FFFF (private use, full-width "！"): the emoji comes FIRST in code units,
+     * LAST in bytes. Hashes from the socle's reference script (common/tools/format2-hash-reference.py).
      */
-    public function test_the_hash_orders_keys_outside_the_basic_plane_like_the_mod_does(): void
+    public function test_the_hash_orders_keys_by_utf16_code_unit_like_the_mod_does(): void
     {
+        $file = ['_uuid' => 'u4', 'A' => ['v' => 'a', 't' => 'H'], "\u{1F600}" => ['v' => 'e', 't' => 'H'],
+            "\u{FF01}" => ['v' => 'f', 't' => 'H'], "\u{E000}" => ['v' => 'p', 't' => 'H']];
 
-        $file = ['_uuid' => 'u3', 'a' => ['v' => 'a', 't' => 'H'], "\u{FF01}" => ['v' => 'plein', 't' => 'H'], "\u{1F600}" => ['v' => 'emoji', 't' => 'H']];
-
-        $this->assertSame('661fec94f4f3c0b1a36a9c12fe832846f16ae3958aca4a942e3bde8ad95d433b', (new TranslationService())->computeHash($file));
+        $this->assertSame('28b2bed3c8362d952835f99e2925c9fdaa735fac7220ecd1d741c1a56f6da8d6', (new TranslationService())->computeHash($file));
     }
+
+    public function test_the_inner_levels_of_a_line_follow_the_same_order(): void
+    {
+        // forms, use (and its per-class object), class and unlinked, each written in the order bytes would give
+        $file = ['_uuid' => 'u5', 'Word' => ['v' => 'Mot', 't' => 'H', 'term' => true,
+            'forms' => ["\u{FF01}" => 'ff', "\u{1F600}" => 'em', 'f1' => 'x'],
+            'use' => ["\u{FF01}" => 'a', "\u{1F600}" => ["\u{E000}" => 'p', 'q' => 'q']],
+            'class' => ["\u{FF01}" => 'n', "\u{1F600}" => 'm'],
+            'unlinked' => [['to' => "\u{FF01}"], ['to' => "\u{1F600}"], ['to' => 'Z']]]];
+
+        $this->assertSame('ad08075181f9e79af7369a2c91e6f6a1be76b43ccc4cf762eda8f91c57493500', (new TranslationService())->computeHash($file));
+    }
+
+    public function test_the_order_of_a_text_that_is_not_valid_utf8_is_defined_and_raises_nothing(): void
+    {
+        // json_decode never hands such a key over; the order is total all the same (a bad byte reads as "?")
+        $sorted = \App\Support\KeyOrder::sorted(['b' => 1, "\xC3\x28" => 2, "\xC3" => 3, 'a' => 4]);
+
+        $this->assertCount(4, $sorted, 'no key is lost');
+        $this->assertSame(['a', 'b'], array_values(array_filter(array_keys($sorted), fn ($k) => in_array($k, ['a', 'b'], true))));
+    }
+
 
     public function test_a_file_of_digit_keys_is_written_back_as_it_came_in_the_same_order(): void
     {

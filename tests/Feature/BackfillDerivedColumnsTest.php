@@ -197,4 +197,14 @@ class BackfillDerivedColumnsTest extends TestCase
             ->expectsOutputToContain("#{$plain->id}: would change file_hash")
             ->assertSuccessful();
     }
+
+    public function test_a_dry_run_names_keys_beyond_the_basic_plane(): void
+    {
+        $mixed = $this->makeTranslation(["\u{1F600}" => ['v' => 'e', 't' => 'H'], "\u{FF01}" => ['v' => 'f', 't' => 'H'], 'A' => ['v' => 'a', 't' => 'H']]);
+        $mixed->forceFill(['file_hash' => 'old-rule'])->saveQuietly();
+
+        $this->artisan('translations:recalculate-hashes', ['--dry-run' => true])
+            ->expectsOutputToContain("#{$mixed->id}: would change file_hash and content_hash — the file holds: keys beyond the basic plane (order)")
+            ->assertSuccessful();
+    }
 }
