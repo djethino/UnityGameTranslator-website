@@ -1903,50 +1903,25 @@ document.addEventListener('alpine:init', () => {
         },
 
         /**
-         * 🔴 Answered is not CHANGED — the same distinction the description block already makes.
-         *
-         * Every contested row arrives answered, and since a tie is answered by holding the Main,
-         * counting the mere presence of an answer put a modification on rows that write the line
-         * back unchanged. So the question is what the row WOULD write, against what the Main
-         * already holds.
+         * Does this row change the Main? The one calculation behind the counter, Save, the « modified
+         * only » filter and the row's revert control — `rowModified` (rules/row-answer.js): answered is
+         * not changed, and a line taken from a contribution is taken whole, so a field that differs (the
+         * grid's « Forms differ ») is a change like another word.
          */
         isRowModified(key) {
-            if (this.editedValues[key] !== undefined) return true;
-            if (key in this.tagChanges) return true;
-            if (this.isDeleted(key)) return true;
-
-            const writes = this.answerWrites(key);
-            if (!writes) return false;
-
-            const own = this.mainData[key];
-            // A line the Main does not hold at all: taking it adds one.
-            if (own === undefined) return true;
-
-            return writes.value !== this.getValue(own) || writes.tag !== this.getTag(own);
-        },
-
-        /**
-         * What this row would be written as — the client's side of
-         * TranslationService::resolveMergedTag, and it has to stay its mirror.
-         *
-         * ⚠ `auto` is what tells a held answer from a claimed one, and the server reads it the same
-         * way (`claimed: !auto` in MergeController): only a CLAIMED `A` becomes a `V`.
-         */
-        answerWrites(key) {
             const sel = this.selections[key];
-            if (!sel) return null;
 
-            const tagged = this.tagChanges[key];
-            const source = tagged ? 'tagchange' : sel.source;
-            const tag = tagged ? tagged.newTag : sel.tag;
-            const value = sel.source === 'manual'
-                ? (this.editedValues[key] ?? sel.value)
-                : sel.value;
-
-            if (source === 'tagchange' || tag === 'M' || tag === 'S') return { value, tag };
-            if (source === 'manual') return { value, tag: 'H' };
-
-            return { value, tag: tag === 'A' && sel.auto !== true ? 'V' : tag };
+            return window.UGT.rowModified({
+                selection: sel,
+                tagChange: this.tagChanges[key],
+                editedValue: this.editedValues[key],
+                editedFields: this.editedFields[key],
+                deleted: this.isDeleted(key),
+                own: this.mainData[key],
+                ownFormat: this.termFormat('main'),
+                taken: sel ? this.entryOf(key, sel.source) : undefined,
+                takenFormat: sel ? this.termFormat(sel.source) : 1,
+            });
         },
 
         get deleteCount() {

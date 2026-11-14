@@ -149,7 +149,15 @@ class EditorScreensMountTest extends TestCase
         $data = $this->actingAs($owner)->getJson(route('translations.merge.data', ['uuid' => $main->file_uuid]) . '?mode=merge&branches[]=' . $branch->id);
         $data->assertOk();
 
-        $this->assertMounted($this->mount('merge', $page->getContent(), $data->json(), '/merge/data'), 70);
+        $verdict = $this->mount('merge', $page->getContent(), $data->json(), '/merge/data');
+        $this->assertMounted($verdict, 70);
+
+        // The dead end: the one answer a row that differs only by its forms or links can be given is
+        // taking the contribution's column — and that has to count, or Save stays disabled
+        $counted = $verdict['fieldsOnlyCounted'] ?? null;
+        $this->assertNotNull($counted, 'the fixture holds a row that differs only by its fields: ' . json_encode($verdict['errors'] ?? []));
+        $this->assertTrue($counted['modified'], 'a line taken for its forms or links is a change: ' . json_encode($counted));
+        $this->assertSame($counted['before'] + 1, $counted['after'], 'and the counter that enables Save moves by one: ' . json_encode($counted));
     }
 
     public function test_the_comparison_mounts_with_the_showcase_and_every_binding_evaluates(): void

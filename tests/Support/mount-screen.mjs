@@ -76,6 +76,7 @@ globalThis.fetch = async (url) => {
 const rules = (name) => import(pathToFileURL(path.join(root, 'resources/js/rules', name)).href);
 const { composeEditor, normalizeLineEndings } = await import(pathToFileURL(path.join(root, 'resources/js/components/translation-editor.js')).href);
 const { isLineEntry, lineFields, takenLine } = await rules('translation-file.js');
+const { rowModified } = await rules('row-answer.js');
 const { makeCasing } = await rules('casing.js');
 const { makeNamesFold } = await rules('names-fold.js');
 const { makeWordGlue } = await rules('word-glue.js');
@@ -83,7 +84,7 @@ const corpus = (name) => JSON.parse(fs.readFileSync(path.join(root, 'resources/c
 
 let loads = { casing: 0, glue: 0 };
 globalThis.UGT = {
-    composeEditor, normalizeLineEndings, isLineEntry, lineFields, takenLine,
+    composeEditor, normalizeLineEndings, isLineEntry, lineFields, takenLine, rowModified,
     loadCasing: () => { loads.casing++; return Promise.resolve(makeCasing(corpus('first-letter.json'))); },
     loadNamesFold: () => Promise.resolve(makeNamesFold(corpus('simple-capital.json'))),
     loadWordGlue: () => { loads.glue++; return Promise.resolve(makeWordGlue(corpus('word-glue.json'))); },
@@ -337,6 +338,27 @@ if (side !== null && typeof component.workspaceDepth === 'number' && typeof comp
     }
 }
 
-console.log(JSON.stringify({ screen: bundle.screen, name, loaded: component.loaded === true, rows: (component.filteredKeys ?? []).length, keys: (component.allKeys ?? []).length, filters: component.filters, expressions: found.length, evaluated, errors, loads, termWindows, termLines, maxDepth, leftBy, depthAtEnd: component.workspaceDepth }));
+// ── the merge counter, on the one answer a person can give to a row that differs only by its fields ──────
+// Same words, same tag, another form or link: the grid says « Forms differ », and taking that column writes the
+// whole line. If the counter does not count it, Save stays disabled and the contribution cannot be taken.
+let fieldsOnlyCounted = null;
+if (typeof component.select === 'function' && Array.isArray(component.branches) && component.branches.length > 0 && typeof component.totalChanges === 'number') {
+    const branch = component.branches[0];
+    const fieldsOf = (entry) => JSON.stringify(Object.fromEntries(Object.entries(entry ?? {}).filter(([k]) => !['v', 't', 'i'].includes(k))));
+    const key = Object.keys(branch.content).find((k) => {
+        const own = component.mainData[k];
+        const theirs = branch.content[k];
+        return own && typeof own === 'object' && typeof theirs === 'object' && own.v === theirs.v && (own.t || 'A') === (theirs.t || 'A') && fieldsOf(own) !== fieldsOf(theirs);
+    });
+    if (key !== undefined) {
+        for (const k of Object.keys(component.selections)) delete component.selections[k];
+        for (const k of Object.keys(component.tagChanges)) delete component.tagChanges[k];
+        const before = component.totalChanges;
+        component.select(key, 'branch_' + branch.id);
+        fieldsOnlyCounted = { key, before, after: component.totalChanges, modified: component.isRowModified(key) };
+    }
+}
+
+console.log(JSON.stringify({ fieldsOnlyCounted, screen: bundle.screen, name, loaded: component.loaded === true, rows: (component.filteredKeys ?? []).length, keys: (component.allKeys ?? []).length, filters: component.filters, expressions: found.length, evaluated, errors, loads, termWindows, termLines, maxDepth, leftBy, depthAtEnd: component.workspaceDepth }));
 // The page sets timers of its own (polling, debounce): the answer is given, the process ends
 process.exit(0);

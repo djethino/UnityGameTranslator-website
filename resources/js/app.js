@@ -112,10 +112,11 @@ import { createViewer } from './components/translation-viewer.js';
 import { attachGamePicker, pickOf } from './components/game-picker.js';
 // Which entries of a file are lines — one rule, held to the corpus (rules/translation-file.js).
 import { isLineEntry, lineFields, takenLine } from './rules/translation-file.js';
+import { rowModified } from './rules/row-answer.js';
 import { loadCasing } from './rules/casing.js';
 import { loadWordGlue } from './rules/word-glue.js';
 import { loadNamesFold } from './rules/names-fold.js';
-window.UGT = { composeEditor, normalizeLineEndings, createLiveSync, createViewer, attachGamePicker, pickOf, isLineEntry, lineFields, takenLine, loadCasing, loadWordGlue, loadNamesFold };
+window.UGT = { composeEditor, normalizeLineEndings, createLiveSync, createViewer, attachGamePicker, pickOf, isLineEntry, lineFields, takenLine, rowModified, loadCasing, loadWordGlue, loadNamesFold };
 
 // Flowing text or line breaks. The three editors get it by composing the editor
 // core; this registration is for any other screen that lists translation lines
