@@ -84,6 +84,7 @@ class CorpusTest extends TestCase
             'merge/contribution_wins' => fn (array $in) => TranslationService::contributionWins($in['main'], $in['contribution']),
             'merge/same' => fn (array $in) => MergeRules::same($in['a'], $in['b']),
             'merge/same_formats' => fn (array $in) => MergeRules::sameFormats($in['a'], $in['a_format'], $in['b'], $in['b_format']),
+            'merge/terms_that_differ' => fn (array $in) => MergeRules::termsThatDiffer($in['mine'], $in['mine_format'], $in['theirs'], $in['theirs_format']),
             // Two names are one game's title when their flat forms are equal and not empty
             'game_names/same' => function (array $in) {
                 $a = GameNaming::flatten($in['a']);

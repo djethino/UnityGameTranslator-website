@@ -50,4 +50,56 @@ final class MergeRules
         return $x['v'] === $y['v'] && $x['t'] === $y['t']
             && ($aFormat < 2 || $bFormat < 2 || $x['fields'] === $y['fields']);
     }
+
+    /** A line is a term when it carries the mark (`term: true`); a bare text or a sentence is not. */
+    private static function isTerm(mixed $entry): bool
+    {
+        return is_array($entry) && ($entry['term'] ?? null) === true;
+    }
+
+    /**
+     * Which terms differ between two versions of a file — a port of `common/Merge.TermsThatDiffer`,
+     * held to the `terms_that_differ` cases of resources/corpus/rules/merge.json.
+     *
+     * A line is listed when it is a term on at least one side and the two sides are not the same
+     * (`sameFormats`): `changed` when both hold it, `added` when only `theirs` does, `removed` when only
+     * `mine` does. The keys of `theirs` come first, in their order, then the ones only `mine` held.
+     * It gives no opinion on which side a count should add up; a sentence is never listed.
+     *
+     * @param  list<array{key: string, line: mixed}>  $mine
+     * @param  list<array{key: string, line: mixed}>  $theirs
+     * @return list<array{key: string, difference: string}>
+     */
+    public static function termsThatDiffer(array $mine, int $mineFormat, array $theirs, int $theirsFormat): array
+    {
+        $mineByKey = [];
+        foreach ($mine as $item) {
+            $mineByKey[$item['key']] = $item['line'];
+        }
+
+        $out = [];
+        $seen = [];
+        foreach ($theirs as $item) {
+            $key = $item['key'];
+            $seen[$key] = true;
+            $line = $item['line'];
+            if (!array_key_exists($key, $mineByKey)) {
+                if (self::isTerm($line)) {
+                    $out[] = ['key' => $key, 'difference' => 'added'];
+                }
+                continue;
+            }
+            $other = $mineByKey[$key];
+            if ((self::isTerm($line) || self::isTerm($other)) && !self::sameFormats($other, $mineFormat, $line, $theirsFormat)) {
+                $out[] = ['key' => $key, 'difference' => 'changed'];
+            }
+        }
+        foreach ($mineByKey as $key => $line) {
+            if (!isset($seen[$key]) && self::isTerm($line)) {
+                $out[] = ['key' => (string) $key, 'difference' => 'removed'];
+            }
+        }
+
+        return $out;
+    }
 }
