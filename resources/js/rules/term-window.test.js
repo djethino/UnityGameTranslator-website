@@ -909,7 +909,7 @@ test('the term picker cannot be reached before the tables are loaded: the senten
         core.termFolding = null;
 
         core.editCell('Found one', 'Une [!g*0] brille.');
-        await Promise.resolve();
+        await new Promise((resolve) => setTimeout(resolve, 0)); // everything that does not wait for the table has happened
         assert.equal(core.lineEdit, null, 'no conversation, so no button « Link to term » to open the picker with');
         assert.deepEqual(core.termPickerResults, { items: [], total: 0 }, 'and nothing to list if it were asked');
 
