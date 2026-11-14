@@ -34,7 +34,7 @@ class RecalculateHashes extends Command
             }
         }
         if (is_array($json) && self::unitOrderDiffersFromByteOrder($json)) {
-            $why[] = 'keys beyond the basic plane (order)';
+            $why[] = 'keys that sort differently by UTF-16 unit';
         }
         if (preg_match('/\x{2028}|\x{2029}|\\\\u202[89]/u', $raw) === 1) {
             $why[] = 'U+2028 or U+2029';

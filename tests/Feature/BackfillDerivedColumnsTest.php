@@ -204,7 +204,7 @@ class BackfillDerivedColumnsTest extends TestCase
         $mixed->forceFill(['file_hash' => 'old-rule'])->saveQuietly();
 
         $this->artisan('translations:recalculate-hashes', ['--dry-run' => true])
-            ->expectsOutputToContain("#{$mixed->id}: would change file_hash and content_hash — the file holds: keys beyond the basic plane (order)")
+            ->expectsOutputToContain("#{$mixed->id}: would change file_hash and content_hash — the file holds: keys that sort differently by UTF-16 unit")
             ->assertSuccessful();
     }
 }
