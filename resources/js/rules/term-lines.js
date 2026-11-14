@@ -38,8 +38,8 @@ const entryOfFor = (ctrl) => {
 /**
  * @param term the state of `term-edit.js` (the word, the forms)
  * @param original the term's line as the file stores it (`{}` for a term that does not exist yet)
- * @param rows `[{key, line, cited}]` — the lines whose source cites the term (`cited`: how many times), and the
- *        lines already linked to it, in the file's order
+ * @param rows `[{key, line, current?, cited}]` — the lines whose source cites the term (`cited`: how many times), and the
+ *        lines already linked to it, in the file's order; `current` is the line as already edited and waiting, when it is
  * @param entryOf (key) => a line of the file being written
  * @param findPlaces (term, text, {termKey, key, links, unlinked, passages}) => `[{start, length, form, case}]`: where the
  *        term's writings are in a text — term-finder.js, over the socle's operation
@@ -51,7 +51,7 @@ export function open({ term, original, rows, fileFormat, casing = {}, entryOf, f
     const ctrl = { term, original, fileFormat, casing, entryOf, findPlaces, order: [], rows: {} };
     for (const row of rows) {
         ctrl.order.push(row.key);
-        ctrl.rows[row.key] = { key: row.key, line: asLine(row.line), cited: Math.max(row.cited ?? 1, 1), edit: null, gesture: null, chosen: null, checked: null, history: [] };
+        ctrl.rows[row.key] = { key: row.key, line: asLine(row.line), current: row.current ?? null, cited: Math.max(row.cited ?? 1, 1), edit: null, gesture: null, chosen: null, checked: null, history: [] };
     }
     return ctrl;
 }
@@ -59,7 +59,7 @@ export function open({ term, original, rows, fileFormat, casing = {}, entryOf, f
 // ── What a line is now ──────────────────────────────────────────────────
 
 const editOf = (ctrl, row) => row.edit ?? lineEditing.openEdit({
-    key: row.key, line: row.line, fileFormat: ctrl.fileFormat, entryOf: entryOfFor(ctrl), casing: ctrl.casing,
+    key: row.key, line: row.line, current: row.current, fileFormat: ctrl.fileFormat, entryOf: entryOfFor(ctrl), casing: ctrl.casing,
 });
 
 /**
@@ -67,6 +67,17 @@ const editOf = (ctrl, row) => row.edit ?? lineEditing.openEdit({
  * checked, whether the person touched it.
  */
 export function read(ctrl, key) {
+    // A controller is never changed, only replaced: what it says of a line stays true for as long as it lives
+    let memo = readings.get(ctrl);
+    if (memo === undefined) readings.set(ctrl, memo = new Map());
+    let line = memo.get(key);
+    if (line === undefined) memo.set(key, line = reading(ctrl, key));
+    return line;
+}
+
+const readings = new WeakMap();
+
+function reading(ctrl, key) {
     const row = ctrl.rows[key];
     const edit = editOf(ctrl, row);
     const st = edit.state;
@@ -244,6 +255,20 @@ export function unlinkLine(ctrl, key) {
     return { ctrl: replaced(ctrl, key, { edit: next, gesture: 'unlinked', checked: false }), problem: null };
 }
 
+/**
+ * `Link` on a line that is « not this term »: a refusal the file already holds is lifted. It is a decision, so
+ * it is written (and counted), whatever the line is then — found, not found, empty.
+ */
+export function reinstate(ctrl, key) {
+    const row = ctrl.rows[key];
+    const edit = editOf(ctrl, row);
+    const termKey = ctrl.term.key;
+    if (!(edit.state.unlinked ?? []).includes(termKey)) return ctrl;
+
+    const next = { ...edit, state: { ...edit.state, unlinked: edit.state.unlinked.filter((t) => t !== termKey) } };
+    return replaced(ctrl, key, { edit: next, gesture: 'reinstated', chosen: null, checked: null });
+}
+
 /** « Give the true value for this line »: the translation is corrected where it stands, and read again like a typing in the edit window. */
 export function correct(ctrl, key, text) {
     const row = ctrl.rows[key];
@@ -327,7 +352,8 @@ export function writes(ctrl) {
             // Found by the rule and not linked yet: link it; linked just now by her selection: it is already
             if (!edit.state.links.some((l) => l.to === termKey)) edit = link(key, edit, line);
             how = 'linked';
-        } else if (line.corrected) how = 'corrected';
+        } else if (line.row.gesture === 'reinstated') how = 'reinstated';
+        else if (line.corrected) how = 'corrected';
 
         if (how === null) continue;
 

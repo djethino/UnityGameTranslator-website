@@ -70,6 +70,8 @@ class EditorScreensMountTest extends TestCase
         $this->assertTrue($verdict['loaded'], "the screen loaded: $said");
         $this->assertGreaterThanOrEqual($minimumRows, $verdict['rows'], "the screen lists the rows of the file: $said");
         $this->assertGreaterThan(100, $verdict['evaluated'], "expressions were evaluated: $said");
+        $this->assertGreaterThanOrEqual(1, $verdict['termWindows'], "the term window was opened and its bindings evaluated: $said");
+        $this->assertGreaterThanOrEqual(1, $verdict['termLines'], "the window listed lines, each drawn with every binding evaluated: $said");
         $this->assertSame([], $verdict['errors'], 'every binding of the page evaluates for every row:' . "\n"
             . implode("\n", array_map(fn ($e) => "  {$e['expr']}  [{$e['scope']}]  → {$e['message']}", $verdict['errors'])));
     }
@@ -115,6 +117,8 @@ class EditorScreensMountTest extends TestCase
             'game_id' => $game->id, 'user_id' => $user->id, 'source_language' => 'English', 'target_language' => 'French',
             'file_path' => $relative, 'file_uuid' => $content['_uuid'], 'visibility' => $visibility,
             'parent_id' => $parent?->id, 'line_count' => count($content), 'accepts_branches' => true,
+            // What the screens read the format from: without it the merge screen is mounted as a file of the format 1
+            'format_version' => Translation::formatOf($content),
         ])->save();
         $translation->updateHash();
 

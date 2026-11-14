@@ -24,6 +24,7 @@ import { editorHScroll } from './editor-hscroll.js';
 import { editorOffScreen } from './editor-offscreen.js';
 import { editorMetadata } from './editor-metadata.js';
 import { editorPin } from './editor-pin.js';
+import { editorTermLines } from './editor-term-lines.js';
 import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
@@ -151,7 +152,7 @@ export function editorCore(config) {
     // « Needs review » verdicts, one per line object (see needsReview). Closure state like the two above.
     const termVerdicts = new WeakMap();
 
-    return {
+    const core = {
         // ── Workbench mode (see editor-workbench.js) ──────────────────────
         ...editorWorkbench(),
         // ── Resizable columns (see editor-columns.js) ─────────────────────
@@ -460,7 +461,11 @@ export function editorCore(config) {
                 if (this.termEdit !== null) this._scopeOfTerm(key, file);
             }
             this.termWindow = { open: true, key, side };
-            if (this.termEdit !== null) this._refreshTermEffect();
+            this._termLinesShut();
+            if (this.termEdit !== null) {
+                this._refreshTermEffect();
+                this._termLinesOpen();
+            }
         },
 
         /**
@@ -506,25 +511,29 @@ export function editorCore(config) {
             if (this.termEdit === null) return;
             this.termEdit = termEditing.setWord(this.termEdit, text);
             this._refreshTermEffect();
+            this._termLinesSync();
         },
 
         setTermForm(id, text) {
             if (this.termEdit === null) return;
             this.termEdit = termEditing.setForm(this.termEdit, id, text);
             this._refreshTermEffect();
+            this._termLinesSync();
         },
 
         addTermForm() {
             if (this.termEdit === null) return;
             this.termEdit = termEditing.addForm(this.termEdit);
             this._refreshTermEffect();
+            this._termLinesSync();
         },
 
         /** Refused, and said before the click (the button is not there), while a sentence needs the form. */
         removeTermForm(id) {
-            if (this.termEdit === null || this.termBlocked[id] !== undefined) return;
+            if (this.termEdit === null || this.termBlocked[id] !== undefined || this.termLinesFormUses(id) > 0) return;
             this.termEdit = termEditing.removeForm(this.termEdit, id);
             this._refreshTermEffect();
+            this._termLinesSync();
         },
 
         /** The term has a change waiting for the page's Save: the window says so, like every edit. */
@@ -539,7 +548,7 @@ export function editorCore(config) {
 
         /** From the list of texts of a term: close the window and open that text, to read it again. */
         openUse(key) {
-            this.closeTerm();
+            this._shutTerm();
             this.openToRead(key);
         },
 
@@ -564,12 +573,14 @@ export function editorCore(config) {
             if (this.termEdit === null) return [];
             return this.termEdit.forms.map((form) => {
                 const who = this.termBlocked[form.id];
+                // The lines of the window that write this form, not applied yet, hold it as the stored sentences do
+                const written = this.termLinesFormUses(form.id);
                 return {
                     id: form.id,
                     text: form.text,
-                    cited: who ? who.sentences.length : 0,
+                    cited: (who ? who.sentences.length : 0) + written,
                     template: who ? who.template : false,
-                    blocked: who !== undefined,
+                    blocked: who !== undefined || written > 0,
                     redo: this.termEffect.formsToRedo.includes(form.id),
                 };
             });
@@ -595,10 +606,14 @@ export function editorCore(config) {
             return template.split(':count').join(String(row.cited));
         },
 
-        /** Apply (N): the term's own line is staged — and nothing else; the sentences read it through their link. */
+        /**
+         * Apply (N): ONE batch, as every edit is staged (the page's own Save writes it) — the term's own line
+         * when the window changed it or made it, and each line of the list the person's acts or the checked
+         * proposals write. The sentences read the term through their link, so nothing else is staged.
+         */
         applyTerm() {
             const state = this.termEdit;
-            if (state === null || termEditing.count(state) === 0) return;
+            if (state === null || this.termApplyCount === 0) return;
 
             const problem = termEditing.problem(state, (key) => this._lineOf(key));
             if (problem !== null) {
@@ -606,17 +621,23 @@ export function editorCore(config) {
                 return;
             }
 
+            const plan = this.termLinesOn ? this._termLinesPlan() : null;
+            if (this.termLinesOn && plan === null) return;
+
             if (state.isNew) {
                 this._createTerm(state);
-                return;
+            } else {
+                // What is staged is the difference from the STORED line, whatever was already staged before
+                const stored = this._termScope.stored;
+                const written = termEditing.write(termEditing.rebase(state, stored), stored);
+                if (written === null) this._unstageTerm(state.key);
+                else this._stageTerm(written);
             }
 
-            // What is staged is the difference from the STORED line, whatever was already staged before
-            const stored = this._termScope.stored;
-            const written = termEditing.write(termEditing.rebase(state, stored), stored);
-            if (written === null) this._unstageTerm(state.key);
-            else this._stageTerm(written);
-            this.closeTerm();
+            for (const line of plan?.lines ?? []) this._stageSentence(line);
+            this._rebuildTermOverlay();
+            this.persistPendingState();
+            this._shutTerm();
         },
 
         /**
@@ -637,7 +658,6 @@ export function editorCore(config) {
             if (this.lineEdit !== null && this.lineEditSelection.end > this.lineEditSelection.start) {
                 this._linkSelectionTo(written.key);
             }
-            this.closeTerm();
         },
 
         /**
@@ -787,45 +807,14 @@ export function editorCore(config) {
 
             this.termEdit = termEditing.openNew(key, word, existing);
             this.termSimilar = word === '' ? [] : this._similarTerms(word);
-            this.refreshTermTexts();
             this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
             this.termBlocked = {};
             this.termProblem = '';
             this.termEffect = { texts: 0, review: 0, formsToRedo: [] };
             this._termScope = { lines: {}, lists: {}, stored: {} };
             this.termWindow = { open: true, key: '', side: this.writtenSide() };
-        },
-
-        /**
-         * The texts that cite the words of a NEW term, and what they say today — asked of the socle's rule over
-         * an index of this one key, once when the window opens and when the key field is left (a file of a
-         * hundred thousand lines is read once, never on every keystroke).
-         */
-        refreshTermTexts() {
-            const state = this.termEdit;
-            if (state === null || !state.isNew) return;
-
-            const key = state.key.trim();
-            const side = this.writtenSide();
-            const file = this._writtenFile();
-            if (key === '' || side === null || file === null) {
-                this.termWindowData = { ...this.termWindowData, uses: [] };
-                return;
-            }
-            if (citing.glue === null || !this._termCasingReady) {
-                Promise.all([this._askForGlue(), this._askForTermCasing()]).then(() => this.refreshTermTexts());
-                return;
-            }
-
-            const index = buildIndex([key], this.termCasing);
-            const uses = [];
-            for (const rowKey of this.allKeys) {
-                if (rowKey === key) continue;
-                if (cites(index, rowKey, null, citing.glue).length === 0) continue;
-                const line = file[rowKey];
-                uses.push({ key: rowKey, text: line === undefined ? '' : this.entryText(line, side) });
-            }
-            this.termWindowData = { ...this.termWindowData, uses };
+            this._termLinesShut();
+            this._termLinesOpen();
         },
 
         setTermKey(text) {
@@ -872,12 +861,25 @@ export function editorCore(config) {
             this.openTerm(key, this.writtenSide());
         },
 
+        /**
+         * Cancel, Escape, the backdrop. Gestures waiting in the list are said once (« Changes not applied: N »)
+         * and the window stays; the next close leaves them.
+         */
         closeTerm() {
+            if (this.termLinesGestures > 0 && !this.termLinesNotice) {
+                this.termLinesNotice = true;
+                return;
+            }
+            this._shutTerm();
+        },
+
+        _shutTerm() {
             this.termWindow = { open: false, key: '', side: '' };
             this.termEdit = null;
             this.termSimilar = [];
             this._termScope = null;
             this.termProblem = '';
+            this._termLinesShut();
         },
 
         /** Escape closes the term window and nothing under it: one layer at a time, innermost first. */
@@ -2810,6 +2812,9 @@ export function editorCore(config) {
             this.citeVersion++;
         },
 
+        /** The table of word edges, once it is loaded. */
+        _citeGlue() { return citing.glue; },
+
         _askForGlue() {
             if (citing.glueAsked !== null) return citing.glueAsked;
             citing.glueAsked = window.UGT.loadWordGlue().then((glue) => {
@@ -3424,15 +3429,20 @@ export function editorCore(config) {
             this.closeEditModal();
         },
 
-        /** The sentence (edited, with its fields) and each term that gained a form (tag and words untouched). */
-        stageLineEdit(lines) {
-            const [sentence, ...terms] = lines;
-
+        /** A sentence staged with its fields as their WHOLE set: what the edit window and the term window both write. */
+        _stageSentence(sentence) {
             this.editedValues[sentence.key] = sentence.value;
             this.editedFields[sentence.key] = sentence.fields;
             delete this.deletions[sentence.key];
             this.forgetTagSetByHand(sentence.key);
             this.onEditStaged(sentence.key);
+        },
+
+        /** The sentence (edited, with its fields) and each term that gained a form (tag and words untouched). */
+        stageLineEdit(lines) {
+            const [sentence, ...terms] = lines;
+
+            this._stageSentence(sentence);
 
             for (const term of terms) {
                 // The term keeps its words and its tag; a tag the person set by hand stays hers
@@ -3631,4 +3641,8 @@ export function editorCore(config) {
             this.closeTagDropdown();
         }
     };
+
+    // The lines of the term window (see editor-term-lines.js). Not a spread: it has getters, which a spread
+    // would evaluate now, before there is a term window to ask — the descriptors keep them getters.
+    return Object.defineProperties(core, Object.getOwnPropertyDescriptors(editorTermLines()));
 }

@@ -253,8 +253,57 @@ const expand = (entry, chain, scope) => {
     }
 };
 
-for (const entry of found) expand(entry, entry.chain, {});
+const pass = () => { for (const entry of found) expand(entry, entry.chain, {}); };
+pass();
 
-console.log(JSON.stringify({ screen: bundle.screen, name, loaded: component.loaded === true, rows: (component.filteredKeys ?? []).length, keys: (component.allKeys ?? []).length, filters: component.filters, expressions: found.length, evaluated, errors, loads }));
+// ── the term window, in the states a person puts it in ──────────────────────
+// The window is part of every screen's template and shows nothing until it is opened: so it is opened, on a term
+// that is in the file, then with a question waiting in one of its lines, then on a new term — and every binding
+// is evaluated again each time, for every line it lists (the same reason as the rows above).
+let termWindows = 0;
+let termLines = 0;
+const side = typeof component.writtenSide === 'function' ? component.writtenSide() : null;
+if (side !== null && typeof component.termFormat === 'function' && component.termFormat(side) >= 2) {
+    const linesShown = () => (component.termLinesSections ?? []).flatMap((section) => section.rows).length;
+    const file = component.termFile(side) ?? {};
+    const termKey = Object.keys(file).find((key) => file[key] !== null && typeof file[key] === 'object' && file[key].term === true);
+
+    if (termKey !== undefined) {
+        component.openTerm(termKey, side);
+        for (let i = 0; i < 5; i++) await settle();
+        termWindows++;
+        termLines = Math.max(termLines, linesShown());
+        pass();
+
+        const open = (component.termLinesSections ?? []).flatMap((section) => section.rows).find((row) => row.canSelect && row.text.length > 2);
+        if (open !== undefined) {
+            component.selectTermWords(open.key, 0, Math.min(3, open.text.length));
+            pass();
+            component.toggleTermLine(open.key);
+            component.undoTermLine(open.key);
+            component.editTermLine(open.key);
+            pass();
+        }
+        component.setTermWord('mount');
+        pass();
+        component.closeTerm();
+        pass();
+        component.closeTerm();
+    }
+
+    const plain = component.allKeys.find((key) => !(file[key] && file[key].term === true) && !(file[key] && Array.isArray(file[key].links)));
+    if (plain !== undefined) {
+        component.openNewTermFor(plain);
+        for (let i = 0; i < 5; i++) await settle();
+        component.setTermWord('mount');
+        termWindows++;
+        termLines = Math.max(termLines, linesShown());
+        pass();
+        component.closeTerm();
+        component.closeTerm();
+    }
+}
+
+console.log(JSON.stringify({ screen: bundle.screen, name, loaded: component.loaded === true, rows: (component.filteredKeys ?? []).length, keys: (component.allKeys ?? []).length, filters: component.filters, expressions: found.length, evaluated, errors, loads, termWindows, termLines }));
 // The page sets timers of its own (polling, debounce): the answer is given, the process ends
 process.exit(0);

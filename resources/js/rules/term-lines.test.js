@@ -281,3 +281,31 @@ test('the source cites the term once, the translation writes it twice: several, 
     const after = lines.choosePlace(ctrl, 'One coin', 1);
     assert.equal(lines.read(after, 'One coin').chosen.length, 1);
 });
+
+// ── A refusal the file already holds ────────────────────────────────────
+
+test('« Link » on a line that is « not this term »: the refusal is lifted, written and counted', () => {
+    const local = { 'Press any Key': { v: 'Appuyez sur une clef.', t: 'A', unlinked: [{ to: 'Key' }] } };
+    const ctrl = lines.open({
+        term: termEdit.setWord(termEdit.openNew('Key', ''), 'clef'), original: {}, rows: [{ key: 'Press any Key', line: local['Press any Key'], cited: 1 }],
+        fileFormat: 2, casing, entryOf: (k) => local[k], findPlaces,
+    });
+    assert.equal(lines.read(ctrl, 'Press any Key').state, 'refused');
+    assert.equal(lines.writes(ctrl).lines.length, 0, 'a refusal left alone writes nothing');
+
+    const lifted = lines.reinstate(ctrl, 'Press any Key');
+    assert.equal(lines.read(lifted, 'Press any Key').state, 'found');
+    const written = lines.writes(lifted);
+    assert.equal(written.lines.length, 1);
+    assert.deepEqual((written.lines[0].fields.unlinked ?? []), [], 'the refusal is gone from the line');
+    assert.equal(written.lines[0].fields.links.length, 1, 'and the term is linked');
+
+    const back = lines.undo(lifted, 'Press any Key');
+    assert.equal(lines.read(back, 'Press any Key').state, 'refused');
+});
+
+test('a controller answers once per line for as long as it lives (the window reads it on every draw)', () => {
+    const ctrl = opened();
+    assert.strictEqual(lines.read(ctrl, 'Hide the Key'), lines.read(ctrl, 'Hide the Key'));
+    assert.notStrictEqual(lines.read(ctrl, 'Hide the Key'), lines.read(lines.withTerm(ctrl, ctrl.term), 'Hide the Key'));
+});

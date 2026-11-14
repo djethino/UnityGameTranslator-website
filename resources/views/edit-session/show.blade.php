@@ -480,7 +480,7 @@
         </div>
     </div>
 
-    <x-editor.term-window />
+    <x-editor.term-window :translate="__('edit_session.retranslate') . ($editSession->ai_model ? ' — ' . $editSession->ai_model : '')" />
     <x-editor.selection-tool />
 
     {{-- Edit Modal --}}
@@ -855,7 +855,9 @@ document.addEventListener('alpine:init', () => {
         // ── Per-line AI retranslation (player's own backend, via the mod) ──
 
         canRetranslate(key) {
-            return this.aiAvailable && !this.isEdited(key) && !this.isDeleted(key)
+            // The window of a term asks for its own line while the word of it waits there: the answer is that word
+            const askedByTermWindow = this.termWindow.open && this.termEdit !== null && this.termEdit.key.trim() === key;
+            return this.aiAvailable && (!this.isEdited(key) || askedByTermWindow) && !this.isDeleted(key)
                 && !this.retranslating[key];
         },
 
@@ -940,6 +942,11 @@ document.addEventListener('alpine:init', () => {
                 if (!item || !item.id || this.retranslateApplied.includes(item.id)) continue;
                 this.retranslateApplied.push(item.id);
                 delete this.retranslating[item.key];
+
+                if (item.outcome === 'replaced' && typeof item.value === 'string' && this.termWordTranslated(item.key, item.value)) {
+                    // The window of the term is open on this line: the word is its to take or leave, nothing is staged
+                    continue;
+                }
 
                 if (item.outcome === 'replaced' && typeof item.value === 'string' && item.key in this.data) {
                     // stageEdit drops the edit by itself if the value equals what

@@ -588,12 +588,14 @@ test('New term lists the texts that cite its words, and what they say today', as
 
     core.noteSelection(selectIn('Star Gate'), 'key');
     core.useSelectionTool();
-    core.refreshTermTexts();
 
-    assert.deepEqual(core.termWindowData.uses.map((use) => [use.key, use.text]), [
+    // The window's own lines: every text whose source cites the words, with what it says today
+    assert.equal(core.termLinesOn, true);
+    assert.deepEqual(core.termLinesSections.flatMap((section) => section.rows).map((row) => [row.key, row.text]), [
         ['Where is the Star Gate?', 'Où est la porte ?'],
         ['Open the Star Gate', 'Ouvrez la porte'],
     ]);
+    assert.equal(core.termLinesTotal, 2);
 });
 
 test('a file of the format 1 loads neither the table nor the index, and shows its keys as it always did', () => {
@@ -618,4 +620,115 @@ test('the index is built again when a term is made, and not before', async () =>
     core._computeTagCounts();
 
     assert.deepEqual(core.citationsOf('Cross the Star Gate').map((place) => place.term), ['Star Gate']);
+});
+
+// ── The lines of the window: one window to see, change and make a term ──
+
+function gateLines() {
+    return {
+        ...keyedLines(),
+        'Where is the Star Gate?': { v: 'Où est la porte ?', t: 'A', i: 20 },
+        'Open the Star Gate': { v: 'Ouvrez la porte', t: 'A', i: 21 },
+        'Hide the Star Gate': { v: 'Cachez le passage', t: 'A', i: 22 },
+        'Close the Star Gate': { v: 'Fermez le passage', t: 'A', i: 23 },
+        'Seal the Star Gate': { v: '', t: 'C', i: 24 },
+    };
+}
+
+async function gateWindow(options) {
+    const core = await keyed(gateLines(), options);
+    core.noteSelection(selectIn('Star Gate'), 'key');
+    core.useSelectionTool();
+    core.setTermWord('porte');
+    return core;
+}
+
+const gateRows = (core) => Object.fromEntries(core.termLinesSections.flatMap((section) => section.rows.map((row) => [row.key, row.state])));
+
+test('the window of a new term lists its lines by what was found, and Apply writes the term and the lines it found, N counted', async () => {
+    const core = await gateWindow();
+
+    assert.equal(core.termLinesOn, true);
+    assert.deepEqual(gateRows(core), {
+        'Where is the Star Gate?': 'found', 'Open the Star Gate': 'found',
+        'Hide the Star Gate': 'notfound', 'Close the Star Gate': 'notfound', 'Seal the Star Gate': 'empty',
+    });
+    assert.equal(core.termApplyCount, 3, 'the term and the two lines');
+
+    core.applyTerm();
+    assert.equal(core.termWindow.open, false);
+    assert.equal(core.editedValues['Star Gate'], 'porte', 'the term, made');
+    for (const key of ['Where is the Star Gate?', 'Open the Star Gate']) {
+        assert.deepEqual(core.editedFields[key].links.map((link) => [link.to, link.by]), [['Star Gate', 'A']], 'found by the rule, accepted with the batch');
+        assert.match(core.editedValues[key], /^Où est|^Ouvrez/);
+        assert.match(core.editedValues[key], /\[!g\*0\]/);
+    }
+    assert.equal(core.editedValues['Hide the Star Gate'], undefined, 'nothing found, nothing written');
+});
+
+test('an unchecked line says nothing is written for it, and leaves the count', async () => {
+    const core = await gateWindow();
+
+    core.toggleTermLine('Open the Star Gate');
+    assert.equal(core.termApplyCount, 2);
+    const row = core.termLinesSections.flatMap((section) => section.rows).find((r) => r.key === 'Open the Star Gate');
+    assert.equal(row.notWritten, true);
+
+    core.applyTerm();
+    assert.equal(core.editedFields['Open the Star Gate'], undefined);
+});
+
+test('selecting words in a line that was not found asks the question, says how many texts would match, and answers for all of them', async () => {
+    const core = await gateWindow();
+
+    core.selectTermWords('Hide the Star Gate', 'Cachez le '.length, 'passage'.length);
+    assert.deepEqual([core.termLinesQuestion.key, core.termLinesQuestion.words, core.termLinesQuestion.matches], ['Hide the Star Gate', 'passage', 1]);
+
+    core.answerTermLine('form');
+    assert.equal(core.termEdit.forms.length, 1);
+    assert.equal(core.termEdit.forms[0].text, 'passage');
+    assert.equal(gateRows(core)['Close the Star Gate'], 'found', 'the other text that writes it passes to found at once');
+    assert.equal(core.termApplyCount, 5, 'the term, the two found, the selected one and the one the form brought');
+});
+
+test('closing with gestures waiting says so once, and the second close leaves them behind', async () => {
+    const core = await gateWindow();
+    core.termLabels.gesturesWaiting = 'Changes not applied: :count';
+
+    core.toggleTermLine('Open the Star Gate');
+    core.closeTerm();
+    assert.equal(core.termWindow.open, true, 'kept open for the notice');
+    assert.equal(core.termLinesNoticeText, 'Changes not applied: 1');
+
+    core.closeTerm();
+    assert.equal(core.termWindow.open, false);
+    assert.deepEqual(core.editedValues, {}, 'nothing was written');
+});
+
+test('a section shows a window of lines and more on request; its box acts on all of them', async () => {
+    const lines = { ...keyedLines() };
+    for (let i = 0; i < 450; i++) lines[`Open the Star Gate ${i}`] = { v: `Ouvrez la porte ${i}`, t: 'A', i: 100 + i };
+    const core = await keyed(lines);
+    core.noteSelection(selectIn('Star Gate'), 'key');
+    core.useSelectionTool();
+    core.setTermWord('porte');
+
+    const [section] = core.termLinesSections;
+    assert.equal(section.total, 450);
+    assert.equal(section.rows.length, 200);
+    assert.equal(section.more, true);
+
+    core.toggleTermSection(section.id);
+    assert.equal(core.termApplyCount, 1, 'the box unchecked every line, drawn or not: only the term is left');
+
+    core.showMoreTermLines(section.id);
+    assert.equal(core.termLinesSections[0].rows.length, 400);
+});
+
+test('a file of the format 1 has no lines in the window', async () => {
+    const core = windowEditor(linesOf(), { format: 1 });
+    await core._askForTermCasing();
+    core.openTerm('Star Coin', 'file');
+    assert.equal(core.termLinesOn, false);
+    assert.deepEqual(core.termLinesSections, []);
 });
