@@ -33,6 +33,7 @@ import { sameFormats, heldFields } from '../rules/merge-rules.js';
 import * as lineEditing from '../rules/line-edit.js';
 import * as termEditing from '../rules/term-edit.js';
 import { actionFor } from '../rules/selection-action.js';
+import { buildIndex, cites } from '../rules/cites.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -137,6 +138,12 @@ export function editorCore(config) {
     // this, a row is re-judged only when its projected text changed. Closure state, not a data
     // member: a reactive Map would make each verdict a dependency of everything that read it.
     const placeholderVerdicts = new Map();
+
+    // What the sources of a file cite: the keys of its terms, the trie built over them ONCE (when the SET of
+    // keys changes — a term made, a term deleted — never per rendering), and the places found per source.
+    // Closure state for the same reason as the verdicts above; loaded only for a file of the format 2 that
+    // holds terms (the table of word edges is a chunk of its own).
+    const citing = { keys: [], signature: '', index: null, cache: new Map(), glue: null, glueAsked: null };
 
     /** Same, for the value ON FILE: what the broken-placeholder filter keeps listed after a fix. */
     const storedVerdicts = new Map();
@@ -706,7 +713,7 @@ export function editorCore(config) {
 
             const side = this.writtenSide();
             const action = inside && side !== null
-                ? actionFor(words, (key) => this._lineOf(key), this.termFormat(side)) : null;
+                ? actionFor(words, (key) => this._lineOf(key), this.termFormat(side), (text) => this._termCitedWhole(text)) : null;
             if (action === null) {
                 this._hideSelectionTool();
                 return;
@@ -732,6 +739,12 @@ export function editorCore(config) {
 
         get selectionToolTip() {
             return (this.selectionTool.action === 'open-term' ? this.termLabels.openTermTip : this.termLabels.newTermTip) ?? '';
+        },
+
+        /** The term the words ARE the citation of — one place, the whole words — or null. */
+        _termCitedWhole(words) {
+            const places = this.citationsOf(words);
+            return places.length === 1 && places[0].start === 0 && places[0].end === words.length ? places[0].term : null;
         },
 
         /** The click on the button, or the key T. */
@@ -774,12 +787,45 @@ export function editorCore(config) {
 
             this.termEdit = termEditing.openNew(key, word, existing);
             this.termSimilar = word === '' ? [] : this._similarTerms(word);
+            this.refreshTermTexts();
             this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
             this.termBlocked = {};
             this.termProblem = '';
             this.termEffect = { texts: 0, review: 0, formsToRedo: [] };
             this._termScope = { lines: {}, lists: {}, stored: {} };
             this.termWindow = { open: true, key: '', side: this.writtenSide() };
+        },
+
+        /**
+         * The texts that cite the words of a NEW term, and what they say today — asked of the socle's rule over
+         * an index of this one key, once when the window opens and when the key field is left (a file of a
+         * hundred thousand lines is read once, never on every keystroke).
+         */
+        refreshTermTexts() {
+            const state = this.termEdit;
+            if (state === null || !state.isNew) return;
+
+            const key = state.key.trim();
+            const side = this.writtenSide();
+            const file = this._writtenFile();
+            if (key === '' || side === null || file === null) {
+                this.termWindowData = { ...this.termWindowData, uses: [] };
+                return;
+            }
+            if (citing.glue === null || !this._termCasingReady) {
+                Promise.all([this._askForGlue(), this._askForTermCasing()]).then(() => this.refreshTermTexts());
+                return;
+            }
+
+            const index = buildIndex([key], this.termCasing);
+            const uses = [];
+            for (const rowKey of this.allKeys) {
+                if (rowKey === key) continue;
+                if (cites(index, rowKey, null, citing.glue).length === 0) continue;
+                const line = file[rowKey];
+                uses.push({ key: rowKey, text: line === undefined ? '' : this.entryText(line, side) });
+            }
+            this.termWindowData = { ...this.termWindowData, uses };
         },
 
         setTermKey(text) {
@@ -2129,11 +2175,13 @@ export function editorCore(config) {
         _termSpan(passage, inner) {
             const review = passage.needsReview === true;
             const pending = passage.pending === true;
+            const absent = passage.absent === true;
             const title = review && this.termLabels.reviewTooltip
                 ? ' title="' + this.escapeHtml(this.termLabels.reviewTooltip) + '"'
-                : (pending && this.termLabels.pendingTooltip ? ' title="' + this.escapeHtml(this.termLabels.pendingTooltip) + '"' : '');
+                : (pending && this.termLabels.pendingTooltip ? ' title="' + this.escapeHtml(this.termLabels.pendingTooltip) + '"'
+                    : (absent && this.termLabels.absentTooltip ? ' title="' + this.escapeHtml(this.termLabels.absentTooltip) + '"' : ''));
             // A button for the keyboard too: it opens the term (openTerm), delegated from the document
-            return '<span class="term-passage text-cyan-300' + (review ? ' term-review' : '') + (pending ? ' term-pending' : '') + '" role="button" tabindex="0" data-term="'
+            return '<span class="term-passage ' + (absent ? 'text-amber-300 term-absent' : 'text-cyan-300') + (review ? ' term-review' : '') + (pending ? ' term-pending' : '') + '" role="button" tabindex="0" data-term="'
                 + this.escapeHtml(passage.to ?? '') + '" data-side="' + this.escapeHtml(passage.side ?? '') + '"' + title + '>' + inner + '</span>';
         },
 
@@ -2152,7 +2200,7 @@ export function editorCore(config) {
          * other line, so it gets its own direction too.
          */
         lineHtml(text) {
-            return this._render(text, false);
+            return this._render(text, false, this._keyPassages(text));
         },
 
         /** Highlight helpers honoring the search scope. */
@@ -2261,7 +2309,7 @@ export function editorCore(config) {
         },
 
         highlightKey(text) {
-            return this._render(text, this.searchScope !== 'values');
+            return this._render(text, this.searchScope !== 'values', this._keyPassages(text));
         },
 
         // ── Replace (single-row only, on purpose) ─────────────────────────
@@ -2698,13 +2746,17 @@ export function editorCore(config) {
         _computeTagCounts() {
             const counts = { H: 0, V: 0, A: 0, S: 0, C: 0, total: 0, broken: 0, review: 0, terms: 0 };
             const cites = {};
+            const termKeys = [];
             for (const key of this.allKeys) {
                 if (this.isDeleted(key)) continue;
                 // The glossary: the rows that are terms, and how many texts cite each (one pass, with the rest)
                 const written = this.writtenLine(key);
                 const held = written === null ? null : written[0];
                 if (held !== null && typeof held === 'object') {
-                    if (held.term === true) counts.terms++;
+                    if (held.term === true) {
+                        counts.terms++;
+                        termKeys.push(key);
+                    }
                     if (Array.isArray(held.links)) for (const to of new Set(held.links.map((link) => link.to))) cites[to] = (cites[to] ?? 0) + 1;
                 }
                 // Not a band — a line is H and broken at once — but the same pass: the banner over
@@ -2735,7 +2787,106 @@ export function editorCore(config) {
                 counts.total++;
             }
             this._citeCounts = cites;
+            this._syncCiteKeys(termKeys);
             return counts;
+        },
+
+        // ── What a source cites ────────────────────────────────────────────
+        //
+        // The terms a KEY (the game's text) cites are in colour and open their window, like the ones a
+        // translation writes (conception §4.1). Which terms a source cites is the socle's rule (rules/cites.js,
+        // the table of word edges, the first letter in either case): nothing of the site's own. Format 1:
+        // nothing here runs, neither the table nor the index is loaded.
+        citeVersion: 0,
+
+        /** The keys of the terms changed (a term made or gone): the index is built again, lazily. */
+        _syncCiteKeys(keys) {
+            const signature = keys.length + '\u0000' + keys.join('\u0001');
+            if (signature === citing.signature) return;
+            citing.signature = signature;
+            citing.keys = keys;
+            citing.index = null;
+            citing.cache.clear();
+            this.citeVersion++;
+        },
+
+        _askForGlue() {
+            if (citing.glueAsked !== null) return citing.glueAsked;
+            citing.glueAsked = window.UGT.loadWordGlue().then((glue) => {
+                citing.glue = glue;
+                this.citeVersion++;
+            });
+            return citing.glueAsked;
+        },
+
+        /**
+         * Where the source `key` cites a term, `[{term, start, end}]` in reading order — or nothing while the
+         * tables are on their way, in a file of the format 1, or when the file holds no term. The places are
+         * remembered per source (and per refused term) until the set of keys changes.
+         */
+        citationsOf(key) {
+            void this.citeVersion;
+            const side = this.writtenSide();
+            if (side === null || this.termFormat(side) < 2 || citing.keys.length === 0) return [];
+            if (citing.glue === null || !this._termCasingReady) {
+                this._askForGlue();
+                this._askForTermCasing();
+                return [];
+            }
+
+            const line = this._lineOf(key);
+            const refused = (line?.unlinked ?? []).map((item) => (typeof item === 'string' ? item : item.to));
+            const memo = key + '\u0000' + refused.join('\u0001');
+            let places = citing.cache.get(memo);
+            if (places === undefined) {
+                if (citing.index === null) citing.index = buildIndex(citing.keys, this.termCasing);
+                places = cites(citing.index, key, refused, citing.glue);
+                citing.cache.set(memo, places);
+            }
+            return places;
+        },
+
+        /**
+         * The passages of a KEY: the whole key when the row is a term, else the terms it cites — in the
+         * alert shape (`absent`) when the row has a translation that does not write them (and does not refuse
+         * them): « Star Coin » is cited here and the translation never says it. Never by the hue alone.
+         */
+        _keyPassages(key) {
+            const side = this.writtenSide();
+            if (side === null || this.termFormat(side) < 2) return [];
+            if (this.rowIsTerm(key)) return [{ start: 0, length: key.length, to: key, side }];
+
+            const places = this.citationsOf(key);
+            if (places.length === 0) return [];
+
+            const line = this._lineOf(key);
+            const translated = line !== undefined && typeof line === 'object' && String(line.v ?? '') !== '';
+            const linked = new Set(Array.isArray(line?.links) ? line.links.map((link) => link.to) : []);
+            return places.map((place) => ({
+                start: place.start, length: place.end - place.start, to: place.term, side,
+                absent: translated && !linked.has(place.term),
+            }));
+        },
+
+        /**
+         * Under the field of the edit window: the terms the source cites and the translation does not write,
+         * as « Star Coin = Pièce d'étoile, not used here » (conception §4.1). What the person unlinked is not one.
+         */
+        get lineEditNotUsed() {
+            if (this.lineEdit === null) return [];
+            const places = this.citationsOf(this.editModal.key);
+            if (places.length === 0) return [];
+
+            const used = new Set(this.lineEditView.passages.map((passage) => passage.term));
+            const refused = new Set(this.lineEdit.state.unlinked ?? []);
+            const template = this.termLabels.notUsed ?? '';
+            const said = [];
+            for (const place of places) {
+                if (used.has(place.term) || refused.has(place.term) || said.some((item) => item.term === place.term)) continue;
+                const word = String(this._lineOf(place.term)?.v ?? '');
+                said.push({ term: place.term, text: template.split(':term').join(place.term).split(':word').join(word) });
+            }
+            return said;
         },
 
         /** Is this row a term of the file being written? */

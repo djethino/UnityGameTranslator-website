@@ -30,7 +30,7 @@
                             <p class="mb-2 text-sm text-cyan-300" x-show="termEdit.becomes" x-cloak>{{ __('editor.term_becomes') }}</p>
                             <label class="block text-xs uppercase tracking-wide text-gray-400 mb-1" for="term-key">{{ __('editor.term_key') }}</label>
                             <input id="term-key" type="text" dir="auto" autocomplete="off"
-                                   :value="termEdit.key" @input="setTermKey($event.target.value)"
+                                   :value="termEdit.key" @input="setTermKey($event.target.value)" @change="refreshTermTexts()"
                                    class="w-full bg-gray-900 border border-gray-600 rounded px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-cyan-500">
                         </div>
                     </template>
@@ -94,7 +94,9 @@
             </div>
             <div x-show="termWindowData.uses.length > 0">
                 <h4 class="text-xs uppercase tracking-wide text-gray-400 mb-1">
-                    {{ __('editor.term_used_in') }} (<span x-text="termWindowData.uses.length"></span>)
+                    <span x-show="termEdit === null || !termEdit.isNew">{{ __('editor.term_used_in') }}</span>
+                    <span x-show="termEdit !== null && termEdit.isNew" x-cloak>{{ __('editor.term_cited_by') }}</span>
+                    (<span x-text="termWindowData.uses.length"></span>)
                     <span x-show="termUsesToRead > 0" x-cloak class="ml-2 normal-case text-cyan-300">
                         <i class="fas fa-rotate mr-1"></i>{{ __('editor.review_badge') }} (<span x-text="termUsesToRead"></span>)
                     </span>

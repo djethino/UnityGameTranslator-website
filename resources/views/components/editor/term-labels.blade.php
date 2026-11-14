@@ -7,6 +7,8 @@
     'differsLinks' => __('editor.differs_links'),
     'differsForms' => __('editor.differs_forms'),
     'differsHint' => __('editor.differs_hint'),
+    'notUsed' => __('editor.term_not_used'),
+    'absentTooltip' => __('editor.term_not_used_tooltip'),
     'newTermTip' => __('editor.new_term_tip'),
     'openTermTip' => __('editor.open_term_tip'),
     'termTextsChange' => __('editor.texts_will_change'),

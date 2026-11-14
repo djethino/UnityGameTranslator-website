@@ -32,6 +32,13 @@
         </ul>
     </div>
 
+    {{-- Terms the source cites and this text does not write (conception §4.1), said under the field --}}
+    <ul class="space-y-0.5" x-show="lineEditNotUsed.length > 0" x-cloak>
+        <template x-for="item in lineEditNotUsed" :key="item.term">
+            <li class="text-xs text-amber-300 break-words"><i class="fas fa-triangle-exclamation mr-1"></i><span x-text="item.text"></span></li>
+        </template>
+    </ul>
+
     <div class="flex flex-wrap items-center gap-2" x-show="lineEditHasSelection || lineEditHasReview" x-cloak>
         <button type="button" x-show="lineEditHasSelection" @click="openTermPicker()"
                 class="px-3 py-1 text-xs rounded bg-cyan-700 hover:bg-cyan-600 text-white transition">{{ __('editor.link_to_term') }}</button>

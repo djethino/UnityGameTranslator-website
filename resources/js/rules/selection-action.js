@@ -18,9 +18,10 @@ import { isMetadataKey } from './translation-file.js';
  * @param words the text selected, as the person selected it (trimmed here, nothing else is done to it)
  * @param lineOf (key) => the line of the file being written with its pending work, or undefined
  * @param fileFormat the format of that file
+ * @param citedBy (words) => the key of the term those words ARE the citation of (cites.js), or null
  * @returns {null | {action: 'open-term' | 'new-term', key: string, existing?: object}}
  */
-export function actionFor(words, lineOf, fileFormat) {
+export function actionFor(words, lineOf, fileFormat, citedBy = () => null) {
     if (fileFormat < 2) return null;
 
     const key = String(words ?? '').trim();
@@ -29,6 +30,10 @@ export function actionFor(words, lineOf, fileFormat) {
 
     const line = lineOf(key);
     if (line && line.term === true) return { action: 'open-term', key };
+
+    // The words ARE the citation of a term (its key with the first letter in the other case, say): that term
+    const cited = citedBy(key);
+    if (cited !== null && cited !== undefined) return { action: 'open-term', key: cited };
     if (line && ((Array.isArray(line.links) && line.links.length > 0) || String(line.v ?? '').includes('[!g*'))) return null;
 
     return line ? { action: 'new-term', key, existing: line } : { action: 'new-term', key };

@@ -8,15 +8,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeCasing } from './casing.js';
+import { makeWordGlue } from './word-glue.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const table = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8'));
 
+const glueTable = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'word-glue.json'), 'utf8'));
+let glueLoads = 0;
 globalThis.window = {
     location: { search: '' },
     history: { state: { ugtWork: 'testsitting' }, replaceState() {} },
     crypto: globalThis.crypto,
-    UGT: { loadCasing: () => Promise.resolve(makeCasing(table)) },
+    UGT: {
+        loadCasing: () => Promise.resolve(makeCasing(table)),
+        loadWordGlue: () => { glueLoads++; return Promise.resolve(makeWordGlue(glueTable)); },
+    },
 };
 globalThis.document = { getElementById: () => null, addEventListener() {}, removeEventListener() {}, querySelector: () => null, body: { classList: { add() {}, remove() {} } } };
 
@@ -210,8 +216,8 @@ test('« Used in » lists the texts in the file\'s order, the order of the grids
     assert.deepEqual(core.termWindowData.uses.map((use) => use.key), ['Text 10', 'Text 9', 'Text 11']);
 });
 
-function sentenceEditor(lines) {
-    const core = windowEditor(lines);
+function sentenceEditor(lines, options) {
+    const core = windowEditor(lines, options);
     core.$nextTick = (callback) => callback();
     core.$watch = () => {};
     core.canEdit = () => true;
@@ -498,4 +504,118 @@ test('the source of the edit window: the same button, and the words feed the win
 
     assert.equal(core.termEdit.key, 'Star Gate');
     assert.equal(core.termEdit.word, 'Porte', 'the translation selected in the window is the word');
+});
+
+// ── the keys in colour: what the source cites (rules/cites.js, the table of word edges) ──
+
+const keyedLines = () => ({
+    'Star Coin': { v: "Pièce d'étoile", t: 'V', i: 1, term: true, forms: { f1: "pièces d'étoile" } },
+    'Take the Star Coin': { v: 'Prenez la [!g*0].', t: 'A', i: 2, links: [{ to: 'Star Coin', by: 'A', was: "Pièce d'étoile", case: 'lower-first' }] },
+    'Hide the Star Coin': { v: 'Cachez la pièce.', t: 'A', i: 3 },
+    'Spend a Star Coin': { v: 'Dépensez une pièce.', t: 'A', i: 4, unlinked: [{ to: 'Star Coin' }] },
+    'A star Coin appears': { v: '', t: 'H', i: 5 },
+    Play: { v: 'Jouer', t: 'A', i: 6 },
+});
+
+async function keyed(lines = keyedLines(), options) {
+    const core = sentenceEditor(lines, options);
+    core._computeTagCounts();
+    await core._askForGlue();
+    await core._askForTermCasing();
+    return core;
+}
+
+test('a key shows the terms it cites in colour, each a way into the term; the row of a term is entirely one', async () => {
+    const core = await keyed();
+
+    const html = core.highlightKey('Take the Star Coin');
+    assert.ok(html.includes('data-term="Star Coin"'), html);
+    assert.ok(html.includes('>Star Coin</span>'));
+    assert.ok(html.includes('text-cyan-300') && !html.includes('term-absent'), 'the translation writes it: no alert');
+
+    const own = core.highlightKey('Star Coin');
+    assert.ok(own.includes('data-term="Star Coin"') && own.includes('>Star Coin</span>'), 'the key of a term is the term, whole');
+
+    assert.equal(core.highlightKey('Play'), core.highlightValue('Play'), 'a key that cites nothing is drawn as ever');
+});
+
+test('a term the source cites and the translation does not write is in the alert shape, and says so under the field', async () => {
+    const lines = keyedLines();
+    const core = await keyed(lines);
+
+    const html = core.highlightKey('Hide the Star Coin');
+    assert.ok(html.includes('term-absent') && html.includes('text-amber-300'), html);
+
+    assert.ok(!core.highlightKey('Spend a Star Coin').includes('term-absent'), 'refused by the line: never proposed, no alert');
+    assert.ok(!core.highlightKey('A star Coin appears').includes('term-absent'), 'nothing to be absent from: the line has no translation yet');
+    assert.ok(core.highlightKey('A star Coin appears').includes('data-term="Star Coin"'), 'the first letter in either case is found');
+
+    core.termLabels = { notUsed: ':term = :word, not used here' };
+    core.editCell('Hide the Star Coin', 'Cachez la pièce.');
+    await Promise.resolve();
+    assert.deepEqual(core.lineEditNotUsed.map((item) => item.text), ["Star Coin = Pièce d'étoile, not used here"]);
+
+    // She links it: the line goes
+    core.editModalValue = "Cachez la pièce d'étoile.";
+    core.onModalText(core.editModalValue);
+    core.lineEditSelection = { start: 9, end: 25 };
+    core.pickTerm('Star Coin');
+    assert.deepEqual(core.lineEditNotUsed, []);
+});
+
+test('a term unlinked in the edit window is not said to be missing', async () => {
+    const core = await keyed();
+    core.editCell('Hide the Star Coin', 'Cachez la pièce.');
+    await Promise.resolve();
+    core.lineEdit = { ...core.lineEdit, state: { ...core.lineEdit.state, unlinked: ['Star Coin'] } };
+
+    assert.deepEqual(core.lineEditNotUsed, []);
+});
+
+test('a selection that IS the citation of a term says Open term, not only the exact key', async () => {
+    const core = await keyed();
+
+    core.noteSelection(selectIn('star Coin'), 'key');
+    assert.equal(core.selectionTool.action, 'open-term');
+    assert.equal(core.selectionTool.key, 'Star Coin');
+});
+
+test('New term lists the texts that cite its words, and what they say today', async () => {
+    const lines = keyedLines();
+    lines['Where is the Star Gate?'] = { v: 'Où est la porte ?', t: 'A', i: 7 };
+    lines['Open the Star Gate'] = { v: 'Ouvrez la porte', t: 'A', i: 8 };
+    const core = await keyed(lines);
+
+    core.noteSelection(selectIn('Star Gate'), 'key');
+    core.useSelectionTool();
+    core.refreshTermTexts();
+
+    assert.deepEqual(core.termWindowData.uses.map((use) => [use.key, use.text]), [
+        ['Where is the Star Gate?', 'Où est la porte ?'],
+        ['Open the Star Gate', 'Ouvrez la porte'],
+    ]);
+});
+
+test('a file of the format 1 loads neither the table nor the index, and shows its keys as it always did', () => {
+    const before = glueLoads;
+    const core = windowEditor(keyedLines(), { format: 1 });
+    core._computeTagCounts();
+
+    assert.equal(core.highlightKey('Hide the Star Coin'), core.highlightValue('Hide the Star Coin'));
+    assert.deepEqual(core.citationsOf('Hide the Star Coin'), []);
+    core.noteSelection(selectIn('Star Coin'), 'key');
+    assert.equal(core.selectionTool.visible, false);
+    assert.equal(glueLoads, before, 'the table was not asked for');
+});
+
+test('the index is built again when a term is made, and not before', async () => {
+    const lines = keyedLines();
+    const core = await keyed(lines);
+    assert.deepEqual(core.citationsOf('Cross the Star Gate').map((place) => place.term), []);
+
+    lines['Star Gate'] = { v: 'Porte stellaire', t: 'H', term: true };
+    core.allKeys.push('Star Gate');
+    core._computeTagCounts();
+
+    assert.deepEqual(core.citationsOf('Cross the Star Gate').map((place) => place.term), ['Star Gate']);
 });
