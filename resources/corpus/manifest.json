@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "word_glue", "link_finding", "key_shape", "key_chars", "text_diff", "passage_border", "link_editing", "unicode_categories"],
+  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "word_glue", "link_finding", "key_shape", "key_chars", "text_diff", "passage_border", "link_editing", "unicode_categories", "names", "game_names"],
   "held_by": {
     "link_finding": ["mod", "manager"],
     "key_shape": ["mod", "manager"],
     "key_chars": ["mod", "manager"],
     "word_glue": ["mod", "manager"],
     "unicode_categories": ["mod", "manager"],
+    "names": ["mod", "manager"],
+    "game_names": ["mod", "manager"],
     "note": "Rules no port needs: finding the links of a text nobody typed is done by the mod and the Manager in C#. `sides` lists what the site and the editor replay; a rule absent from it is not an omission."
   },
   "sides": {
@@ -20,7 +22,8 @@
       "translation_format": ["announced", "of_file", "reads", "of_content"],
       "settings": ["all", "json_key", "section_of"],
       "merge": ["priority_of", "contribution_wins", "same", "same_formats"],
-      "placeholders": ["frozen_sequences", "accepts_edit", "tokens", "invented", "tally"]
+      "placeholders": ["frozen_sequences", "accepts_edit", "tokens", "invented", "tally"],
+      "game_names": ["same"]
     },
     "editor": {
       "link_reading": ["read", "needs_review"],
