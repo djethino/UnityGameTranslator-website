@@ -24,7 +24,8 @@
 --}}
 <td data-col="key"
     class="relative px-4 py-2 font-mono text-xs text-gray-500 break-words sticky z-10 bg-gray-800 border-r border-gray-700 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)]"
-    :class="showIndexColumn ? 'left-16' : 'left-0'">
+    :class="showIndexColumn ? 'left-16' : 'left-0'"
+    @mouseup="noteSelection($event, 'key')" @keyup="noteSelection($event, 'key')">
     <span class="editor-text"
           :class="isDeleted(key) ? 'line-through text-red-400' : ''"
           x-safe-html="highlightKey(key)"></span>

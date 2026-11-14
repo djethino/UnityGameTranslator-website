@@ -32,6 +32,7 @@ import { closedSlots } from '../rules/line-markers.js';
 import { sameFormats, heldFields } from '../rules/merge-rules.js';
 import * as lineEditing from '../rules/line-edit.js';
 import * as termEditing from '../rules/term-edit.js';
+import { actionFor } from '../rules/selection-action.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -684,24 +685,86 @@ export function editorCore(config) {
         /** The words selected in the SOURCE of the sentence being edited, noted when the mouse is released there. */
         termKeySelection: '',
 
-        noteKeySelection(event) {
-            const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
-            const text = selection ? String(selection).trim() : '';
-            const holder = event?.currentTarget ?? null;
-            this.termKeySelection = text !== '' && holder && selection.anchorNode && holder.contains(selection.anchorNode) ? text : '';
-        },
+        // ── The button that appears by a selection in a key ────────────────
+        //
+        // A selection in a KEY (the game's text) offers `New term` — or `Open term` when the words already
+        // are one — in a small button at the end of the selection, never a menu on the right click (it
+        // replaces the browser's, is not found, and does not exist by touch). It does not take the focus
+        // nor undo the selection (mousedown is held back); a click, or the key T, uses it; it goes when the
+        // selection does, or the page moves. What is offered is decided in rules/selection-action.js.
+        selectionTool: { visible: false, x: 0, y: 0, action: '', key: '' },
 
-        /** `New term`: the window opens on the two selections (the source's words may be typed or corrected there). */
-        openNewTerm() {
-            if (this.lineEdit === null) return;
-            const { start, end } = this.lineEditSelection;
-            const word = this.editModalValue.slice(start, end).trim();
-            if (word === '') {
-                this.lineEditProblem = 'bad-selection';
+        /** Called on the mouse release / key release inside a key: the cell of the grid, the key of the edit window. */
+        noteSelection(event, zone) {
+            const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+            const words = selection ? String(selection).trim() : '';
+            const holder = event?.currentTarget ?? null;
+            const inside = words !== '' && holder && selection.anchorNode && holder.contains(selection.anchorNode);
+
+            // The edit window's « New term » button reads the same words
+            if (zone === 'modal-key') this.termKeySelection = inside ? words : '';
+
+            const side = this.writtenSide();
+            const action = inside && side !== null
+                ? actionFor(words, (key) => this._lineOf(key), this.termFormat(side)) : null;
+            if (action === null) {
+                this._hideSelectionTool();
                 return;
             }
 
-            const key = this.termKeySelection.trim();
+            const rect = selection.getRangeAt(0).getBoundingClientRect();
+            this.selectionTool = {
+                visible: true,
+                x: Math.max(8, Math.min(rect.right, (window.innerWidth ?? 1024) - 160)),
+                y: rect.bottom + 6,
+                action: action.action,
+                key: action.key,
+            };
+        },
+
+        _hideSelectionTool() {
+            if (this.selectionTool.visible) this.selectionTool = { visible: false, x: 0, y: 0, action: '', key: '' };
+        },
+
+        get selectionToolStyle() {
+            return 'left:' + this.selectionTool.x + 'px;top:' + this.selectionTool.y + 'px';
+        },
+
+        get selectionToolTip() {
+            return (this.selectionTool.action === 'open-term' ? this.termLabels.openTermTip : this.termLabels.newTermTip) ?? '';
+        },
+
+        /** The click on the button, or the key T. */
+        useSelectionTool() {
+            const tool = this.selectionTool;
+            if (!tool.visible) return;
+            this._hideSelectionTool();
+            if (typeof window.getSelection === 'function') window.getSelection()?.removeAllRanges?.();
+
+            if (tool.action === 'open-term') this.openTerm(tool.key, this.writtenSide());
+            else this.openNewTermFor(tool.key);
+        },
+
+        /** `New term` of the edit window: the translation's words selected, and the source's noted. */
+        openNewTerm() {
+            if (this.lineEdit === null) return;
+            const { start, end } = this.lineEditSelection;
+            if (this.editModalValue.slice(start, end).trim() === '') {
+                this.lineEditProblem = 'bad-selection';
+                return;
+            }
+            this.openNewTermFor(this.termKeySelection.trim());
+        },
+
+        /**
+         * The window of a term that is not one yet, opened on the words of a key. The word is the
+         * translation's selection when a sentence is being edited, else what the line already says, else
+         * nothing: it is to be written. A key that already is a term opens that term.
+         */
+        openNewTermFor(key) {
+            const { start, end } = this.lineEditSelection;
+            const word = this.lineEdit !== null && end > start ? this.editModalValue.slice(start, end).trim() : '';
+
             const existing = key === '' ? undefined : this._lineOf(key);
             if (existing && existing.term === true) {
                 // Already a term: that is the window to open (and `Link to term` is the way to link to it)
@@ -710,7 +773,7 @@ export function editorCore(config) {
             }
 
             this.termEdit = termEditing.openNew(key, word, existing);
-            this.termSimilar = this._similarTerms(word);
+            this.termSimilar = word === '' ? [] : this._similarTerms(word);
             this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
             this.termBlocked = {};
             this.termProblem = '';
@@ -801,6 +864,14 @@ export function editorCore(config) {
                 const passage = passageOf(event);
                 if (passage) open(event, passage);
             }, true);
+
+            // The button of a selection goes with the selection, and with the page that moves under it
+            document.addEventListener('selectionchange', () => {
+                if (!this.selectionTool.visible) return;
+                const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+                if (!selection || String(selection).trim() === '') this._hideSelectionTool();
+            });
+            window.addEventListener('scroll', () => this._hideSelectionTool(), { passive: true, capture: true });
         },
 
         /** The table is a chunk of its own: asked for only when a file really holds a link. */
@@ -1891,6 +1962,13 @@ export function editorCore(config) {
         handleEditorKeydown(event) {
             const tag = (event.target.tagName || '').toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            // T uses the button that stands by a selection (announced in its tooltip): before the layers below,
+            // since the key of the edit window is selected while that window is open
+            if (this.selectionTool.visible && (event.key === 't' || event.key === 'T') && !(event.ctrlKey || event.metaKey || event.altKey)) {
+                event.preventDefault();
+                this.useSelectionTool();
+                return;
+            }
             if (this.editModal.open || this.tagDropdown.open) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
 
@@ -3274,6 +3352,7 @@ export function editorCore(config) {
             this.lineEditProblem = '';
             this.termPicker = { open: false, query: '' };
             this.termKeySelection = '';
+            this._hideSelectionTool();
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && this.editModal.open) {

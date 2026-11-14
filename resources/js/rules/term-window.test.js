@@ -414,3 +414,88 @@ test('a new term whose words an existing term already has is told so, and not re
     assert.deepEqual(core.termSimilar, ['Star Coin'], 'it is a form of that term');
     assert.equal(core.termEdit.isNew, true);
 });
+
+// ── the button that stands by a selection in a key ──────────────────────
+
+function selectIn(words) {
+    const node = {};
+    globalThis.window.innerWidth = 1200;
+    globalThis.window.getSelection = () => ({
+        toString: () => words,
+        anchorNode: node,
+        getRangeAt: () => ({ getBoundingClientRect: () => ({ right: 300, bottom: 80 }) }),
+        removeAllRanges() { words = ''; },
+    });
+    return { currentTarget: { contains: (n) => n === node } };
+}
+
+test('a selection in a key makes the button appear by it; words that are a term say « Open term »', () => {
+    const core = windowEditor(linesOf());
+
+    core.noteSelection(selectIn('Play'), 'key');
+    assert.deepEqual([core.selectionTool.visible, core.selectionTool.action, core.selectionTool.key], [true, 'new-term', 'Play']);
+    assert.equal(core.selectionToolStyle, 'left:300px;top:86px');
+
+    core.noteSelection(selectIn('Star Coin'), 'key');
+    assert.equal(core.selectionTool.action, 'open-term');
+
+    core.noteSelection(selectIn(''), 'key');
+    assert.equal(core.selectionTool.visible, false, 'it goes with the selection');
+    core.noteSelection(selectIn('Found one'), 'key');
+    assert.equal(core.selectionTool.visible, false, 'a text that cites terms offers nothing: it would end in a refusal');
+});
+
+test('the button opens the term window of the words: the translation of a line that is there is the word proposed', () => {
+    const core = windowEditor(linesOf());
+    core.noteSelection(selectIn('Play'), 'key');
+    core.useSelectionTool();
+
+    assert.equal(core.selectionTool.visible, false);
+    assert.equal(core.termEdit.key, 'Play');
+    assert.equal(core.termEdit.becomes, true);
+    assert.equal(core.termEdit.word, 'Jouer');
+    assert.equal(core.termWindow.open, true);
+
+    core.closeTerm();
+    core.noteSelection(selectIn('Star Gate'), 'key');
+    core.useSelectionTool();
+    assert.equal(core.termEdit.word, '', 'new words: the translation is to be written');
+
+    core.closeTerm();
+    core.noteSelection(selectIn('Star Coin'), 'key');
+    core.useSelectionTool();
+    assert.equal(core.termEdit.isNew, undefined, 'the term that exists, to be edited');
+});
+
+test('the key T does what the button does, and only while it is there and nobody is typing', () => {
+    const core = windowEditor(linesOf());
+    const press = (key, target = { tagName: 'BODY' }) => {
+        let prevented = false;
+        core.handleEditorKeydown({ key, target, preventDefault() { prevented = true; } });
+        return prevented;
+    };
+
+    assert.equal(press('t'), false, 'no button: T is nothing');
+    core.noteSelection(selectIn('Star Gate'), 'key');
+    assert.equal(press('t', { tagName: 'INPUT' }), false, 'a field keeps its keys');
+    assert.equal(core.selectionTool.visible, true);
+    assert.equal(press('T'), true);
+    assert.equal(core.termEdit.key, 'Star Gate');
+});
+
+test('the source of the edit window: the same button, and the words feed the window\'s own New term', async () => {
+    const core = sentenceEditor(linesOf());
+    await core._askForTermCasing();
+    core.editCell('Play', 'Jouer');
+    await Promise.resolve();
+    core.editModalValue = 'Jouer Porte';
+    core.onModalText(core.editModalValue);
+    core.lineEditSelection = { start: 6, end: 11 };
+
+    core.noteSelection(selectIn('Star Gate'), 'modal-key');
+    assert.equal(core.termKeySelection, 'Star Gate');
+    core.useSelectionTool();
+
+    assert.equal(core.termEdit.key, 'Star Gate');
+    assert.equal(core.termEdit.word, 'Porte', 'the translation selected in the window is the word');
+});
