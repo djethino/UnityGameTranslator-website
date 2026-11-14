@@ -857,3 +857,27 @@ test('a form the sentence being edited links to cannot be removed from the term 
     core.removeTermForm('f3');
     assert.equal(core.termFormRows.some((form) => form.id === 'f3'), true, 'and a click that gets there anyway changes nothing');
 });
+
+test('a marker or a placeholder typed in the word or a form is said under the field, before the click, and Apply waits', async () => {
+    const lines = { ...linesOf(), 'Press [!v*0]': { v: 'Appuyer sur [!v*0]', t: 'V', i: 40, term: true, forms: { f1: 'Appuyez' } } };
+    const core = await workspace(lines);
+    core.termLabels.problemMarker = 'Remove the term marker from the text.';
+    core.termLabels.problemSlotMarker = 'Remove the slot marker from the text.';
+    core.placeholderLabels = { invented: 'No :token in the source.', count: ':token: :found, not :expected.', sequence: 'Keep :sequence.' };
+    core.openTerm('Press [!v*0]', 'file');
+    assert.equal(core.termFieldProblems.count, 0);
+
+    core.setTermWord('Appuyer sur [!g*0]');
+    assert.deepEqual(core.termFieldProblems.word, ['Remove the term marker from the text.']);
+    core.setTermWord('Appuyer sur [!L*weapon]');
+    assert.deepEqual(core.termFieldProblems.word, ['Remove the slot marker from the text.']);
+
+    core.setTermWord('Appuyer');
+    assert.equal(core.termFieldProblems.word.length > 0, true, 'the key\'s placeholder is dropped: said with the words the other windows use');
+    core.setTermWord('Appuyer sur [!v*0]');
+    assert.equal(core.termFieldProblems.count, 0, 'kept: nothing to say');
+
+    core.setTermForm('f1', 'Appuyez [!v*9]');
+    assert.deepEqual(core.termFormRows.find((form) => form.id === 'f1').problems, ['No [!v*9] in the source.']);
+    assert.equal(core.termFieldProblems.count, 1);
+});

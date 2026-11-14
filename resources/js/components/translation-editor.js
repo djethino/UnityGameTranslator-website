@@ -30,7 +30,7 @@ import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
 import { readLine } from '../rules/line-view.js';
-import { closedSlots } from '../rules/line-markers.js';
+import { closedSlots, linkNumbers, openSlots } from '../rules/line-markers.js';
 import { sameFormats, heldFields } from '../rules/merge-rules.js';
 import * as lineEditing from '../rules/line-edit.js';
 import * as termEditing from '../rules/term-edit.js';
@@ -593,8 +593,38 @@ export function editorCore(config) {
                     template: who ? who.template : false,
                     blocked: who !== undefined || written > 0,
                     redo: this.termEffect.formsToRedo.includes(form.id),
+                    problems: this.termFieldProblems.forms[form.id] ?? [],
                 };
             });
+        },
+
+        /**
+         * What is wrong with the word and the forms as they stand, in words, said under the field that holds it
+         * (`TermEdit.Problem`: a marker of the format 2 in the field, a placeholder the key does not have, one it
+         * lost in the word). Known before the click, so told before it, and Apply waits.
+         */
+        get termFieldProblems() {
+            const none = { word: [], forms: {}, count: 0 };
+            const state = this.termEdit;
+            if (state === null) return none;
+
+            const marker = (text) => {
+                if (linkNumbers(text).length > 0) return [this.termLabels.problemMarker ?? ''];
+                if (closedSlots(text).length > 0 || openSlots(text).length > 0) return [this.termLabels.problemSlotMarker ?? ''];
+                return [];
+            };
+            const key = state.key.trim();
+            const said = (problems) => problems.map((problem) => this.placeholderProblemText(problem));
+
+            const word = state.word.trim() === '' ? [] : [...marker(state.word), ...(marker(state.word).length > 0 ? [] : said(editProblems(key, state.word)))];
+            const forms = {};
+            let count = word.length;
+            for (const form of state.forms) {
+                const texts = form.text.trim() === '' ? [] : [...marker(form.text), ...said(editProblems(key, form.text).filter((problem) => problem.kind === 'invented'))];
+                if (texts.length > 0) forms[form.id] = texts;
+                count += texts.length;
+            }
+            return { word, forms, count };
         },
 
         /** « :count texts will change » — empty when none does. */

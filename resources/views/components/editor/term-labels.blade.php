@@ -16,6 +16,8 @@
     'termFormCited' => __('editor.form_cited'),
     'termFormTemplate' => __('editor.form_in_template'),
     'question' => __('editor.question'),
+    'problemMarker' => __('editor.problem_marker'),
+    'problemSlotMarker' => __('editor.problem_slot_marker'),
     'lineLinked' => __('editor.line_linked'),
     'lineFound' => __('editor.line_found'),
     'lineSeveral' => __('editor.line_several'),

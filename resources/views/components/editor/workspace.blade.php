@@ -69,6 +69,12 @@
                     @if ($translate !== null)
                         <p class="mt-1 text-xs text-gray-400" x-show="aiAvailable && termTranslateReason !== ''" x-cloak x-text="termLabels.translateAiNoLine"></p>
                     @endif
+                    {{-- What is wrong with the word, said under it: a marker, a placeholder the key does not have or the word lost --}}
+                    <ul class="mt-1 space-y-0.5" x-show="termFieldProblems.word.length > 0" x-cloak>
+                        <template x-for="text in termFieldProblems.word">
+                            <li class="text-xs text-red-400" x-text="text"></li>
+                        </template>
+                    </ul>
 
                     <h4 class="text-xs uppercase tracking-wide text-gray-400 mt-4 mb-1">{{ __('editor.term_forms') }}</h4>
                     <ul class="space-y-2">
@@ -83,6 +89,11 @@
                                     <button type="button" x-show="!form.blocked" @click="removeTermForm(form.id)"
                                             class="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded transition shrink-0">{{ __('editor.remove') }}</button>
                                 </div>
+                                <ul class="mt-1 ml-10 space-y-0.5" x-show="form.problems.length > 0" x-cloak>
+                                    <template x-for="text in form.problems">
+                                        <li class="text-xs text-red-400" x-text="text"></li>
+                                    </template>
+                                </ul>
                                 {{-- Said before the click: the button is not there, and this is why --}}
                                 <p x-show="form.blocked" x-cloak class="text-xs text-gray-400 mt-1 ml-10" x-text="termFormCitedLine(form)"></p>
                             </li>
@@ -260,7 +271,7 @@
                     class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition">
                 <span x-show="termEdit === null">{{ __('editor.close') }}</span><span x-show="termEdit !== null" x-cloak>{{ __('common.cancel') }}</span>
             </button>
-            <button type="button" x-show="termEdit !== null" x-cloak @click="applyTerm()" :disabled="termApplyCount === 0"
+            <button type="button" x-show="termEdit !== null" x-cloak @click="applyTerm()" :disabled="termApplyCount === 0 || termFieldProblems.count > 0"
                     class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
                 <span>{{ __('editor.apply') }}</span><span x-show="termApplyCount > 0"> (<span x-text="termApplyCount"></span>)</span>
             </button>

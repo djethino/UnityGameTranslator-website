@@ -15,7 +15,8 @@
  *    or a text: that is R2.
  */
 import { impact as termImpact } from './term-changes.js';
-import { closedSlots } from './line-markers.js';
+import { closedSlots, linkNumbers, openSlots } from './line-markers.js';
+import { acceptsEdit, invented } from './placeholders.js';
 import { isMetadataKey, lineFields } from './translation-file.js';
 import { tagAfterPerson } from './person-tag.js';
 
@@ -157,7 +158,10 @@ export function changes(state) {
 /** The N of `Apply (N)`. */
 export const count = (state) => changes(state).length;
 
-/** Why Apply cannot write what the window holds, or null. */
+/** Does the text hold a `[!g*N]`, a `[!L*…]` or a `[!T*N]`? (the markers the format 2 adds to a text) */
+const holdsMarker = (text) => linkNumbers(text).length > 0 || closedSlots(text).length > 0 || openSlots(text).length > 0;
+
+/** Why Apply cannot write what the window holds, or null. The order is the socle's (`TermEdit.Problem`). */
 export function problem(state, lookup = () => undefined) {
     if (state.isNew) {
         const key = state.key.trim();
@@ -172,6 +176,13 @@ export function problem(state, lookup = () => undefined) {
     }
     if (state.word.trim() === '') return 'empty-word';
     if (state.forms.some((form) => form.text.trim() === '')) return 'empty-form';
+    // A marker of the format 2 typed in the word or a form is nobody's link: the file refuses it, said before the click
+    if (holdsMarker(state.word)) return 'word-has-marker';
+    if (state.forms.some((form) => holdsMarker(form.text))) return 'form-has-marker';
+    // The game's own placeholders are the key's: the word keeps them all and adds none, a form adds none
+    const key = state.key.trim();
+    if (!acceptsEdit(key, state.word).accepted) return 'word-placeholders';
+    if (state.forms.some((form) => invented(key, form.text).length > 0)) return 'form-placeholders';
     return null;
 }
 
