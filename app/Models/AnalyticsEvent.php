@@ -251,7 +251,9 @@ class AnalyticsEvent extends Model
      */
     private static function monthlySalt(string $month): string
     {
-        $ends = \Carbon\Carbon::createFromFormat('Y-m', $month)->endOfMonth();
+        // '!' resets the day to 1: without it the day is TODAY's, and on a 31st a 30-day month
+        // rolls into the next one — the salt would then outlive its month by a month.
+        $ends = \Carbon\Carbon::createFromFormat('!Y-m', $month)->endOfMonth();
 
         return Cache::remember(
             "analytics:visitor-salt-month:{$month}",
