@@ -27,6 +27,7 @@ import * as templateIds from './template-ids.js';
 import { makeWordGlue } from './word-glue.js';
 import * as citing from './cites.js';
 import { writtenIn } from './written-in.js';
+import { writtenAmong, writingsOf } from './term-finder.js';
 import * as termEdit from './term-edit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -133,6 +134,8 @@ const held = {
         const written = termEdit.write(draftIn(i.state), i.original);
         return written === null ? null : { ...snake({ ...written, fields: undefined }), fields: written.fields };
     },
+    'link_finding/written_among': (i) => writtenAmong(i.text, i.term_key, i.writings, i.others ?? [], i.claimed ?? null, casing, glue),
+    'link_finding/writings_of': (i) => writingsOf(i.line),
     'word_glue/is_glued': (i) => glue.isGlued(i.code_point),
     'word_glue/edge_before': (i) => glue.edgeBefore(i.text, i.index),
     'word_glue/edge_after': (i) => glue.edgeAfter(i.text, i.index),
@@ -181,7 +184,7 @@ const held = {
  */
 const WAITING = [
     'line_writes/refusal',
-    'link_finding/written_among', 'link_finding/writings_of', 'link_finding/cited_whole', 'selection_action/for',
+    'link_finding/cited_whole', 'selection_action/for',
 ];
 
 const manifest = read('manifest.json');
