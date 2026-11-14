@@ -19,10 +19,10 @@ namespace App\Support;
  */
 final class LineShape
 {
-    public const FORM_ID = '/^f[1-9][0-9]{0,8}$/';
-    public const FORM_REF = '/^(0|f[1-9][0-9]{0,8})$/';
-    public const TEMPLATE_ID = '/^t[0-9a-f]{12}$/';
-    public const NAME = '/^[A-Za-z][A-Za-z0-9_-]{0,31}$/';
+    public const FORM_ID = '/^f[1-9][0-9]{0,8}$/D';
+    public const FORM_REF = '/^(0|f[1-9][0-9]{0,8})$/D';
+    public const TEMPLATE_ID = '/^t[0-9a-f]{12}$/D';
+    public const NAME = '/^[A-Za-z][A-Za-z0-9_-]{0,31}$/D';
 
     private const ORACLES = ['accepted', 'refused', 'line', 'repeated-name'];
     private const LINK_MEMBERS = ['to', 'form', 'case', 'by', 'was', 'own'];

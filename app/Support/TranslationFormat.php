@@ -35,8 +35,11 @@ final class TranslationFormat
     /** The format a client announced; UNANNOUNCED when absent or not a whole number of at least 1. */
     public static function announced(?string $value): int
     {
-        $value = $value === null ? '' : trim($value);
-        if ($value === '' || !ctype_digit($value)) {
+        // 🔴 A protocol header is ASCII: only the space and the tab are dropped around it (RFC 9110), and
+        // only ASCII digits make a number. `$` with the D flag: without it a final line feed would pass.
+        // No-break space, ideographic space, a line break, full-width digits: unreadable, so not announced.
+        $value = $value === null ? '' : trim($value, " \t");
+        if (preg_match('/^[0-9]+$/D', $value) !== 1) {
             return self::UNANNOUNCED;
         }
         $n = (int) $value;
@@ -89,6 +92,6 @@ final class TranslationFormat
     {
         $header = $request->header(self::HEADER);
 
-        return self::announced(is_string($header) && trim($header) !== '' ? $header : $request->query(self::QUERY));
+        return self::announced(is_string($header) && trim($header, " \t") !== '' ? $header : $request->query(self::QUERY));
     }
 }

@@ -91,7 +91,7 @@ class TranslationService
         // ⚠ Letters, digits and dashes, up to 36 — the shape, not the GUID grammar: every real
         // lineage is a lowercase GUID, and the grammar can be tightened once nothing else is
         // written into this field by the tests either.
-        if (!preg_match('/^[A-Za-z0-9-]{1,36}$/', $json['_uuid'])) {
+        if (!preg_match('/^[A-Za-z0-9-]{1,36}$/D', $json['_uuid'])) {
             throw new \InvalidArgumentException(
                 '_uuid must be an identifier of letters, digits and dashes, 36 characters at most'
             );
@@ -158,7 +158,7 @@ class TranslationService
             // older than the field. Unknown is not "behind": nothing is said on a null.
             'merged_main_hash' => is_array($json['_source'] ?? null)
                 && is_string($json['_source']['main_hash'] ?? null)
-                && preg_match('/^[0-9a-f]{64}$/', $json['_source']['main_hash'])
+                && preg_match('/^[0-9a-f]{64}$/D', $json['_source']['main_hash'])
                     ? $json['_source']['main_hash']
                     : null,
             'font_config' => $this->extractFontConfig($json),

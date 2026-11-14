@@ -78,7 +78,7 @@ final class LineMarkers
      */
     public static function openSlotRef(?string $agrees): int
     {
-        if ($agrees !== null && preg_match('/^T' . self::NUMBER . '$/', $agrees, $m) === 1) {
+        if ($agrees !== null && preg_match('/^T' . self::NUMBER . '$/D', $agrees, $m) === 1) {
             return (int) $m[1];
         }
 
