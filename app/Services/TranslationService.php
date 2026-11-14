@@ -1607,7 +1607,7 @@ class TranslationService
     public const HASH_JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS;
 
     /** Where the settings that travel inside the file live. Same six as SETTING_SECTION_KEYS. */
-    private const HASHED_SETTINGS_KEYS = [
+    public const HASHED_SETTINGS_KEYS = [
         '_fonts', '_font_overrides', '_image_replacements',
         '_exclusions', '_variables', '_settings',
     ];

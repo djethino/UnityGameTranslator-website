@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Translation;
+use App\Services\TranslationService;
 use App\Support\KeyOrder;
 use Illuminate\Console\Command;
 
@@ -33,6 +34,9 @@ class RecalculateHashes extends Command
                 break;
             }
         }
+        if (is_array($json) && self::settingsOrderMoved($json)) {
+            $why[] = 'setting keys that sort differently';
+        }
         if (is_array($json) && self::unitOrderDiffersFromByteOrder($json)) {
             $why[] = 'keys that sort differently by UTF-16 unit';
         }
@@ -44,6 +48,42 @@ class RecalculateHashes extends Command
         }
 
         return $why;
+    }
+
+    /**
+     * Whether an object inside a settings section (fonts, sprites, variables…) lists its keys in an
+     * order other than the one the fingerprint used before 2026-11-14 (PHP's plain ksort: digits as
+     * numbers). Only content_hash reads the settings, so such a file moves that one alone.
+     */
+    private static function settingsOrderMoved(array $json): bool
+    {
+        $moved = function (mixed $value) use (&$moved): bool {
+            if (!is_array($value)) {
+                return false;
+            }
+            if (!array_is_list($value)) {
+                $before = $value;
+                ksort($before);
+                if (array_keys($before) !== array_keys(KeyOrder::sorted($value))) {
+                    return true;
+                }
+            }
+            foreach ($value as $inner) {
+                if ($moved($inner)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        foreach (TranslationService::HASHED_SETTINGS_KEYS as $section) {
+            if ($moved($json[$section] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Whether, anywhere in the file, ordering keys by UTF-16 unit gives another order than by UTF-8 byte. */

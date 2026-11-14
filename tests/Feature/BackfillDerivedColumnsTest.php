@@ -198,6 +198,28 @@ class BackfillDerivedColumnsTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_a_file_whose_only_change_is_the_order_of_a_setting_s_keys_is_listed_and_repaired(): void
+    {
+        // Font names made of digits: the settings are in content_hash alone, so file_hash does not move
+        $fonts = ['10' => ['size' => 1], '9' => ['size' => 2], 'a' => ['size' => 3]];
+        $row = $this->makeTranslation(['Hello' => ['v' => 'Salut', 't' => 'H'], '_fonts' => $fonts]);
+        $this->artisan('translations:recalculate-hashes')->assertSuccessful();
+        $row->refresh();
+        $fileHash = $row->file_hash;
+        $row->forceFill(['content_hash' => 'old-rule'])->saveQuietly();
+
+        $this->artisan('translations:recalculate-hashes', ['--dry-run' => true])
+            ->expectsOutputToContain("#{$row->id}: would change content_hash — the file holds: setting keys that sort differently")
+            ->assertSuccessful();
+        $this->assertSame('old-rule', $row->fresh()->content_hash, 'a dry run writes nothing');
+
+        $this->artisan('translations:recalculate-hashes', ['--changed-only' => true])->assertSuccessful();
+
+        $this->assertNotSame('old-rule', $row->fresh()->content_hash);
+        $this->assertSame($row->computeContentHash(), $row->fresh()->content_hash);
+        $this->assertSame($fileHash, $row->fresh()->file_hash, 'the lines did not move');
+    }
+
     public function test_a_dry_run_names_keys_beyond_the_basic_plane(): void
     {
         $mixed = $this->makeTranslation(["\u{1F600}" => ['v' => 'e', 't' => 'H'], "\u{FF01}" => ['v' => 'f', 't' => 'H'], 'A' => ['v' => 'a', 't' => 'H']]);
