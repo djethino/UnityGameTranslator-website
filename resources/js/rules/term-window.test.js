@@ -39,7 +39,7 @@ const linesOf = () => ({
 });
 
 function windowEditor(lines, { format = 2, side = 'file' } = {}) {
-    const core = editorCore({ view: 'test', termLabels: { termTextsChange: ':count texts will change', termToReview: ':count to review', termFormCited: 'Used by :count texts' } });
+    const core = editorCore({ view: 'test', termLabels: { termTextsChange: 'Texts that change: :count', termToReview: 'To review: :count', termFormCited: 'Used in texts: :count. Cannot be removed.' } });
     core.termDictionary = () => (key) => lines[key];
     core.termFormat = () => format;
     core.termFile = () => lines;
@@ -81,12 +81,12 @@ test('the impact is said before: how many texts change, how many are to be read 
     await open(core);
 
     core.setTermWord('Pièce stellaire');
-    assert.equal(core.termTextsLine, '1 texts will change', 'only the sentence that reads the word itself');
-    assert.equal(core.termReviewLine, '1 to review');
+    assert.equal(core.termTextsLine, 'Texts that change: 1', 'only the sentence that reads the word itself');
+    assert.equal(core.termReviewLine, 'To review: 1');
     assert.equal(core.termEditCount, 1);
 
     core.setTermForm('f1', 'pièces stellaires');
-    assert.equal(core.termTextsLine, '2 texts will change');
+    assert.equal(core.termTextsLine, 'Texts that change: 2');
     assert.equal(core.termEditCount, 2);
 });
 
@@ -97,7 +97,7 @@ test('a form a sentence cites cannot be removed, and the window knows who before
     const row = core.termFormRows.find((r) => r.id === 'f1');
     assert.equal(row.blocked, true);
     assert.equal(row.cited, 1);
-    assert.equal(core.termFormCitedLine(row), 'Used by 1 texts');
+    assert.equal(core.termFormCitedLine(row), 'Used in texts: 1. Cannot be removed.');
 
     core.removeTermForm('f1');
     assert.equal(core.termEdit.forms.length, 2, 'refused: nothing was removed');
@@ -550,10 +550,10 @@ test('a term the source cites and the translation does not write is in the alert
     assert.ok(!core.highlightKey('A star Coin appears').includes('term-absent'), 'nothing to be absent from: the line has no translation yet');
     assert.ok(core.highlightKey('A star Coin appears').includes('data-term="Star Coin"'), 'the first letter in either case is found');
 
-    core.termLabels = { notUsed: ':term = :word, not used here' };
+    core.termLabels = { notUsed: ':term = :word. Not used here.' };
     core.editCell('Hide the Star Coin', 'Cachez la pièce.');
     await Promise.resolve();
-    assert.deepEqual(core.lineEditNotUsed.map((item) => item.text), ["Star Coin = Pièce d'étoile, not used here"]);
+    assert.deepEqual(core.lineEditNotUsed.map((item) => item.text), ["Star Coin = Pièce d'étoile. Not used here."]);
 
     // She links it: the line goes
     core.editModalValue = "Cachez la pièce d'étoile.";
