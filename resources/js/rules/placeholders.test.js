@@ -22,6 +22,8 @@ import * as passageBorder from './passage-border.js';
 import * as linkEditing from './link-editing.js';
 import { makeCasing } from './casing.js';
 import * as mergeRules from './merge-rules.js';
+import * as termChanges from './term-changes.js';
+import * as templateIds from './template-ids.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.resolve(here, '..', '..', 'corpus');
@@ -92,6 +94,8 @@ const held = {
         return { text: read.text, source: read.source, case_not_applied: read.caseNotApplied };
     },
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
+    'term_changes/impact': (i) => termChanges.impact(i.entry_key, i.lines, i.lists ?? {}, i.after ?? null),
+    'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'merge/same': (i) => mergeRules.same(i.a, i.b),
     'merge/same_formats': (i) => mergeRules.sameFormats(i.a, i.a_format, i.b, i.b_format),
     'text_diff/hunk': (i) => {
@@ -137,8 +141,6 @@ const held = {
  */
 const WAITING = [
     'line_writes/refusal',
-    'template_ids/of',
-    'term_changes/impact',
 ];
 
 const manifest = read('manifest.json');

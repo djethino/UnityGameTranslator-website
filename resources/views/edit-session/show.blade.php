@@ -292,6 +292,7 @@
                                     <i class="fas fa-check mr-1"></i>{{ __('merge.placeholder_repaired') }}
                                 </span>
                                 <x-editor.review-badge />
+                                <x-editor.term-chip />
                                 {{-- The player's AI is working on this line --}}
                                 <span x-show="retranslating[key]" x-cloak
                                     class="inline-block mb-1 px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300 text-xs">

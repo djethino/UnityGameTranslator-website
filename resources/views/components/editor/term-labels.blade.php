@@ -7,5 +7,9 @@
     'differsLinks' => __('editor.differs_links'),
     'differsForms' => __('editor.differs_forms'),
     'differsHint' => __('editor.differs_hint'),
+    'termTextsChange' => __('editor.texts_will_change'),
+    'termToReview' => __('editor.to_review'),
+    'termFormCited' => __('editor.form_cited'),
+    'termFormTemplate' => __('editor.form_in_template'),
     'question' => __('editor.question'),
 ])

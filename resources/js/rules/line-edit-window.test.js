@@ -100,6 +100,7 @@ test('a pending term form is what a sentence reads against before the save', asy
         'Not enough Star Coins!': { links: [{ to: 'Star Coin', form: 'f2', by: 'H', was: 'autre' }] },
     };
     core.editedValues = { 'Not enough Star Coins!': 'Pas assez de [!g*0] !' };
+    core._rebuildTermOverlay();
 
     assert.equal(core.editedText('Not enough Star Coins!'), 'Pas assez de autre !');
 });

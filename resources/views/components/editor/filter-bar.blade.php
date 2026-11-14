@@ -97,6 +97,17 @@
                 </span>
             </label>
         </div>
+        {{-- The glossary as a list of rows: the lines that are terms, with how many texts cite each on the row --}}
+        <div class="flex items-center gap-x-3 shrink-0" x-show="tagCounts.terms > 0 || filters.termsOnly" x-cloak>
+            <label class="flex items-center gap-2 cursor-pointer" title="{{ __('editor.term_used_in') }}">
+                <input type="checkbox" :checked="filters.termsOnly" @change="toggleFilter('termsOnly')"
+                    class="rounded bg-gray-700 border-gray-600 text-cyan-600">
+                <span class="text-cyan-300">
+                    <i class="fas fa-book mr-1"></i>{{ __('editor.terms_filter') }}
+                    (<span x-text="tagCounts.terms"></span>)
+                </span>
+            </label>
+        </div>
         <div class="flex items-center gap-x-3 shrink-0" x-show="tagCounts.broken > 0 || filters.brokenOnly" x-cloak>
             <label class="flex items-center gap-2 cursor-pointer" title="{{ __('progress.broken_placeholders') }}">
                 <input type="checkbox" :checked="filters.brokenOnly" @change="toggleFilter('brokenOnly')"

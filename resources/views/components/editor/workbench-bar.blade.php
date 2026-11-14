@@ -159,6 +159,14 @@
         <i class="fas fa-rotate text-cyan-300"></i>
         <span class="text-cyan-300 tabular-nums" x-text="tagCounts.review"></span>
     </label>
+    {{-- Terms: the glossary as rows, the same box as the ordinary bar's (see filter-bar) --}}
+    <label class="flex items-center gap-1 text-xs cursor-pointer shrink-0" title="{{ __('editor.terms_filter') }}"
+           x-show="tagCounts.terms > 0 || filters.termsOnly" x-cloak>
+        <input type="checkbox" :checked="filters.termsOnly" @change="toggleFilter('termsOnly')"
+               class="rounded bg-gray-700 border-gray-600 text-cyan-600">
+        <i class="fas fa-book text-cyan-300"></i>
+        <span class="text-cyan-300 tabular-nums" x-text="tagCounts.terms"></span>
+    </label>
     {{-- The same box as the ordinary bar's, and under the same condition (see filter-bar) --}}
     <label class="flex items-center gap-1 text-xs cursor-pointer shrink-0" title="{{ __('progress.broken_placeholders') }}"
            x-show="tagCounts.broken > 0 || filters.brokenOnly" x-cloak>

@@ -640,6 +640,7 @@
                                                 <i class="fas fa-check mr-1"></i>{{ __('merge.placeholder_repaired') }}
                                             </span>
                                             <x-editor.review-badge />
+                                            <x-editor.term-chip />
                                             <span class="editor-text" x-show="isEdited(key)" x-safe-html="editedHtml(key)"></span>
                                             <span class="editor-text" x-show="!isEdited(key)" x-safe-html="mainValueHtml(key)"></span>
                                         </span>

@@ -630,6 +630,47 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $this->assertSame(1, $stored['Star Coin']['i'], 'nor its order index');
     }
 
+    // ── the term window: one line is written, the sentences read it through their link ──
+
+    public function test_a_term_word_changed_writes_its_line_alone_and_leaves_every_sentence_as_it_was(): void
+    {
+        $document = self::document();
+        $session = $this->openLiveSession($document);
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Star Coin', 'value' => 'Pièce stellaire', 'tag' => 'H', 'source' => 'manual',
+                'fields' => ['term' => true, 'forms' => $document['Star Coin']['forms']]],
+        ]])->assertOk()->assertJson(['saved' => 1]);
+
+        $stored = json_decode(file_get_contents($session->getContentFilePath()), true);
+        $this->assertSame('Pièce stellaire', $stored['Star Coin']['v']);
+        $this->assertSame('H', $stored['Star Coin']['t'], 'a word a person wrote');
+        $this->assertSame($document['Star Coin']['forms'], $stored['Star Coin']['forms']);
+
+        // The sentences are the file's own, byte for byte: their text, their link, their `was`
+        foreach ($document as $key => $line) {
+            if ($key !== 'Star Coin') {
+                $this->assertSame($line, $stored[$key], "the line \"$key\" was not touched");
+            }
+        }
+    }
+
+    public function test_a_form_removed_from_the_term_window_is_written_when_no_sentence_needs_it(): void
+    {
+        $document = self::document();
+        $session = $this->openLiveSession($document);
+
+        // f2 is cited by nobody in this file: the term loses it, nothing else moves
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Star Coin', 'value' => "Pièce d'étoile", 'tag' => 'V', 'source' => 'tagchange',
+                'fields' => ['term' => true, 'forms' => ['f1' => "pièces d'étoile"]]],
+        ]])->assertOk();
+
+        $stored = json_decode(file_get_contents($session->getContentFilePath()), true);
+        $this->assertSame(['f1' => "pièces d'étoile"], $stored['Star Coin']['forms']);
+        $this->assertSame($document[self::SENTENCE], $stored[self::SENTENCE]);
+    }
+
     public function test_when_one_of_the_two_lines_is_refused_neither_is_written(): void
     {
         $session = $this->openLiveSession(self::document());

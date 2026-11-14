@@ -28,8 +28,10 @@ import { editProblems, frozenSpans } from '../rules/placeholders.js';
 import { directionOf, markupSpans } from '../rules/direction.js';
 import { snapToGraphemes } from '../rules/graphemes.js';
 import { readLine } from '../rules/line-view.js';
+import { closedSlots } from '../rules/line-markers.js';
 import { sameFormats, heldFields } from '../rules/merge-rules.js';
 import * as lineEditing from '../rules/line-edit.js';
+import * as termEditing from '../rules/term-edit.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -345,21 +347,76 @@ export function editorCore(config) {
             return file ? (key) => file[key] : null;
         },
 
+        // ── The file as it WILL stand ──────────────────────────────────────
+        //
+        // A sentence reads its term through its link (R3): when a term is edited and not yet saved, every
+        // sentence on screen already reads the new words. The written side's dictionary therefore has the
+        // pending lines laid over it. A line edited with its fields has them as its WHOLE set, so the
+        // laid line is built from them, never merged with the stored one. Kept per pending line while it
+        // does not change, so a sentence's remembered reading (lineViewOf) is not redone for nothing.
+        _termOverlay: {},
+        _overlayCache: {},
+        termOverlayVersion: 0,
+
+        _rebuildTermOverlay(reactive = true) {
+            const side = this.writtenSide();
+            const overlay = {};
+            if (side !== null && this.termFormat(side) >= 2) {
+                for (const key of Object.keys(this.editedFields)) {
+                    const written = this.writtenLine(key);
+                    if (written === null) continue;
+                    const base = typeof written[0] === 'string' ? { v: written[0] } : written[0];
+                    const fields = this.editedFields[key];
+                    const v = this.editedValues[key] ?? base.v;
+                    const known = this._overlayCache[key];
+                    if (known && known.fields === fields && known.v === v && known.base === base) {
+                        overlay[key] = known.line;
+                        continue;
+                    }
+                    const line = { v, ...(base.t === undefined ? {} : { t: base.t }), ...fields };
+                    this._overlayCache[key] = { fields, v, base, line };
+                    overlay[key] = line;
+                }
+            }
+            this._termOverlay = overlay;
+            if (reactive) this.termOverlayVersion++;
+        },
+
+        /** What a link on this side is read against: the file, with the pending term edits when it is the one written. */
+        _dictionaryOf(side) {
+            const base = this.termDictionary(side);
+            if (!base) return base;
+
+            // read here so that whatever draws from it is redone when a pending edit changes
+            void this.termOverlayVersion;
+            if (side !== this.writtenSide()) return base;
+
+            const overlay = this._termOverlay;
+            return (key) => (Object.prototype.hasOwnProperty.call(overlay, key) ? overlay[key] : base(key));
+        },
+
         /** Page hook: the lines of a side's file, as an object key → line — what the term window scans. */
         termFile(side) { return null; },
 
-        // ── The term window (read only) ────────────────────────────────────
+        // ── The term window ────────────────────────────────────────────────
         //
-        // A click on the words of a term opens it: its translation, its forms, the sentences that cite
-        // it. It opens OVER the edit window when that is open (decision of 2026-11-13), and holds no
-        // act: reading only. The sentences are found once, when it opens — one pass over the side's
-        // file — never when a cell is drawn.
+        // A click on the words of a term opens it: its word, its forms, the sentences that cite it. It
+        // opens OVER the edit window when that is open (decision of 2026-11-13). In the file being
+        // WRITTEN, on a file of the format 2, the word and the forms are fields: `Apply (N)` stages the
+        // change as every edit is staged (the page's own Save writes it), `Cancel` and Escape write
+        // nothing. Elsewhere (a column that is somebody else's, a term that is gone, the format 1) it
+        // only reads. The rules live in rules/term-edit.js; the sentences are found once, when it opens.
         termWindow: { open: false, key: '', side: '' },
         termWindowData: { exists: true, translation: '', forms: [], uses: [] },
+        termEdit: null,
+        termEffect: { texts: 0, review: 0, formsToRedo: [] },
+        termBlocked: {},
+        termProblem: '',
+        _termScope: null,
 
         openTerm(key, side) {
             const file = this.termFile(side);
-            const dictionary = this.termDictionary(side);
+            const dictionary = this._dictionaryOf(side);
             const line = dictionary ? dictionary(key) : undefined;
             const entry = typeof line === 'string' ? { v: line } : (line ?? null);
 
@@ -383,11 +440,184 @@ export function editorCore(config) {
                 forms,
                 uses: uses.map((useKey) => ({ key: useKey, text: this.entryText(file[useKey], side) })),
             };
+
+            this.termEdit = null;
+            this.termProblem = '';
+            this.termBlocked = {};
+            this._termScope = null;
+            if (entry !== null && side === this.writtenSide() && file && Object.prototype.hasOwnProperty.call(file, key)) {
+                this.termEdit = termEditing.open(key, entry, this.termFormat(side));
+                if (this.termEdit !== null) this._scopeOfTerm(key, file);
+            }
             this.termWindow = { open: true, key, side };
+            if (this.termEdit !== null) this._refreshTermEffect();
+        },
+
+        /**
+         * What the impact and the removal check read, found ONCE: the term's own stored line, the sentences
+         * that link to it and the templates — a keystroke in a field then costs a handful of lines, not
+         * the file.
+         */
+        _scopeOfTerm(key, file) {
+            const lines = {};
+            for (const [lineKey, line] of Object.entries(file)) {
+                if (line === null || typeof line !== 'object' || Array.isArray(line)) continue;
+                if (lineKey === key || closedSlots(lineKey).length > 0 || (Array.isArray(line.links) && line.links.some((link) => link.to === key))) {
+                    lines[lineKey] = line;
+                }
+            }
+
+            const lists = {};
+            const held = file._lists?.lists;
+            if (held && typeof held === 'object') {
+                for (const [name, list] of Object.entries(held)) if (Array.isArray(list?.values)) lists[name] = list.values;
+            }
+
+            this._termScope = { lines, lists, stored: file[key] };
+        },
+
+        /** The impact, the forms nobody may lose and the problem — redone after every change of the window. */
+        _refreshTermEffect() {
+            const scope = this._termScope;
+            if (this.termEdit === null || scope === null) return;
+
+            this.termEffect = termEditing.effect(this.termEdit, scope.stored, scope.lines, scope.lists);
+
+            const blocked = {};
+            for (const form of this.termEdit.forms) {
+                const who = termEditing.blockers(this.termEdit, form.id, scope.lines);
+                if (who.sentences.length > 0 || who.template) blocked[form.id] = who;
+            }
+            this.termBlocked = blocked;
+            this.termProblem = '';
+        },
+
+        setTermWord(text) {
+            if (this.termEdit === null) return;
+            this.termEdit = termEditing.setWord(this.termEdit, text);
+            this._refreshTermEffect();
+        },
+
+        setTermForm(id, text) {
+            if (this.termEdit === null) return;
+            this.termEdit = termEditing.setForm(this.termEdit, id, text);
+            this._refreshTermEffect();
+        },
+
+        addTermForm() {
+            if (this.termEdit === null) return;
+            this.termEdit = termEditing.addForm(this.termEdit);
+            this._refreshTermEffect();
+        },
+
+        /** Refused, and said before the click (the button is not there), while a sentence needs the form. */
+        removeTermForm(id) {
+            if (this.termEdit === null || this.termBlocked[id] !== undefined) return;
+            this.termEdit = termEditing.removeForm(this.termEdit, id);
+            this._refreshTermEffect();
+        },
+
+        /** The N of `Apply (N)`: what changed in the window. */
+        get termEditCount() {
+            return this.termEdit === null ? 0 : termEditing.count(this.termEdit);
+        },
+
+        /** The forms as the window lists them: each with what holds it, and whether it was derived from the old word. */
+        get termFormRows() {
+            if (this.termEdit === null) return [];
+            return this.termEdit.forms.map((form) => {
+                const who = this.termBlocked[form.id];
+                return {
+                    id: form.id,
+                    text: form.text,
+                    cited: who ? who.sentences.length : 0,
+                    template: who ? who.template : false,
+                    blocked: who !== undefined,
+                    redo: this.termEffect.formsToRedo.includes(form.id),
+                };
+            });
+        },
+
+        /** « :count texts will change » — empty when none does. */
+        get termTextsLine() {
+            const template = this.termLabels.termTextsChange ?? '';
+            return this.termEdit === null || this.termEffect.texts === 0 || template === ''
+                ? '' : template.split(':count').join(String(this.termEffect.texts));
+        },
+
+        /** « :count to review » — empty when none is. */
+        get termReviewLine() {
+            const template = this.termLabels.termToReview ?? '';
+            return this.termEdit === null || this.termEffect.review === 0 || template === ''
+                ? '' : template.split(':count').join(String(this.termEffect.review));
+        },
+
+        /** « Used by :count texts » for a form someone needs. */
+        termFormCitedLine(row) {
+            const template = row.template && row.cited === 0 ? (this.termLabels.termFormTemplate ?? '') : (this.termLabels.termFormCited ?? '');
+            return template.split(':count').join(String(row.cited));
+        },
+
+        /** Apply (N): the term's own line is staged — and nothing else; the sentences read it through their link. */
+        applyTerm() {
+            const state = this.termEdit;
+            if (state === null || termEditing.count(state) === 0) return;
+
+            const problem = termEditing.problem(state);
+            if (problem !== null) {
+                this.termProblem = problem;
+                return;
+            }
+
+            // What is staged is the difference from the STORED line, whatever was already staged before
+            const stored = this._termScope.stored;
+            const written = termEditing.write(termEditing.rebase(state, stored), stored);
+            if (written === null) this._unstageTerm(state.key);
+            else this._stageTerm(written);
+            this.closeTerm();
+        },
+
+        _stageTerm(written) {
+            const key = written.key;
+            if (written.valueChanged) {
+                // A word is a person's writing: a pending edit, tagged as hers unless she chose another tag
+                this.editedValues[key] = written.value;
+                this.forgetTagSetByHand(key);
+                this.onEditStaged(key);
+            } else {
+                // Forms alone: the word and the tag stay what they are, the line goes out as a tag change that changes nothing
+                delete this.editedValues[key];
+                const held = this.tagChanges[key];
+                this.tagChanges[key] = {
+                    newTag: held?.newTag ?? written.tag, originalTag: held?.originalTag ?? written.originalTag, value: held?.value ?? written.originalValue,
+                };
+            }
+            this.editedFields[key] = written.fields;
+            delete this.deletions[key];
+            this._rebuildTermOverlay();
+            this.persistPendingState();
+        },
+
+        _unstageTerm(key) {
+            delete this.editedValues[key];
+            delete this.editedFields[key];
+            const held = this.tagChanges[key];
+            if (held && held.newTag === held.originalTag) delete this.tagChanges[key];
+            this._rebuildTermOverlay();
+            this.onEditUnstaged(key);
+            this.persistPendingState();
+        },
+
+        /** The chip of a term row: its window, on the file being written. */
+        openTermOf(key) {
+            this.openTerm(key, this.writtenSide());
         },
 
         closeTerm() {
             this.termWindow = { open: false, key: '', side: '' };
+            this.termEdit = null;
+            this._termScope = null;
+            this.termProblem = '';
         },
 
         /** Escape closes the term window and nothing under it: one layer at a time, innermost first. */
@@ -454,7 +684,7 @@ export function editorCore(config) {
             const hasLinks = Array.isArray(entry.links) && entry.links.length > 0;
             if (!hasLinks && !(typeof entry.v === 'string' && entry.v.includes('[!g*'))) return null;
 
-            const dictionary = this.termDictionary(side);
+            const dictionary = this._dictionaryOf(side);
             if (!dictionary) return null;
 
             this._askForTermCasing();
@@ -569,7 +799,7 @@ export function editorCore(config) {
         // 🔴 brokenOnly declared HERE, whatever the page lists: restoreUiState only puts back
         // the filters the object already has, and no page listed this one — it is set by the
         // banner — so it was the one filter a reload never brought back (2026-09-18).
-        filters: { brokenOnly: false, reviewOnly: false, ...config.filters },
+        filters: { brokenOnly: false, reviewOnly: false, termsOnly: false, ...config.filters },
         searchQuery: '',
         // Debounced copy actually used by the filtering pipeline: on large
         // RPG files (tens of thousands of keys) re-filtering on every
@@ -611,7 +841,8 @@ export function editorCore(config) {
         // ── filteredKeys memoization (see the getter) ─────────────────────
         _fkVersion: 0,
         _fkCache: [],
-        _tagCounts: { H: 0, V: 0, A: 0, S: 0, M: 0, total: 0, broken: 0, review: 0 },
+        _tagCounts: { H: 0, V: 0, A: 0, S: 0, M: 0, total: 0, broken: 0, review: 0, terms: 0 },
+        _citeCounts: {},
 
         /**
          * Wire persistence + the memoized filter pipeline. Call from the
@@ -703,6 +934,7 @@ export function editorCore(config) {
                 delete this.editedValues[key];
                 delete this.editedFields[key];
                 delete this.tagChanges[key];
+                this._rebuildTermOverlay();
                 this.onDeleteToggled(key);
             }
             this.persistPendingState();
@@ -724,6 +956,7 @@ export function editorCore(config) {
             delete this.editedFields[key];
             delete this.tagChanges[key];
             delete this.deletions[key];
+            this._rebuildTermOverlay();
             this.onRowReverted(key);
             this.persistPendingState();
         },
@@ -1290,6 +1523,7 @@ export function editorCore(config) {
                 if (state.tagChanges && typeof state.tagChanges === 'object') this.tagChanges = state.tagChanges;
                 if (state.deletions && typeof state.deletions === 'object') this.deletions = state.deletions;
                 this.restorePendingExtra(state.extra);
+                this._rebuildTermOverlay();
             } catch (e) { /* corrupted state: keep defaults */ }
         },
 
@@ -1299,6 +1533,7 @@ export function editorCore(config) {
             this.editedFields = {};
             this.tagChanges = {};
             this.deletions = {};
+            this._rebuildTermOverlay();
             try {
                 sessionStorage.removeItem(pendingKey);
             } catch (e) { /* non-essential */ }
@@ -1337,6 +1572,7 @@ export function editorCore(config) {
             // counts what is left to fix.
             const brokenOnly = this.filters.brokenOnly === true;
             const reviewOnly = this.filters.reviewOnly === true;
+            const termsOnly = this.filters.termsOnly === true;
             const keys = this.allKeys.filter(key => {
                 if (brokenOnly) {
                     if (!this.hasPlaceholderWarning(key) && !this.wasBrokenOnFile(key)) return false;
@@ -1345,6 +1581,8 @@ export function editorCore(config) {
                 }
                 // « Needs review »: a facet, on top of the others — it asks a question about the row, not about a tag
                 if (reviewOnly && !this.rowNeedsReview(key)) return false;
+                // « Terms »: the glossary, read as a list of rows — a facet on top of the others
+                if (termsOnly && !this.rowIsTerm(key)) return false;
                 if (query && !this.rowMatchesSearch(key, query)) return false;
                 return true;
             });
@@ -2221,9 +2459,17 @@ export function editorCore(config) {
         rowQualityTag(key) { return null; },
 
         _computeTagCounts() {
-            const counts = { H: 0, V: 0, A: 0, S: 0, C: 0, total: 0, broken: 0, review: 0 };
+            const counts = { H: 0, V: 0, A: 0, S: 0, C: 0, total: 0, broken: 0, review: 0, terms: 0 };
+            const cites = {};
             for (const key of this.allKeys) {
                 if (this.isDeleted(key)) continue;
+                // The glossary: the rows that are terms, and how many texts cite each (one pass, with the rest)
+                const written = this.writtenLine(key);
+                const held = written === null ? null : written[0];
+                if (held !== null && typeof held === 'object') {
+                    if (held.term === true) counts.terms++;
+                    if (Array.isArray(held.links)) for (const to of new Set(held.links.map((link) => link.to))) cites[to] = (cites[to] ?? 0) + 1;
+                }
                 // Not a band — a line is H and broken at once — but the same pass: the banner over
                 // the grid states the projected count, the way the server's card states the saved one.
                 if (this.hasPlaceholderWarning(key)) counts.broken++;
@@ -2251,7 +2497,20 @@ export function editorCore(config) {
                 counts[tag]++;
                 counts.total++;
             }
+            this._citeCounts = cites;
             return counts;
+        },
+
+        /** Is this row a term of the file being written? */
+        rowIsTerm(key) {
+            const written = this.writtenLine(key);
+            return written !== null && typeof written[0] === 'object' && written[0].term === true;
+        },
+
+        /** How many texts cite this term (the glossary's count, kept with the tag counts). */
+        termCiteCount(key) {
+            void this._fkVersion;
+            return this._citeCounts[key] ?? 0;
         },
 
         /**
@@ -2563,6 +2822,7 @@ export function editorCore(config) {
         stageEdit(key, value, originalValue) {
             // Plain text written over the stored one: the fields it was edited with no longer describe it
             delete this.editedFields[key];
+            this._rebuildTermOverlay();
 
             if (value !== originalValue) {
                 this.editedValues[key] = value;
@@ -2608,9 +2868,10 @@ export function editorCore(config) {
         },
 
         _lineEditEntryOf() {
-            const file = this._writtenFile();
+            const side = this.writtenSide();
+            const dictionary = side === null ? null : this._dictionaryOf(side);
             return (key) => {
-                const line = file?.[key];
+                const line = dictionary ? dictionary(key) : undefined;
                 return typeof line === 'string' ? { v: line } : (line ?? undefined);
             };
         },
@@ -2783,6 +3044,7 @@ export function editorCore(config) {
                 this.editedFields[term.key] = term.fields;
                 delete this.deletions[term.key];
             }
+            this._rebuildTermOverlay();
             this.persistPendingState();
         },
 
@@ -2821,15 +3083,9 @@ export function editorCore(config) {
             const side = this.writtenSide();
             if (side === null || this.termFormat(side) < 2) return null;
 
-            const dictionary = this.termDictionary(side);
-            const overlaid = (term) => {
-                const base = dictionary ? dictionary(term) : undefined;
-                const fields = this.editedFields[term];
-                return fields !== undefined && base !== undefined
-                    ? { ...(typeof base === 'string' ? { v: base } : base), ...fields } : base;
-            };
+            const dictionary = this._dictionaryOf(side);
             const read = readLine(line, (term) => {
-                const found = overlaid(term);
+                const found = dictionary ? dictionary(term) : undefined;
                 return typeof found === 'string' ? { v: found } : (found ?? undefined);
             }, { fileFormat: 2, casing: this.termCasing });
 
