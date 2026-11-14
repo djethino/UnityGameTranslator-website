@@ -281,3 +281,36 @@ test('without a selection in the sentence, New term does not open', async () => 
     assert.equal(core.termEdit, null);
     assert.equal(core.lineEditProblem, 'bad-selection');
 });
+
+test('after Apply the window says the change waits for the page\'s Save, and lists the texts to read, each a way in', async () => {
+    const lines = linesOf();
+    const core = sentenceEditor(lines);
+    await open(core);
+    assert.equal(core.termHasPending, false);
+
+    core.setTermWord('Pièce stellaire');
+    core.applyTerm();
+    await open(core);
+
+    assert.equal(core.termHasPending, true);
+    assert.equal(core.termUsesToRead, 1, 'the one sentence that reads the word itself');
+
+    core.openUse('Found one');
+    assert.equal(core.termWindow.open, false);
+    assert.equal(core.editModal.open, true);
+    assert.equal(core.editModal.key, 'Found one');
+});
+
+test('a new term whose words an existing term already has is told so, and not refused', async () => {
+    const core = sentenceEditor(linesOf());
+    await core._askForTermCasing();
+    core.editCell('Play', 'Jouer');
+    await Promise.resolve();
+    core.editModalValue = "Jouer pièces d'étoile";
+    core.onModalText(core.editModalValue);
+    core.lineEditSelection = { start: 6, end: 21 };
+
+    core.openNewTerm();
+    assert.deepEqual(core.termSimilar, ['Star Coin'], 'it is a form of that term');
+    assert.equal(core.termEdit.isNew, true);
+});

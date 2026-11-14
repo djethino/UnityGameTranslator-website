@@ -58,6 +58,13 @@
                     <button type="button" @click="addTermForm()"
                             class="mt-2 px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded transition">{{ __('editor.add_form') }}</button>
 
+                    {{-- A new term whose words an existing term already has: said, not refused --}}
+                    <p class="mt-3 text-sm text-amber-300" x-show="termEdit.isNew && termSimilar.length > 0" x-cloak>
+                        {{ __('editor.new_term_exists') }} <span class="font-mono" x-text="termSimilar.join(', ')"></span>
+                    </p>
+                    {{-- Applied, not saved: the same words as everywhere an edit waits for the page's Save --}}
+                    <p class="mt-3 text-sm text-cyan-300" x-show="termHasPending" x-cloak>{{ __('editor.pending_hint') }}</p>
+
                     {{-- What the change does, written before Apply --}}
                     <div class="mt-4 text-sm" x-show="termTextsLine !== '' || termReviewLine !== ''" x-cloak>
                         <p class="text-white" x-show="termTextsLine !== ''" x-text="termTextsLine"></p>
@@ -85,12 +92,21 @@
             <div x-show="termWindowData.uses.length > 0">
                 <h4 class="text-xs uppercase tracking-wide text-gray-400 mb-1">
                     {{ __('editor.term_used_in') }} (<span x-text="termWindowData.uses.length"></span>)
+                    <span x-show="termUsesToRead > 0" x-cloak class="ml-2 normal-case text-cyan-300">
+                        <i class="fas fa-rotate mr-1"></i>{{ __('editor.review_badge') }} (<span x-text="termUsesToRead"></span>)
+                    </span>
                 </h4>
                 <ul class="space-y-2">
                     <template x-for="use in termWindowData.uses" :key="use.key">
                         <li class="text-sm break-words">
-                            <span class="block text-gray-500 font-mono text-xs whitespace-pre-wrap" x-text="use.key"></span>
-                            <span class="block text-white whitespace-pre-wrap" x-text="use.text"></span>
+                            {{-- A text opens to be read again: the way from the term to its sentences --}}
+                            <button type="button" @click="openUse(use.key)" class="block w-full text-left rounded hover:bg-gray-700/60 px-1 -mx-1">
+                                <span class="block text-gray-500 font-mono text-xs whitespace-pre-wrap" x-text="use.key"></span>
+                                <span class="block text-white whitespace-pre-wrap" x-text="use.text"></span>
+                                <span x-show="rowNeedsReview(use.key)" x-cloak class="inline-block mt-0.5 px-1.5 py-0.5 rounded border border-dashed border-cyan-300 text-cyan-300 text-xs">
+                                    <i class="fas fa-rotate mr-1"></i>{{ __('editor.review_badge') }}
+                                </span>
+                            </button>
                         </li>
                     </template>
                 </ul>

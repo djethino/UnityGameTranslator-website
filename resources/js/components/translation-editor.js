@@ -410,6 +410,7 @@ export function editorCore(config) {
         termWindow: { open: false, key: '', side: '' },
         termWindowData: { exists: true, translation: '', forms: [], uses: [] },
         termEdit: null,
+        termSimilar: [],
         termEffect: { texts: 0, review: 0, formsToRedo: [] },
         termBlocked: {},
         termProblem: '',
@@ -442,6 +443,7 @@ export function editorCore(config) {
             };
 
             this.termEdit = null;
+            this.termSimilar = [];
             this.termProblem = '';
             this.termBlocked = {};
             this._termScope = null;
@@ -515,6 +517,33 @@ export function editorCore(config) {
             if (this.termEdit === null || this.termBlocked[id] !== undefined) return;
             this.termEdit = termEditing.removeForm(this.termEdit, id);
             this._refreshTermEffect();
+        },
+
+        /** The term has a change waiting for the page's Save: the window says so, like every edit. */
+        get termHasPending() {
+            return this.termEdit !== null && !this.termEdit.isNew && this.editedFields[this.termEdit.key] !== undefined;
+        },
+
+        /** Texts that cite the term and are to be read again, counted as the screen counts them. */
+        get termUsesToRead() {
+            return this.termWindowData.uses.filter((use) => this.rowNeedsReview(use.key)).length;
+        },
+
+        /** From the list of texts of a term: close the window and open that text, to read it again. */
+        openUse(key) {
+            this.closeTerm();
+            this.openToRead(key);
+        },
+
+        /** The terms whose word, or one of whose forms, is exactly these words (no case, no language rule). */
+        _similarTerms(word) {
+            const file = this._writtenFile() ?? {};
+            const found = [];
+            for (const [key, line] of Object.entries(file)) {
+                if (line === null || typeof line !== 'object' || line.term !== true) continue;
+                if (line.v === word || Object.values(line.forms ?? {}).includes(word)) found.push(key);
+            }
+            return found;
         },
 
         /** The N of `Apply (N)`: what changed in the window. */
@@ -635,6 +664,7 @@ export function editorCore(config) {
             }
 
             this.termEdit = termEditing.openNew(this.termKeySelection, word);
+            this.termSimilar = this._similarTerms(word);
             this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
             this.termBlocked = {};
             this.termProblem = '';
@@ -688,6 +718,7 @@ export function editorCore(config) {
         closeTerm() {
             this.termWindow = { open: false, key: '', side: '' };
             this.termEdit = null;
+            this.termSimilar = [];
             this._termScope = null;
             this.termProblem = '';
         },
