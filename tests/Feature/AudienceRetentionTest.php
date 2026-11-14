@@ -119,14 +119,17 @@ class AudienceRetentionTest extends TestCase
 
     public function test_the_two_fingerprints_are_made_together_and_differ(): void
     {
-        $prints = AnalyticsEvent::visitorFingerprints('10.0.0.1', 'Browser', \Carbon\Carbon::parse('2026-10-05'));
+        // The CURRENT month: a month's salt is forgotten three days after it ends, so a fixed
+        // past month gets a new salt at every call and nothing can hold.
+        $month = now()->startOfMonth();
+        $prints = AnalyticsEvent::visitorFingerprints('10.0.0.1', 'Browser', $month->copy()->addDays(4));
 
         $this->assertSame(32, strlen($prints['visitor_hash']));
         $this->assertSame(32, strlen($prints['visitor_month_hash']));
         $this->assertNotSame($prints['visitor_hash'], $prints['visitor_month_hash']);
 
         // Same month, another day: the monthly one holds, the daily one moves.
-        $later = AnalyticsEvent::visitorFingerprints('10.0.0.1', 'Browser', \Carbon\Carbon::parse('2026-10-20'));
+        $later = AnalyticsEvent::visitorFingerprints('10.0.0.1', 'Browser', $month->copy()->addDays(19));
         $this->assertSame($prints['visitor_month_hash'], $later['visitor_month_hash']);
         $this->assertNotSame($prints['visitor_hash'], $later['visitor_hash']);
     }
