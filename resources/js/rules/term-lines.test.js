@@ -1,9 +1,7 @@
 /**
  * The lines of the term window: the 40 lines of « Key », from the creation of the term to `Apply`.
  *
- * `findPlaces` is a TEST DOUBLE here: the rule that finds a term's writings in a text is the socle's (the site
- * holds none of its own); this one only lets the controller be exercised — exact writings, a letter or a
- * digit on either side makes another word.
+ * The finder is the real one (term-finder.js over the socle's `written_in`, from the table of word edges).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,23 +12,14 @@ import { makeCasing } from './casing.js';
 import * as termEdit from './term-edit.js';
 import * as lines from './term-lines.js';
 import { ALL_TEXTS, ONLY_THIS_TEXT } from './link-editing.js';
+import { makeWordGlue } from './word-glue.js';
+import { makeFinder } from './term-finder.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8')));
 
-const findPlaces = (term, text, line) => {
-    const writings = [{ form: null, text: term.v }, ...Object.entries(term.forms ?? {}).map(([form, text]) => ({ form, text }))];
-    const places = [];
-    for (const writing of writings) {
-        if (!writing.text) continue;
-        for (const [variant, kind] of [[writing.text, null], [casing.upperFirst(writing.text), 'upper-first']]) {
-            const re = new RegExp(`(?<![\\p{L}\\p{N}])${variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu');
-            for (const m of text.matchAll(re)) places.push({ start: m.index, length: variant.length, form: writing.form, case: kind });
-        }
-    }
-    places.sort((a, b) => a.start - b.start || b.length - a.length);
-    return places.filter((p, i) => places.slice(0, i).every((q) => p.start >= q.start + q.length));
-};
+const glue = makeWordGlue(JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'word-glue.json'), 'utf8')));
+const findPlaces = makeFinder({ casing, glue });
 
 const file = {};
 const rows = [];
@@ -238,4 +227,29 @@ test('changing the word of the term reads every line again; the places chosen ar
     ctrl = lines.withTerm(ctrl, termEdit.setWord(ctrl.term, 'touche'));
     assert.equal(lines.read(ctrl, 'Pick up the Key (1)').state, 'notfound');
     assert.equal(lines.read(ctrl, 'Press any Key').state, 'found');
+});
+
+// ── Another term, longer, holds the same words (finding.md §9) ──────────
+
+test('« Star Coin » and « Coin » in one line: the shorter term is not offered the place the longer one takes', () => {
+    const word = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'word-glue.json'), 'utf8'));
+    const local = { 'Take the Star Coin': { v: 'Prenez la pièce stellaire.', t: 'A' } };
+    const row = [{ key: 'Take the Star Coin', line: local['Take the Star Coin'], cited: 1 }];
+    const starCoin = { key: 'Star Coin', v: 'pièce stellaire', forms: {} };
+    const open = (termKey, word2, others) => lines.open({
+        term: termEdit.setWord(termEdit.openNew(termKey, ''), word2), original: {}, rows: row, fileFormat: 2, casing,
+        entryOf: (k) => local[k], findPlaces: makeFinder({ casing, glue: makeWordGlue(word), othersCitedBy: () => others }),
+    });
+
+    // « Coin » alone would find « pièce » inside « pièce stellaire »: the longer term, cited by the same source, has it
+    assert.equal(lines.read(open('Coin', 'pièce', []), 'Take the Star Coin').state, 'found', 'alone, it would');
+    assert.equal(lines.read(open('Coin', 'pièce', [starCoin]), 'Take the Star Coin').state, 'notfound', 'with the longer term cited, it does not');
+    // and the longer term keeps its place against the shorter one
+    assert.equal(lines.read(open('Star Coin', 'pièce stellaire', [{ key: 'Coin', v: 'pièce', forms: {} }]), 'Take the Star Coin').state, 'found');
+});
+
+test('a candidate writing is a place like the others: the words about to be selected are looked for, not yet a form', () => {
+    const ctrl = opened();
+    assert.equal(lines.previewForm(ctrl, 'clefs').matches, 6, 'six lines write « clefs »: the preview, before anything is answered');
+    assert.deepEqual(ctrl.term.forms, [], 'and the term was not changed by asking');
 });

@@ -41,7 +41,8 @@ const entryOfFor = (ctrl) => {
  * @param rows `[{key, line, cited}]` — the lines whose source cites the term (`cited`: how many times), and the
  *        lines already linked to it, in the file's order
  * @param entryOf (key) => a line of the file being written
- * @param findPlaces (term, text, line) => `[{start, length, form, case}]`: where the term's writings are in a text
+ * @param findPlaces (term, text, {termKey, key, links, unlinked, passages}) => `[{start, length, form, case}]`: where the
+ *        term's writings are in a text — term-finder.js, over the socle's operation
  * @returns the controller, or null for a file of the format 1 (there is no such window)
  */
 export function open({ term, original, rows, fileFormat, casing = {}, entryOf, findPlaces }) {
@@ -87,7 +88,7 @@ export function read(ctrl, key) {
     }
     if (st.text.trim() === '') return { ...base, state: 'empty' };
 
-    const places = ctrl.findPlaces(draftOf(ctrl), st.text, { links: st.links, unlinked: st.unlinked ?? [] });
+    const places = ctrl.findPlaces(draftOf(ctrl), st.text, { termKey, key, links: st.links, unlinked: st.unlinked ?? [], passages: st.passages });
     if (places.length === 0) return { ...base, state: 'notfound' };
 
     if (places.length <= row.cited) {
