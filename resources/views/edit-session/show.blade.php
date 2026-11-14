@@ -707,6 +707,7 @@ document.addEventListener('alpine:init', () => {
                     this.fileFormat = result.format;
                     this.data = result.full;
                     this.allKeys = Object.keys(result.full).sort();
+                    this._ensurePendingRows();
                     this.loaded = true;
                     this.startLiveSync();
                     this.loadSettings();

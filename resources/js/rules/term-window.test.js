@@ -252,23 +252,123 @@ test('New term: the two selections make a term line, and the sentence is linked 
     assert.equal(core.editedFields.Play.links[0].to, 'Gate');
 });
 
-test('New term is refused for a key the file holds, or an empty one, and says which', async () => {
-    const core = sentenceEditor(linesOf());
+async function selecting(lines, words, key, text = 'Jouer Clé') {
+    const core = sentenceEditor(lines);
     await core._askForTermCasing();
     core.editCell('Play', 'Jouer');
     await Promise.resolve();
-    core.editModalValue = 'Jouer Clé';
+    core.editModalValue = text;
     core.onModalText(core.editModalValue);
-    core.lineEditSelection = { start: 6, end: 9 };
+    core.lineEditSelection = { start: text.indexOf(words), end: text.indexOf(words) + words.length };
+    core.termKeySelection = key;
+    return core;
+}
 
+test('New term is refused for an empty key or one that is not a text of the game, and says which', async () => {
+    const core = await selecting(linesOf(), 'Clé', '');
     core.openNewTerm();
     core.applyTerm();
     assert.equal(core.termProblem, 'empty-key');
 
-    core.setTermKey('Key');
+    core.setTermKey('_uuid');
     core.applyTerm();
-    assert.equal(core.termProblem, 'key-exists');
+    assert.equal(core.termProblem, 'bad-key');
     assert.deepEqual(core.editedValues, {}, 'nothing was born');
+});
+
+test('a source text the file already holds BECOMES a term: its translation is proposed, the line is not made twice', async () => {
+    const lines = linesOf();
+    lines.Gate = { v: 'Porte', t: 'A', i: 7 };
+    const core = await selecting(lines, 'Clé', 'Gate');
+    const rows = core.allKeys.length;
+
+    core.openNewTerm();
+    assert.equal(core.termEdit.becomes, true);
+    assert.equal(core.termEdit.word, 'Porte', 'what the line says today, modifiable');
+    core.applyTerm();
+
+    assert.equal(core.allKeys.length, rows, 'no second line');
+    assert.deepEqual(core.editedValues, {}, 'the words are the ones it had');
+    assert.equal(core.editedFields.Gate.term, true);
+    assert.deepEqual(core.tagChanges.Gate, { newTag: 'A', originalTag: 'A', value: 'Porte' }, 'and its tag stays');
+    assert.equal(core._provisional.Gate, undefined, 'it is a real line: nothing provisional');
+    assert.equal(core.entryText(lines.Play, 'file'), 'Jouer', 'sentences are untouched');
+    assert.equal(core.lineEditView.passages[0]?.term, 'Gate', 'and the selection is linked to it');
+});
+
+test('a source text that is already a term opens THAT term, to be edited', async () => {
+    const core = await selecting(linesOf(), 'Clé', 'Star Coin');
+
+    core.openNewTerm();
+
+    assert.equal(core.termEdit.isNew, undefined);
+    assert.equal(core.termEdit.key, 'Star Coin');
+    assert.equal(core.termWindow.key, 'Star Coin');
+});
+
+test('a text that cites terms cannot become one, and says so', async () => {
+    const core = await selecting(linesOf(), 'Clé', 'Found one');
+    core.openNewTerm();
+    core.applyTerm();
+
+    assert.equal(core.termProblem, 'cites');
+    assert.deepEqual(core.editedFields, {});
+});
+
+test('the row of a term made here: in the grid, last by capture order, tagged as a person\'s, gone with the pending work', async () => {
+    const lines = linesOf();
+    const core = await selecting(lines, 'Clé', 'Gate');
+    core.rowPassesFilters = () => true;
+    core.hasPlaceholderWarning = () => false;
+    core.rowSortValue = (key) => core.getOrderIndex(lines[key]);
+    core.sortColumn = 'index';
+    core.sortDirection = 'asc';
+    core.openNewTerm();
+    core.setTermWord('Porte');
+    core.applyTerm();
+
+    assert.ok(core.allKeys.includes('Gate'));
+    assert.equal(lines.Gate.t, 'H', 'held as an empty capture until the save');
+    assert.equal(core.isEdited('Gate'), true);
+    core.rowQualityTag = () => 'H';
+    assert.equal(core.isCaptureRow('Gate'), false, 'counted as the person\'s writing, not as a capture waiting');
+    assert.equal(core._computeFilteredKeys().at(-1), 'Gate', 'a line with no capture order comes last');
+    assert.equal(core._computeTagCounts().terms, 3, 'and the glossary counts it');
+
+    // She changes her mind: the row leaves with the pending work
+    core.revertRow('Gate');
+    assert.ok(!core.allKeys.includes('Gate'));
+    assert.equal('Gate' in lines, false);
+    assert.deepEqual(core.editedValues, {});
+});
+
+test('closing the edit window without saving the sentence keeps the term waiting; saving the page makes its row real', async () => {
+    const lines = linesOf();
+    const core = await selecting(lines, 'Clé', 'Gate');
+    core.openNewTerm();
+    core.setTermWord('Porte');
+    core.applyTerm();
+    core.closeEditModal();
+
+    assert.equal(core.editedValues.Gate, 'Porte', 'still pending');
+    assert.equal(core.editedValues.Play, undefined, 'the sentence was not touched');
+    assert.ok(core.allKeys.includes('Gate'));
+
+    core.clearPendingState();
+    assert.deepEqual(core._provisional, {}, 'saved: the row belongs to the file');
+});
+
+test('a term made and not saved comes back after a reload, with its row', async () => {
+    const lines = linesOf();
+    const core = windowEditor(lines);
+    core.editedValues = { Gate: 'Porte' };
+    core.editedFields = { Gate: { term: true } };
+
+    core._ensurePendingRows();
+    core._rebuildTermOverlay();
+
+    assert.ok(core.allKeys.includes('Gate'));
+    assert.equal(core._lineOf('Gate').term, true, 'and sentences can read it');
 });
 
 test('without a selection in the sentence, New term does not open', async () => {

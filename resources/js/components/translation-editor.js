@@ -592,8 +592,7 @@ export function editorCore(config) {
             const state = this.termEdit;
             if (state === null || termEditing.count(state) === 0) return;
 
-            const file = this._writtenFile();
-            const problem = termEditing.problem(state, (key) => file !== null && Object.prototype.hasOwnProperty.call(file, key));
+            const problem = termEditing.problem(state, (key) => this._lineOf(key));
             if (problem !== null) {
                 this.termProblem = problem;
                 return;
@@ -619,8 +618,12 @@ export function editorCore(config) {
          * passage of the new term like any other.
          */
         _createTerm(state) {
-            const written = termEditing.write(state, {});
-            this._registerNewLine(written.key);
+            // The line the key names, as the file STORES it: a text that is there becomes a term, nothing is made twice
+            const file = this._writtenFile();
+            const key = state.key.trim();
+            const stored = file !== null && Object.prototype.hasOwnProperty.call(file, key) ? file[key] : null;
+            const written = termEditing.write(state, stored ?? {});
+            if (stored === null) this._registerNewLine(written.key);
             this._stageTerm(written);
 
             if (this.lineEdit !== null && this.lineEditSelection.end > this.lineEditSelection.start) {
@@ -636,11 +639,46 @@ export function editorCore(config) {
          */
         _registerNewLine(key) {
             const file = this._writtenFile();
-            if (file && !Object.prototype.hasOwnProperty.call(file, key)) file[key] = { v: '', t: 'H', term: true };
+            if (file && !Object.prototype.hasOwnProperty.call(file, key)) {
+                file[key] = { v: '', t: 'H', term: true };
+                this._provisional[key] = true;
+            }
             if (!this.allKeys.includes(key)) {
                 this.allKeys.push(key);
                 this.allKeys.sort();
             }
+        },
+
+        /** The rows made for terms that exist only as pending work: they leave with the work. */
+        _provisional: {},
+
+        _dropProvisional(key) {
+            if (this._provisional[key] !== true) return;
+            delete this._provisional[key];
+            const file = this._writtenFile();
+            if (file) delete file[key];
+            const at = this.allKeys.indexOf(key);
+            if (at >= 0) this.allKeys.splice(at, 1);
+        },
+
+        /**
+         * After a page load: a term made and not saved, restored from the pending work of this sitting, has
+         * no row in the data the server sent. It gets its row back, so that nothing waits unseen.
+         */
+        _ensurePendingRows() {
+            const file = this._writtenFile();
+            if (file === null || file === undefined) return;
+            for (const key of Object.keys(this.editedValues)) {
+                if (!Object.prototype.hasOwnProperty.call(file, key)) this._registerNewLine(key);
+            }
+        },
+
+        /** The line a key names on the file being written, with the pending work laid over it, or nothing. */
+        _lineOf(key) {
+            const side = this.writtenSide();
+            const dictionary = side === null ? null : this._dictionaryOf(side);
+            const line = dictionary ? dictionary(key) : undefined;
+            return typeof line === 'string' ? { v: line } : (line ?? undefined);
         },
 
         /** The words selected in the SOURCE of the sentence being edited, noted when the mouse is released there. */
@@ -663,7 +701,15 @@ export function editorCore(config) {
                 return;
             }
 
-            this.termEdit = termEditing.openNew(this.termKeySelection, word);
+            const key = this.termKeySelection.trim();
+            const existing = key === '' ? undefined : this._lineOf(key);
+            if (existing && existing.term === true) {
+                // Already a term: that is the window to open (and `Link to term` is the way to link to it)
+                this.openTerm(key, this.writtenSide());
+                return;
+            }
+
+            this.termEdit = termEditing.openNew(key, word, existing);
             this.termSimilar = this._similarTerms(word);
             this.termWindowData = { exists: true, translation: '', forms: [], uses: [] };
             this.termBlocked = {};
@@ -675,7 +721,8 @@ export function editorCore(config) {
 
         setTermKey(text) {
             if (this.termEdit === null || !this.termEdit.isNew) return;
-            this.termEdit = termEditing.setKey(this.termEdit, text);
+            const key = String(text ?? '').trim();
+            this.termEdit = termEditing.setKey(this.termEdit, text, key === '' ? undefined : this._lineOf(key));
             this.termProblem = '';
         },
 
@@ -705,6 +752,7 @@ export function editorCore(config) {
             delete this.editedFields[key];
             const held = this.tagChanges[key];
             if (held && held.newTag === held.originalTag) delete this.tagChanges[key];
+            this._dropProvisional(key);
             this._rebuildTermOverlay();
             this.onEditUnstaged(key);
             this.persistPendingState();
@@ -1029,6 +1077,11 @@ export function editorCore(config) {
 
         toggleDelete(key) {
             this.focusRow(key);
+            // A term made in this sitting and not saved has nothing to delete: it is simply let go
+            if (this._provisional[key] === true) {
+                this.revertRow(key);
+                return;
+            }
             if (this.deletions[key]) {
                 delete this.deletions[key];
             } else {
@@ -1059,6 +1112,7 @@ export function editorCore(config) {
             delete this.editedFields[key];
             delete this.tagChanges[key];
             delete this.deletions[key];
+            this._dropProvisional(key);
             this._rebuildTermOverlay();
             this.onRowReverted(key);
             this.persistPendingState();
@@ -1636,6 +1690,8 @@ export function editorCore(config) {
             this.editedFields = {};
             this.tagChanges = {};
             this.deletions = {};
+            // Saved: the rows made for new terms are real lines now
+            this._provisional = {};
             this._rebuildTermOverlay();
             try {
                 sessionStorage.removeItem(pendingKey);

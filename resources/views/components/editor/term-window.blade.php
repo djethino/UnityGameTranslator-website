@@ -26,6 +26,8 @@
                     {{-- A term made from a selection: the words of the SOURCE are its key, said and correctable here --}}
                     <template x-if="termEdit.isNew">
                         <div class="mb-4">
+                            {{-- The text is already in the file: it is not made twice, it becomes a term --}}
+                            <p class="mb-2 text-sm text-cyan-300" x-show="termEdit.becomes" x-cloak>{{ __('editor.term_becomes') }}</p>
                             <label class="block text-xs uppercase tracking-wide text-gray-400 mb-1" for="term-key">{{ __('editor.term_key') }}</label>
                             <input id="term-key" type="text" dir="auto" autocomplete="off"
                                    :value="termEdit.key" @input="setTermKey($event.target.value)"
@@ -74,7 +76,8 @@
                         <span x-show="termProblem === 'empty-word'">{{ __('editor.problem_empty_word') }}</span>
                         <span x-show="termProblem === 'empty-form'">{{ __('editor.problem_empty_form') }}</span>
                         <span x-show="termProblem === 'empty-key'">{{ __('editor.problem_empty_key') }}</span>
-                        <span x-show="termProblem === 'key-exists'">{{ __('editor.problem_key_exists') }}</span>
+                        <span x-show="termProblem === 'key-is-term'">{{ __('editor.problem_key_is_term') }}</span>
+                        <span x-show="termProblem === 'cites'">{{ __('editor.problem_cites') }}</span>
                         <span x-show="termProblem === 'bad-key'">{{ __('editor.problem_bad_key') }}</span>
                     </p>
                 </div>

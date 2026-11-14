@@ -193,17 +193,59 @@ test('removing every form leaves a term line with no forms member', () => {
     assert.ok(!('forms' in written.fields));
 });
 
-test('a new term: made from two selections, refused while its key is empty, taken, or not a text of the game', () => {
+test('a new term: made from two selections; refused while the key is empty or not a text of the game', () => {
     const file = fresh();
-    const exists = (key) => key in file;
+    const lookup = (key) => file[key];
 
-    assert.equal(termEdit.problem(termEdit.openNew('', 'Porte'), exists), 'empty-key');
-    assert.equal(termEdit.problem(termEdit.openNew('Star Coin', 'Pièce'), exists), 'key-exists');
-    assert.equal(termEdit.problem(termEdit.openNew('_uuid', 'x'), exists), 'bad-key');
-    assert.equal(termEdit.problem(termEdit.openNew('[!L*quality] coin', 'x'), exists), 'bad-key');
-    assert.equal(termEdit.problem(termEdit.openNew('Gate [!g*0]', 'x'), exists), 'bad-key');
-    assert.equal(termEdit.problem(termEdit.openNew('Star Gate', '  '), exists), 'empty-word');
-    assert.equal(termEdit.problem(termEdit.openNew('Star Gate', 'Porte'), exists), null);
+    assert.equal(termEdit.problem(termEdit.openNew('', 'Porte'), lookup), 'empty-key');
+    assert.equal(termEdit.problem(termEdit.openNew('_uuid', 'x'), lookup), 'bad-key');
+    assert.equal(termEdit.problem(termEdit.openNew('[!L*quality] coin', 'x'), lookup), 'bad-key');
+    assert.equal(termEdit.problem(termEdit.openNew('Gate [!g*0]', 'x'), lookup), 'bad-key');
+    assert.equal(termEdit.problem(termEdit.openNew('Star Gate', '  '), lookup), 'empty-word');
+    assert.equal(termEdit.problem(termEdit.openNew('Star Gate', 'Porte'), lookup), null);
+});
+
+test('a key the file holds as an ordinary text BECOMES a term: its translation is the word proposed, nothing is made twice', () => {
+    const file = fresh();
+    const lookup = (key) => file[key];
+    let state = termEdit.openNew('Play', 'Lancer', file.Play);
+
+    assert.equal(state.becomes, true);
+    assert.equal(state.word, 'Jouer', 'the translation that is already there, modifiable');
+    assert.equal(termEdit.problem(state, lookup), null);
+    assert.equal(termEdit.count(state), 1, 'one act: the line is marked');
+
+    const marked = termEdit.write(state, file.Play);
+    assert.equal(marked.valueChanged, false, 'the words are the ones it had: its tag stays');
+    assert.equal(marked.tag, file.Play.t);
+    assert.equal(marked.fields.term, true);
+    assert.ok(!('forms' in marked.fields));
+
+    state = termEdit.setWord(state, 'Lancer');
+    assert.equal(termEdit.count(state), 2, 'and its word changed on the way');
+    assert.equal(termEdit.write(state, file.Play).valueChanged, true);
+});
+
+test('a key that is already a term is refused here (that window is opened); a text that cites terms cannot become one', () => {
+    const file = fresh();
+    const lookup = (key) => file[key];
+
+    assert.equal(termEdit.problem(termEdit.openNew('Star Coin', 'x', file['Star Coin']), lookup), 'key-is-term');
+    assert.equal(termEdit.problem(termEdit.openNew('Not enough Star Coins!', 'x', file['Not enough Star Coins!']), lookup), 'cites');
+});
+
+test('typing another key looks the line up again, and keeps the word a person wrote', () => {
+    const file = fresh();
+    let state = termEdit.openNew('', 'Porte');
+    assert.equal(state.word, 'Porte');
+
+    state = termEdit.setKey(state, 'Play', file.Play);
+    assert.equal(state.becomes, true);
+    assert.equal(state.word, 'Jouer', 'the translation of the line replaces the selection while the person has not written the word');
+
+    state = termEdit.setWord(state, 'Mon mot');
+    state = termEdit.setKey(state, 'Quit', file.Quit);
+    assert.equal(state.word, 'Mon mot');
 });
 
 test('a new term writes one term line, a person\'s, and says nothing will change elsewhere', () => {

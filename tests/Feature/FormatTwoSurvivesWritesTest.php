@@ -738,6 +738,80 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $this->assertSame('Star Gate', $stored['Quit']['links'][0]['to']);
     }
 
+    // ── a text of the game that BECOMES a term: the line is marked, not made twice ──
+
+    private static function becomingTerm(): array
+    {
+        return ['v' => 'Jouer', 't' => 'A', 'i' => 4, 'term' => true, 'forms' => ['f1' => 'jouez']];
+    }
+
+    public function test_an_existing_line_becomes_a_term_in_the_live_editor_and_keeps_its_place(): void
+    {
+        $session = $this->openLiveSession(self::document());
+
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => 'Play', 'value' => 'Jouer', 'tag' => 'A', 'source' => 'tagchange', 'fields' => ['term' => true, 'forms' => ['f1' => 'jouez']]],
+        ]])->assertOk();
+
+        $this->assertSame(self::becomingTerm(), json_decode(file_get_contents($session->getContentFilePath()), true)['Play']);
+    }
+
+    public function test_an_existing_line_becomes_a_term_in_the_mains_merge_and_in_both_comparisons(): void
+    {
+        $owner = User::factory()->create()->refresh();
+
+        $main = $this->makeTranslation($owner, self::document());
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => 'Play', 'value' => 'Jouer', 'tag' => 'A', 'source' => 'tagchange', 'auto' => false, 'base' => 'Jouer',
+                'fields' => ['term' => true, 'forms' => ['f1' => 'jouez']]]]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(self::becomingTerm(), $this->stored($main)['Play']);
+
+        $published = $this->makeTranslation($owner, self::document());
+        $this->openComparison($owner, $published, self::document(), 'server');
+        $this->post(route('translations.merge-preview.apply', $published), ['selections' => [
+            ['key' => 'Play', 'value' => 'Jouer', 'tag' => 'A', 'source' => 'tagchange', 'fields_json' => json_encode(['term' => true, 'forms' => ['f1' => 'jouez']])],
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame(self::becomingTerm(), $this->stored($published)['Play']);
+
+        $toGame = $this->makeTranslation($owner, self::document());
+        $token = $this->openComparison($owner, $toGame, self::document(), 'local');
+        $this->post(route('translations.merge-preview.apply-local', $toGame), ['selections' => [
+            ['key' => 'Play', 'value' => 'Jouer', 'tag' => 'A', 'source' => 'tagchange', 'fields_json' => json_encode(['term' => true, 'forms' => ['f1' => 'jouez']])],
+        ]])->assertRedirect();
+        $result = json_decode(Storage::disk('local')->get(MergePreviewToken::CONTENT_DIR . '/' . $token . '.json'), true);
+        $this->assertSame(self::becomingTerm(), $result['Play']);
+    }
+
+    public function test_a_text_that_cites_a_term_cannot_become_one_on_any_path(): void
+    {
+        $document = self::document();
+        $owner = User::factory()->create()->refresh();
+        $fields = ['term' => true, 'links' => $document[self::SENTENCE]['links']];
+
+        $session = $this->openLiveSession($document);
+        $this->postJson('/edit-session-save', ['selections' => [
+            ['key' => self::SENTENCE, 'value' => $document[self::SENTENCE]['v'], 'tag' => 'A', 'source' => 'tagchange', 'fields' => $fields],
+        ]])->assertStatus(422);
+
+        $main = $this->makeTranslation($owner, $document);
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => self::SENTENCE, 'value' => $document[self::SENTENCE]['v'], 'tag' => 'A', 'source' => 'tagchange', 'auto' => false,
+                'base' => $document[self::SENTENCE]['v'], 'fields' => $fields]]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasErrors();
+        $this->assertSame($document, $this->stored($main));
+
+        $toGame = $this->makeTranslation($owner, $document);
+        $this->openComparison($owner, $toGame, $document, 'local');
+        $this->post(route('translations.merge-preview.apply-local', $toGame), ['selections' => [
+            ['key' => self::SENTENCE, 'value' => $document[self::SENTENCE]['v'], 'tag' => 'A', 'source' => 'tagchange', 'fields_json' => json_encode($fields)],
+        ]])->assertSessionHasErrors();
+    }
+
     public function test_when_one_of_the_two_lines_is_refused_neither_is_written(): void
     {
         $session = $this->openLiveSession(self::document());

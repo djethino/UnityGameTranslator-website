@@ -1103,6 +1103,7 @@ document.addEventListener('alpine:init', () => {
                 for (const key of Object.keys(branch.content)) keys.add(key);
             }
             this.allKeys = [...keys].sort();
+            this._ensurePendingRows();
 
             this.buildMetadataRows(payload);
 

@@ -49,18 +49,49 @@ export function rebase(state, line) {
     return { ...state, original: { v: String(line.v ?? ''), forms } };
 }
 
+const formsOf = (line) => (line && line.forms && typeof line.forms === 'object'
+    ? Object.entries(line.forms).map(([id, text]) => ({ id, text: String(text ?? ''), added: false })) : []);
+
 /**
- * A term that does not exist yet, made from words a person selected: the source's (the key of the new
- * line) and the translation's (its word). Nothing is written until `Apply`; the line it would write is
- * a term line with those two and no form.
+ * A term made from words a person selected: the source's (the key of the line) and the translation's
+ * (its word). Nothing is written until `Apply`.
+ *
+ * 🔴 The key is very often a line the file ALREADY holds — the name of an object is its own line in the
+ * inventory — and then it is not made twice: that line BECOMES a term (`term: true`), its translation
+ * is proposed as the word, and the window says so. `existing` is that line, or nothing when the key is
+ * new (the line is created). A key that is already a term is not for this window: it is opened.
  */
-export function openNew(key, word) {
-    return { key: String(key ?? '').trim(), word: String(word ?? '').trim(), forms: [], isNew: true, original: { v: '', forms: [] } };
+export function openNew(key, selected, existing) {
+    const line = existing && typeof existing === 'object' ? existing : null;
+    const forms = formsOf(line);
+
+    return {
+        key: String(key ?? '').trim(),
+        selected: String(selected ?? '').trim(),
+        word: line ? String(line.v ?? '') : String(selected ?? '').trim(),
+        wordTouched: false,
+        forms,
+        isNew: true,
+        becomes: line !== null,
+        original: { v: line ? String(line.v ?? '') : '', forms: forms.map((f) => ({ ...f })) },
+    };
 }
 
-export const setKey = (state, text) => ({ ...state, key: String(text ?? '') });
+/** The key was typed or corrected: the line it names is looked at again; a word the person wrote stays. */
+export function setKey(state, text, existing) {
+    const next = openNew(text, state.selected, existing);
+    const keepsForms = state.wordTouched || state.forms.some((f) => f.added);
 
-export const setWord = (state, text) => ({ ...state, word: String(text ?? '') });
+    return {
+        ...next,
+        key: String(text ?? ''),
+        word: state.wordTouched ? state.word : next.word,
+        wordTouched: state.wordTouched,
+        forms: keepsForms ? state.forms : next.forms,
+    };
+}
+
+export const setWord = (state, text) => ({ ...state, word: String(text ?? ''), wordTouched: true });
 
 export const setForm = (state, id, text) => ({
     ...state, forms: state.forms.map((form) => (form.id === id ? { ...form, text: String(text ?? '') } : form)),
@@ -103,7 +134,9 @@ export function blockers(state, id, file) {
 /** What changed in the window, one entry per word or form. */
 export function changes(state) {
     const out = [];
-    if (state.word !== state.original.v) out.push({ kind: 'word' });
+    // A new term is ONE act (a line created, or a line marked): its word is part of it unless the line was there
+    if (state.isNew) out.push({ kind: 'term' });
+    if (state.word !== state.original.v && !(state.isNew && state.original.v === '')) out.push({ kind: 'word' });
 
     for (const form of state.forms) {
         const was = state.original.forms.find((f) => f.id === form.id);
@@ -121,13 +154,17 @@ export function changes(state) {
 export const count = (state) => changes(state).length;
 
 /** Why Apply cannot write what the window holds, or null. */
-export function problem(state, exists = () => false) {
+export function problem(state, lookup = () => undefined) {
     if (state.isNew) {
         const key = state.key.trim();
         if (key === '') return 'empty-key';
         // Not a text of the game: a name of the file, or a template, or one that already holds a marker
         if (isMetadataKey(key) || closedSlots(key).length > 0 || key.includes('[!')) return 'bad-key';
-        if (exists(key)) return 'key-exists';
+        const line = lookup(key);
+        // Already a term: that window is opened, not made again
+        if (line && line.term === true) return 'key-is-term';
+        // A term does not cite another term (LineWrites): a text that holds links cannot become one
+        if (line && ((Array.isArray(line.links) && line.links.length > 0) || String(line.v ?? '').includes('[!g*'))) return 'cites';
     }
     if (state.word.trim() === '') return 'empty-word';
     if (state.forms.some((form) => form.text.trim() === '')) return 'empty-form';
@@ -181,7 +218,7 @@ export function write(state, original) {
     if (count(state) === 0) return null;
 
     const line = after(state, original);
-    const valueChanged = state.word !== state.original.v;
+    const valueChanged = state.word !== String(original.v ?? '');
 
     return {
         key: state.isNew ? state.key.trim() : state.key,

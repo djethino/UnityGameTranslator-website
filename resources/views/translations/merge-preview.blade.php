@@ -955,6 +955,7 @@ const { lineFields, takenLine } = window.UGT;
                 ...Object.keys(this.localData),
                 ...Object.keys(this.onlineData)
             ])].sort();
+            this._ensurePendingRows();
 
             this.localFormat = Number(localMetadata._engine_version) || 1;
             this.settingsDiffer = this.compareSettings(localMetadata, this.onlineMetadata);
