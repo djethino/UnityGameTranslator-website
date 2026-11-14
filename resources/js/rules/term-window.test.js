@@ -841,89 +841,52 @@ test('a sentence the file would refuse is not offered for saving: the window say
     assert.deepEqual(core.editedValues, {}, 'nothing was staged');
 });
 
-/** A field and the panel around it, as the browser would give them: only what `fitField` reads. */
-function fieldIn({ width, bodyHeight, natural, rest = 150, caretAtEnd = true, scrollTop = 40 }) {
-    const grid = { };
-    const column = { offsetHeight: natural + rest, parentElement: grid };
-    const body = { clientWidth: width, clientHeight: bodyHeight };
+const rect = (bottom) => ({ bottom });
+
+function typingField({ fieldBottom, bodyBottom, caretAtEnd }) {
+    const body = { scrollTop: 10, getBoundingClientRect: () => rect(bodyBottom) };
     const field = {
-        offsetParent: {}, style: {}, value: 'x'.repeat(20), selectionEnd: caretAtEnd ? 20 : 3, scrollTop,
-        scrollHeight: natural - 2, offsetHeight: natural, clientHeight: natural - 2,
-        closest: (selector) => (selector === '[data-panel-body]' ? body : selector === '[data-field-column]' ? column : null),
+        offsetParent: {}, style: {}, value: 'x'.repeat(20), selectionEnd: caretAtEnd ? 20 : 3,
+        scrollHeight: 598, offsetHeight: 600, clientHeight: 598,
+        getBoundingClientRect: () => rect(fieldBottom),
+        closest: (selector) => (selector === '[data-panel-body]' ? body : null),
     };
-    Object.defineProperty(field, 'scrollTopAfter', { get: () => field.scrollTop });
-    return field;
+    return { field, body };
 }
 
-function withMeasures(fn) {
-    const real = globalThis.getComputedStyle;
-    globalThis.getComputedStyle = (el) => (el && el.style !== undefined && el.fontSize !== undefined ? el : { fontSize: '16px', paddingTop: '16px', paddingBottom: '16px' });
-    globalThis.document.documentElement = { dataset: { motion: 'full' }, fontSize: '16px', style: {} };
-    try { return fn(); } finally { globalThis.getComputedStyle = real; }
-}
-
-test('the field of the translation is as tall as its text, measured when it is drawn', async () => {
+test('the field never scrolls inside itself: it is as tall as its text at every width, and the body is the one that scrolls', async () => {
     const core = await workspace(linesOf());
-    const hidden = { offsetParent: null, style: { height: '40px' }, scrollHeight: 0, offsetHeight: 0, clientHeight: 0 };
-    core.fitField(hidden);
-    assert.equal(hidden.style.height, '40px', 'a panel not drawn measures nothing: left as it was');
-    core.fitField(null);
-
-    const alone = { offsetParent: {}, style: {}, value: 'x', selectionEnd: 1, scrollTop: 0, scrollHeight: 266, offsetHeight: 98, clientHeight: 96, closest: () => null };
-    core.fitField(alone);
-    assert.equal(alone.style.height, '268px', 'its content and its borders, nothing around it to share the room with');
+    const { field } = typingField({ fieldBottom: 900, bodyBottom: 400, caretAtEnd: true });
+    core.fitField(field);
+    assert.equal(field.style.height, '600px', 'its whole text, whatever room the panel leaves: no ceiling, no floor to fall to');
 });
 
-test('narrow: the field takes its whole height and the body is the only thing that scrolls', async () => {
+test('typing at the end of a long text keeps the line she writes in view, by scrolling the body — and only then', async () => {
     const core = await workspace(linesOf());
-    withMeasures(() => {
-        const field = fieldIn({ width: 600, bodyHeight: 300, natural: 800 });
-        core.fitField(field);
-        assert.equal(field.style.height, '800px', 'under 54 rem the body scrolls for it, the field never stops');
-    });
+
+    const below = typingField({ fieldBottom: 900, bodyBottom: 700, caretAtEnd: true });
+    core.typedInField(below.field);
+    assert.equal(below.body.scrollTop, 210, 'the end of the text was under the foot of the body: shown');
+
+    const inView = typingField({ fieldBottom: 650, bodyBottom: 700, caretAtEnd: true });
+    core.typedInField(inView.field);
+    assert.equal(inView.body.scrollTop, 10, 'already in view: nothing moves');
+
+    const middle = typingField({ fieldBottom: 900, bodyBottom: 700, caretAtEnd: false });
+    core.typedInField(middle.field);
+    assert.equal(middle.body.scrollTop, 10, 'typing in the middle: the browser\'s own reveal of the caret is the one that counts');
 });
 
-test('wide: the field is its own height when the preview still shows, and what is left of the body when it does not', async () => {
+test('a long text opens with its START in view and the caret at its end: the field is focused without scrolling to it', async () => {
     const core = await workspace(linesOf());
-    withMeasures(() => {
-        // the body is 700 high, 16 + 16 of padding, 150 of preview and problems under the field: 518 are the field's
-        const fits = fieldIn({ width: 1000, bodyHeight: 700, natural: 300 });
-        core.fitField(fits);
-        assert.equal(fits.style.height, '300px', 'it fits: its own height, nothing scrolls');
-
-        const stops = fieldIn({ width: 1000, bodyHeight: 700, natural: 800, caretAtEnd: true });
-        core.fitField(stops);
-        assert.equal(stops.style.height, '518px', 'it stops at what the preview leaves: the field scrolls alone');
-        assert.equal(stops.scrollTop, stops.scrollHeight, 'the caret is at the end of the text: the field is scrolled to its end, the line she types is seen');
-
-        const elsewhere = fieldIn({ width: 1000, bodyHeight: 700, natural: 800, caretAtEnd: false, scrollTop: 77 });
-        core.fitField(elsewhere);
-        assert.equal(elsewhere.scrollTop, 77, 'typing in the middle: where it was');
-    });
-});
-
-test('wide and short of room: the field keeps three lines at least', async () => {
-    const core = await workspace(linesOf());
-    withMeasures(() => {
-        const field = fieldIn({ width: 1000, bodyHeight: 200, natural: 800 });
-        core.fitField(field);
-        assert.equal(field.style.height, '104px', '6,5 rem: the preview is under it, the body scrolls for what does not fit');
-    });
-});
-
-test('the room left to the field is watched through the browser\'s own events, once for the field', async () => {
-    const core = await workspace(linesOf());
-    const watched = [];
-    const real = globalThis.ResizeObserver;
-    globalThis.ResizeObserver = class { constructor(callback) { this.callback = callback; } observe(el) { watched.push(el); } };
+    const field = { focusedWith: null, selected: null, value: 'x'.repeat(30), focus(options) { this.focusedWith = options; }, setSelectionRange(a, b) { this.selected = [a, b]; } };
+    const real = globalThis.document.getElementById;
+    globalThis.document.getElementById = (id) => (id === 'editModalTextarea' ? field : null);
     try {
-        const body = { name: 'body' };
-        const rest = { name: 'rest' };
-        const field = { closest: (s) => (s === '[data-panel-body]' ? body : { querySelector: () => rest }) };
-        core.watchField(field);
-        core.watchField(field);
-        assert.deepEqual(watched, [body, rest], 'the body (the window, the panel beside it) and what is under the field (the preview, the problems), once');
-    } finally { globalThis.ResizeObserver = real; }
+        core.editCell('Found one', 'Une [!g*0] brille.');
+        assert.deepEqual(field.focusedWith, { preventScroll: true }, 'focusing would scroll the panel to the caret, at the end of a long text');
+        assert.deepEqual(field.selected, [30, 30], 'the caret is at the end, as it always was');
+    } finally { globalThis.document.getElementById = real; }
 });
 
 test('a form the sentence being edited links to cannot be removed from the term opened over it, and the sentence is never refused for it', async () => {

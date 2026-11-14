@@ -3255,7 +3255,9 @@ export function editorCore(config) {
             this.$nextTick(() => {
                 const textarea = document.getElementById('editModalTextarea');
                 if (textarea) {
-                    textarea.focus();
+                    // The caret at the end of the text, and the START of the field in view: the source is read from its
+                    // top, and focusing would scroll the panel down to the caret of a long text
+                    textarea.focus({ preventScroll: true });
                     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
                 }
             });

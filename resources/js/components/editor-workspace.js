@@ -12,9 +12,6 @@ import * as stack from '../rules/edit-stack.js';
 import { reread } from '../rules/line-reread.js';
 import { glide } from '../ambient/ui-glide.js';
 
-/** The least a field is given when the room is short: three lines of text. */
-const FIELD_FLOOR_REM = 6.5;
-
 export function editorWorkspace() {
     const held = { stack: stack.create(), written: new Set(), glide: null };
 
@@ -59,58 +56,40 @@ export function editorWorkspace() {
         },
 
         /**
-         * The field of the translation is as tall as what is typed in it — to the room the panel leaves it. WIDE (two
-         * columns, rules/edit-stack.js `layout`): what is under the field (the preview, the questions, the problems) is
-         * always seen, so the field stops at what is left of the body and scrolls ALONE, at least 6,5 rem; the body does
-         * not scroll for it. NARROW: the field takes its whole height and the body is the only thing that scrolls — never
-         * two bars one in the other.
+         * The field of the translation is as tall as what is typed in it, whatever the width: it never scrolls inside
+         * itself and the panel's BODY is the only thing that scrolls (the user, 2026-11-14: two bars one in the other,
+         * and a field that fell to four lines because the preview repeats the text, were refused). The preview and the
+         * rest follow under it; the foot of the panel stays.
          *
-         * Asked again by what changes the room, not by a delay: a keystroke, a level that opens or closes (the panel
-         * becomes narrower or wider), a window resized, the preview or the problems that appear (`watchField`). A panel
-         * not drawn measures nothing and is left as it is. When the field is stopped, the caret stays in view: at the end
-         * of the text the field is scrolled to its end, elsewhere to where it was.
+         * Asked again by what changes the width of a line, never by a delay: a keystroke, a level that opens or closes
+         * (the panel becomes narrower or wider: `workspaceVersion`), the window resized. A panel that is not drawn
+         * measures nothing and is left as it is.
          */
         fitField(field) {
             if (!field) return;
             this.$nextTick(() => {
                 if (field.offsetParent === null) return;
-
-                const top = field.scrollTop;
                 field.style.height = 'auto';
-                const natural = field.scrollHeight + field.offsetHeight - field.clientHeight;
-                const height = this._fieldCeiling(field, natural);
-                field.style.height = `${height}px`;
-
-                if (height < natural) field.scrollTop = field.selectionEnd >= field.value.length ? field.scrollHeight : top;
+                field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
             });
         },
 
-        /** The height the field may have: its own when it fits, what is left of the body when it does not (wide only). */
-        _fieldCeiling(field, natural) {
-            const body = field.closest('[data-panel-body]');
-            const column = field.closest('[data-field-column]');
-            if (!body || !column) return natural;
-
-            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-            if (!stack.layout(body.clientWidth, 1, rem).sideBySide) return natural;
-
-            const grid = getComputedStyle(column.parentElement);
-            const around = parseFloat(grid.paddingTop) + parseFloat(grid.paddingBottom);
-            const below = column.offsetHeight - field.offsetHeight;
-            return Math.min(natural, Math.max(body.clientHeight - around - below, FIELD_FLOOR_REM * rem));
-        },
-
         /**
-         * The room left to the field changes when the body is resized (the window, the term panel that opens beside
-         * it) and when what is under it grows or shrinks: they are told by the browser, once, for this field.
+         * Something was typed in the field: it grows, and the line she is writing stays in view. The browser shows the
+         * caret as the key goes down, BEFORE the field has grown (it still scrolled inside itself); once the field is
+         * as tall as its text there is nothing left to scroll in it, so the body is scrolled when the end of the text —
+         * where she types — has gone under the foot of the body. Elsewhere in the text the browser's own reveal of the
+         * caret (arrows, a click) is the one that counts; not repeated here.
          */
-        watchField(field) {
-            if (typeof ResizeObserver === 'undefined' || field._watched) return;
-            field._watched = true;
+        typedInField(field) {
+            this.fitField(field);
+            this.$nextTick(() => {
+                const body = field.closest('[data-panel-body]');
+                if (!body || field.selectionEnd < field.value.length) return;
 
-            const observer = new ResizeObserver(() => this.fitField(field));
-            observer.observe(field.closest('[data-panel-body]'));
-            observer.observe(field.closest('[data-field-column]').querySelector('[data-field-rest]'));
+                const hidden = field.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+                if (hidden > 0) body.scrollTop += hidden;
+            });
         },
 
         // ── Movement (resources/css/ui-motion.css, ambient/ui-motion.js) ──
