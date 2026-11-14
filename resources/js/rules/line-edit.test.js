@@ -32,12 +32,14 @@ function open(f = file(), key = SENTENCE) {
     return openEdit({ key, line: f[key], fileFormat: 2, entryOf: entryOf(f), casing });
 }
 
-test('a file of the format 1 opens nothing: the window does what it did, and the line is never looked at', () => {
-    let asked = 0;
-    const edit = openEdit({ key: 'k', line: { get v() { asked++; return 'x'; } }, fileFormat: 1, entryOf: () => { asked++; }, casing });
+test('a file of the format 1 is a plain text: a marker in it is the game\'s, and what is written is the text with the tag a person gives', () => {
+    const edit = openEdit({ key: 'k', line: { v: 'Pas assez de [!g*0] !', t: 'A' }, fileFormat: 1, entryOf: () => undefined, casing });
 
-    assert.equal(edit, null);
-    assert.equal(asked, 0);
+    assert.equal(textOf(edit), 'Pas assez de [!g*0] !');
+    assert.equal(preview(edit, () => undefined, casing).passages.length, 0);
+    const done = finish(type(edit, 'Pas assez de [!g*0] ?'), () => undefined, casing);
+    assert.equal(done.kind, 'write');
+    assert.deepEqual(done.lines.map((l) => [l.key, l.value, l.tag, l.fields]), [['k', 'Pas assez de [!g*0] ?', 'H', {}]]);
 });
 
 test('a sentence opens in clear, its term a passage, and nothing is asked', () => {
@@ -65,7 +67,7 @@ test('typing elsewhere moves the passage and writes the sentence with its marker
     assert.equal(done.lines.length, 1);
     assert.equal(done.lines[0].key, SENTENCE);
     assert.equal(done.lines[0].value, 'Désolé : pas assez de [!g*0] !');
-    assert.equal(done.lines[0].tag, null, "the page's rule gives a rewording its tag");
+    assert.equal(done.lines[0].tag, 'H', 'a person\'s rewording is H, and the page does not decide it again');
     assert.deepEqual(done.lines[0].fields.links, [{ to: 'Star Coin', form: 'f1', by: 'H', was: "pièces d'étoile" }]);
     assert.equal('unlinked' in done.lines[0].fields, false);
 });
@@ -210,16 +212,30 @@ test('Mark as read confirms what the links read today and writes nothing else', 
 
 test('the line carries over what it held besides its links: term mark, forms, class', () => {
     const f = file();
-    f[SENTENCE].term = true;
     f[SENTENCE].class = { t0123456789ab: 'c0' };
+    f[SENTENCE].oracle = 'line';
     let edit = open(f);
     edit = type(edit, "Oups : pas assez de pièces d'étoile !");
 
     const done = finish(edit, entryOf(f), casing);
 
-    assert.equal(done.lines[0].fields.term, true);
+    assert.equal(done.kind, 'write');
     assert.deepEqual(done.lines[0].fields.class, { t0123456789ab: 'c0' });
+    assert.equal(done.lines[0].fields.oracle, 'line');
     assert.equal('i' in done.lines[0].fields, false, 'the order index is not a field the edit writes');
+});
+
+test('a line the file would refuse is said BEFORE the click: a term that cites another, a slot of a list the file lacks', () => {
+    const f = file();
+    f[SENTENCE].term = true;
+    const asTerm = finish(type(open(f), "Oups : pas assez de pièces d'étoile !"), entryOf(f), casing);
+    assert.deepEqual(asTerm, { kind: 'refused', code: 'entry-has-link-marker' });
+
+    const plain = { Play: { v: 'Jouer', t: 'A' } };
+    const slot = finish(type(openEdit({ key: '[!L*names] says hi', line: { v: 'x', t: 'A' }, fileFormat: 2, entryOf: (k) => plain[k], casing }), '[!L*names] dit coucou'), (k) => plain[k], casing, (name) => name === 'names');
+    assert.equal(slot.kind, 'write', 'the list the file holds');
+    const lacking = finish(type(openEdit({ key: '[!L*names] says hi', line: { v: 'x', t: 'A' }, fileFormat: 2, entryOf: (k) => plain[k], casing }), '[!L*names] dit coucou'), (k) => plain[k], casing);
+    assert.deepEqual(lacking, { kind: 'refused', code: 'slot-list-missing' });
 });
 
 test('a sentence with no link in a file of the format 2 is plain text, and a link can still be added to it', () => {

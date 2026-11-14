@@ -112,6 +112,7 @@
                         <span x-show="termProblem === 'bad-key'">{{ __('editor.problem_bad_key') }}</span>
                     </p>
                     <p class="mt-3 text-sm text-red-300" x-show="termLinesApplyProblem === 'answer-first'" x-cloak>{{ __('editor.problem_answer_first') }}</p>
+                    <p class="mt-3 text-sm text-red-300" x-show="termLinesApplyProblem !== '' && termLinesApplyProblem !== 'answer-first'" x-cloak>{{ __('editor.problem_refused') }} <code class="font-mono" x-text="termLinesApplyProblem"></code></p>
                 </div>
             </template>
 

@@ -158,6 +158,8 @@ const held = {
     'template_uses/key': (i) => templateUses.keyOf(i.template_id, i.list),
     'template_uses/template_of': (i) => templateUses.templateOf(i.key),
     'template_uses/for': (i) => templateUses.forEntry(i.line, i.template_id, i.list),
+    'line_edit/run': runLineEdit,
+    'line_edit/term_choices': (i) => lineEditing.termChoices(i.file, i.query, i.limit ?? 50),
     'line_edit/tag_after_person': (i) => tagAfterPerson(i.stored ?? null),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),
@@ -237,7 +239,7 @@ const held = {
  *   until the socle writes THE rule (generated Unicode tables, no language). The page must not give a
  *   browser's.
  */
-const WAITING = ['line_edit/run', 'line_edit/term_choices'];
+const WAITING = [];
 
 const manifest = read('manifest.json');
 const listed = [];

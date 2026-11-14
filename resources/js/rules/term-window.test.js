@@ -824,3 +824,17 @@ test('opening what a level already holds goes back to it, and the terms of the s
     assert.equal(core.workspaceDepth, 1, 'the line was already under: back to it');
     assert.equal(core.termWindow.open, false);
 });
+
+test('a sentence the file would refuse is not offered for saving: the window says so before anything is staged', async () => {
+    const lines = { ...linesOf(), '[!L*names] says hi': { v: 'x', t: 'A', i: 30 } };
+    const core = await workspace(lines);
+    core.editCell('[!L*names] says hi', 'x');
+    await Promise.resolve();
+    typeInto(core, '[!L*names] dit coucou');
+    core.saveEditModal();
+
+    assert.equal(core.lineEditProblem, 'refused');
+    assert.equal(core.lineEditRefusal, 'slot-list-missing', 'a list the file does not hold');
+    assert.equal(core.editModal.open, true, 'the work is still there');
+    assert.deepEqual(core.editedValues, {}, 'nothing was staged');
+});

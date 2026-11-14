@@ -709,6 +709,12 @@ export function editorCore(config) {
             }
         },
 
+        /** Does the file being written hold a list of that name in its `_lists`? (what the slots of a template ask of a writer) */
+        _hasList() {
+            const lists = this._writtenFile()?._lists?.lists;
+            return (name) => lists !== null && typeof lists === 'object' && Object.prototype.hasOwnProperty.call(lists, name);
+        },
+
         /** The line a key names on the file being written, with the pending work laid over it, or nothing. */
         _lineOf(key) {
             const side = this.writtenSide();
@@ -3274,6 +3280,8 @@ export function editorCore(config) {
         lineEditProblem: '',
         /** The selection of the field, kept for `Link to term` (the field is a bare textarea). */
         lineEditSelection: { start: 0, end: 0 },
+        /** The code of the refusal the file would make of the sentence (rules/line-writes.js), when `lineEditProblem` is `refused`. */
+        lineEditRefusal: '',
         /** The list of terms `Link to term` offers. */
         termPicker: { open: false, query: '' },
 
@@ -3430,7 +3438,7 @@ export function editorCore(config) {
         saveLineEdit() {
             const key = this.editModal.key;
             const entryOf = this._lineEditEntryOf();
-            const result = lineEditing.finish(this.lineEdit, entryOf, this.termCasing);
+            const result = lineEditing.finish(this.lineEdit, entryOf, this.termCasing, this._hasList());
 
             if (result.kind === 'question') {
                 this.lineEdit = result.edit;
@@ -3439,6 +3447,12 @@ export function editorCore(config) {
             }
             if (result.kind === 'problem') {
                 this.lineEditProblem = result.code;
+                return;
+            }
+            if (result.kind === 'refused') {
+                // The file would refuse these lines: said now, never by the server after the work
+                this.lineEditProblem = 'refused';
+                this.lineEditRefusal = result.code;
                 return;
             }
             if (result.kind === 'nothing') {

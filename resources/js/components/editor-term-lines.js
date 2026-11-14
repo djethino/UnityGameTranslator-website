@@ -78,7 +78,7 @@ export function editorTermLines() {
 
             held.ctrl = termLines.open({
                 term: state, original, rows: this._termLinesRows(key), fileFormat: 2, casing: this.termCasing,
-                entryOf: this._lineEditEntryOf(), findPlaces: finder,
+                entryOf: this._lineEditEntryOf(), findPlaces: finder, hasList: this._hasList(),
             });
             this.termLinesOn = held.ctrl !== null;
             this.termLinesVersion++;

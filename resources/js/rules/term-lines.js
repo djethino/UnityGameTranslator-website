@@ -41,14 +41,15 @@ const entryOfFor = (ctrl) => {
  * @param rows `[{key, line, current?, cited}]` — the lines whose source cites the term (`cited`: how many times), and the
  *        lines already linked to it, in the file's order; `current` is the line as already edited and waiting, when it is
  * @param entryOf (key) => a line of the file being written
+ * @param hasList (name) => does the file hold a list of that name? (what the file is asked before a line is offered to be written)
  * @param findPlaces (term, text, {termKey, key, links, unlinked, passages}) => `[{start, length, form, case}]`: where the
  *        term's writings are in a text — term-finder.js, over the socle's operation
  * @returns the controller, or null for a file of the format 1 (there is no such window)
  */
-export function open({ term, original, rows, fileFormat, casing = {}, entryOf, findPlaces }) {
+export function open({ term, original, rows, fileFormat, casing = {}, entryOf, findPlaces, hasList = () => false }) {
     if (fileFormat < 2) return null;
 
-    const ctrl = { term, original, fileFormat, casing, entryOf, findPlaces, order: [], rows: {} };
+    const ctrl = { term, original, fileFormat, casing, entryOf, findPlaces, hasList, order: [], rows: {} };
     for (const row of rows) {
         ctrl.order.push(row.key);
         ctrl.rows[row.key] = { key: row.key, line: asLine(row.line), current: row.current ?? null, cited: Math.max(row.cited ?? 1, 1), edit: null, gesture: null, chosen: null, checked: null, history: [] };
@@ -368,15 +369,15 @@ export function writes(ctrl) {
 
         if (how === null) continue;
 
-        const outcome = lineEditing.finish(edit, entryOf, ctrl.casing);
+        const outcome = lineEditing.finish(edit, entryOf, ctrl.casing, ctrl.hasList);
         if (outcome.kind === 'question') { problems.push(`${key}: answer-first`); continue; }
-        if (outcome.kind === 'problem') { problems.push(`${key}: ${outcome.code}`); continue; }
+        if (outcome.kind === 'problem' || outcome.kind === 'refused') { problems.push(`${key}: ${outcome.code}`); continue; }
         if (outcome.kind === 'nothing') continue;
 
         const [sentence] = outcome.lines;
         const fields = { ...sentence.fields };
         if (fields.links) fields.links = authors(fields.links, edit.original.links, termKey, author);
-        lines.push({ key, value: sentence.value, tag: null, fields, how });
+        lines.push({ key, value: sentence.value, tag: sentence.tag, fields, how });
     }
 
     const term = termEdit.count(ctrl.term) > 0 ? termEdit.write(ctrl.term, ctrl.original) : null;
