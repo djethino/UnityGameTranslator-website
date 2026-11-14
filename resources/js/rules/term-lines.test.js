@@ -253,3 +253,31 @@ test('a candidate writing is a place like the others: the words about to be sele
     assert.equal(lines.previewForm(ctrl, 'clefs').matches, 6, 'six lines write « clefs »: the preview, before anything is answered');
     assert.deepEqual(ctrl.term.forms, [], 'and the term was not changed by asking');
 });
+
+// ── The count of times the source cites the term ────────────────────────
+
+test('the source cites the term twice, the translation writes it once: found, one place, no alert', () => {
+    const local = { 'Three coins and two coins': { v: 'Trois pièces et deux.', t: 'A' } };
+    const ctrl = lines.open({
+        term: termEdit.setWord(termEdit.openNew('Coin', ''), 'pièces'), original: {}, rows: [{ key: 'Three coins and two coins', line: local['Three coins and two coins'], cited: 2 }],
+        fileFormat: 2, casing, entryOf: (k) => local[k], findPlaces,
+    });
+    const line = lines.read(ctrl, 'Three coins and two coins');
+    assert.equal(line.state, 'found');
+    assert.equal(line.places.length, 1);
+    assert.equal(line.chosen.length, 1);
+});
+
+test('the source cites the term once, the translation writes it twice: several, the person chooses one', () => {
+    const local = { 'One coin': { v: 'Une pièce, une autre pièce.', t: 'A' } };
+    const ctrl = lines.open({
+        term: termEdit.setWord(termEdit.openNew('Coin', ''), 'pièce'), original: {}, rows: [{ key: 'One coin', line: local['One coin'], cited: 1 }],
+        fileFormat: 2, casing, entryOf: (k) => local[k], findPlaces,
+    });
+    const line = lines.read(ctrl, 'One coin');
+    assert.equal(line.state, 'several');
+    assert.equal(line.places.length, 2);
+    assert.equal(line.chosen.length, 0);
+    const after = lines.choosePlace(ctrl, 'One coin', 1);
+    assert.equal(lines.read(after, 'One coin').chosen.length, 1);
+});
