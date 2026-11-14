@@ -17,6 +17,7 @@
 import { impact as termImpact } from './term-changes.js';
 import { closedSlots } from './line-markers.js';
 import { isMetadataKey, lineFields } from './translation-file.js';
+import { tagAfterPerson } from './person-tag.js';
 
 const own = Object.prototype.hasOwnProperty;
 
@@ -214,7 +215,8 @@ export function effect(state, original, file, lists, casing = {}) {
 /**
  * What Apply writes: the term's own line and nothing else — or null when nothing changed.
  *
- * A changed word is a person's writing (tag H); a change of forms alone keeps the tag the line has.
+ * A changed word is a person's writing (tag H, but M and S stay: `person-tag.js`); a change of forms alone keeps
+ * the tag the line has.
  * `fields` is the line's whole set of fields as it would be, the shape every write of a line takes.
  */
 export function write(state, original) {
@@ -227,7 +229,7 @@ export function write(state, original) {
         key: state.isNew ? state.key.trim() : state.key,
         value: state.word,
         valueChanged,
-        tag: valueChanged ? 'H' : (original.t ?? 'H'),
+        tag: valueChanged ? tagAfterPerson(original.t) : (original.t ?? 'H'),
         originalValue: original.v ?? '',
         originalTag: original.t ?? 'H',
         isNew: state.isNew === true,

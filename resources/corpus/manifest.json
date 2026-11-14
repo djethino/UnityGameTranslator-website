@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "word_glue", "link_finding", "key_shape", "key_chars", "text_diff", "passage_border", "link_editing", "unicode_categories", "names", "game_names", "game_tokens", "term_edit", "selection_action"],
+  "rules": ["versions", "sync", "merge", "badges", "mod_ui_migration", "settings", "answers", "placeholders", "dropdown_fit", "edge_give", "list_room", "standing", "uploads", "notices", "status_card", "translation_file_keys", "translation_format", "line_markers", "link_reading", "line_writes", "template_ids", "term_changes", "line_endings", "casing", "word_glue", "link_finding", "key_shape", "key_chars", "text_diff", "passage_border", "link_editing", "unicode_categories", "names", "game_names", "game_tokens", "list_join", "template_uses", "term_edit", "selection_action", "line_edit"],
   "held_by": {
     "link_finding": ["mod", "manager"],
     "key_shape": ["mod", "manager"],
@@ -10,6 +10,7 @@
     "names": ["mod", "manager"],
     "game_names": ["mod", "manager"],
     "game_tokens": ["mod", "manager"],
+    "list_join": ["mod", "manager"],
     "note": "Rules no port needs: finding the links of a text nobody typed is done by the mod and the Manager in C#. `sides` lists what the site and the editor replay; a rule absent from it is not an omission."
   },
   "sides": {
@@ -34,6 +35,8 @@
       "template_ids": ["of"],
       "term_edit": ["open", "open_new", "rebase", "set_key", "set_word", "set_form", "add_form", "remove_form", "blockers", "changes", "count", "problem", "after", "effect", "write"],
       "selection_action": ["for"],
+      "line_edit": ["run", "term_choices", "tag_after_person"],
+      "template_uses": ["key", "template_of", "for"],
       "term_changes": ["impact"],
       "text_diff": ["hunk"],
       "link_finding": ["cites", "written_in", "written_among", "writings_of", "cited_whole"],

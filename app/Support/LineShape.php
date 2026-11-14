@@ -22,6 +22,8 @@ final class LineShape
     public const FORM_ID = '/^f[1-9][0-9]{0,8}$/D';
     public const FORM_REF = '/^(0|f[1-9][0-9]{0,8})$/D';
     public const TEMPLATE_ID = '/^t[0-9a-f]{12}$/D';
+    /** A key of `use`: a template's id, or the id and `:` and the name of a list (what the template takes in the slots of THAT list). */
+    public const USE_KEY = '/^t[0-9a-f]{12}(:[^\]\[:=*]+)?$/D';
     public const NAME = '/^[A-Za-z][A-Za-z0-9_-]{0,31}$/D';
 
     private const ORACLES = ['accepted', 'refused', 'line', 'repeated-name'];
@@ -105,7 +107,7 @@ final class LineShape
 
     private static function use(mixed $value): ?string
     {
-        return self::map($value, 'use', self::TEMPLATE_ID, function ($taken) {
+        return self::map($value, 'use', self::USE_KEY, function ($taken) {
             if (is_string($taken)) {
                 return preg_match(self::FORM_REF, $taken) === 1;
             }

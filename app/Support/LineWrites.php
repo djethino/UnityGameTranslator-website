@@ -153,6 +153,12 @@ final class LineWrites
 
         $use = is_array($line['use'] ?? null) ? $line['use'] : [];
         foreach ($use as $templateId => $taken) {
+            // What a template takes in the slots of ONE list: `ID:LIST`, and the list is the file's (the first `:` splits)
+            $at = strpos((string) $templateId, ':');
+            if ($at !== false && !$hasList(substr((string) $templateId, $at + 1))) {
+                return self::say(self::SLOT_LIST_MISSING,
+                    "The line \"$key\" says what template " . substr((string) $templateId, 0, $at) . " takes for the list \"" . substr((string) $templateId, $at + 1) . "\", which this file does not hold.");
+            }
             if (is_string($taken) && !self::formExists($line, $taken)) {
                 return self::say(self::USE_FORM_MISSING,
                     "The line \"$key\" says template $templateId takes form $taken, which this line does not hold.");

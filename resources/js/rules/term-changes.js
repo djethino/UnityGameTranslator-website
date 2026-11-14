@@ -15,6 +15,7 @@
 import { closedSlots } from './line-markers.js';
 import { OWN_FORM, needsReview, readLink } from './link-reading.js';
 import { templateIdOf } from './template-ids.js';
+import { forEntry } from './template-uses.js';
 
 const own = Object.prototype.hasOwnProperty;
 const empty = (text) => text === null || text === undefined || text === '';
@@ -45,8 +46,9 @@ export function impact(entryKey, lines, lists, after, casing = {}) {
         if (key === entryKey) continue;
 
         if (closedSlots(key).length > 0) {
-            if (!readsATermList(key, entryKey, lists)) continue;
-            const changes = templateChanges(templateIdOf(key), before, after);
+            const slots = slotsOfTerm(key, entryKey, lists);
+            if (slots.length === 0) continue;
+            const changes = templateChanges(templateIdOf(key), slots, before, after);
             const person = line.t === 'H' || line.t === 'V';
             uses.push({ key, kind: 'Template', text_changes: changes, needs_review_after: changes && person, source_after: 'Form' });
             continue;
@@ -77,25 +79,25 @@ export function impact(entryKey, lines, lists, after, casing = {}) {
     return { uses, forms_to_redo: redo };
 }
 
-function readsATermList(templateKey, entryKey, lists) {
-    for (const slot of closedSlots(templateKey)) {
-        if (own.call(lists, slot.list) && lists[slot.list].includes(entryKey)) return true;
-    }
-    return false;
+/** The lists of the template's slots that hold this term, one entry per such slot. */
+function slotsOfTerm(templateKey, entryKey, lists) {
+    return closedSlots(templateKey).map((slot) => slot.list).filter((list) => own.call(lists, list) && lists[list].includes(entryKey));
 }
 
-/** Does what the template takes from the term (its forms, its class) differ? */
-function templateChanges(templateId, before, after) {
+/** Does what the template takes from the term in the slots of ITS lists (its forms, its class) differ? */
+function templateChanges(templateId, slotLists, before, after) {
     if (!after) return true;
 
     if ((before.class?.[templateId] ?? null) !== (after.class?.[templateId] ?? null)) return true;
 
-    const use = before.use && own.call(before.use, templateId) ? before.use[templateId] : undefined;
-    const taken = [];
-    if (use && typeof use === 'object' && Object.keys(use).length > 0) taken.push(...Object.values(use));
-    else taken.push(typeof use === 'string' && use !== '' ? use : OWN_FORM);
+    return slotLists.some((list) => {
+        const use = forEntry(before, templateId, list);
+        const taken = [];
+        if (use && typeof use === 'object' && Object.keys(use).length > 0) taken.push(...Object.values(use));
+        else taken.push(typeof use === 'string' && use !== '' ? use : OWN_FORM);
 
-    return taken.some((formId) => formText(before, formId, true) !== formText(after, formId, true));
+        return taken.some((formId) => formText(before, formId, true) !== formText(after, formId, true));
+    });
 }
 
 /** The text of a form of an entry; the entry's own text for « 0 », and when the form is not there (when `fallBack`). */

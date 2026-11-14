@@ -16,14 +16,18 @@ import * as placeholders from './placeholders.js';
 import { isMetadataKey, isLine } from './translation-file.js';
 import * as lineEndings from './line-endings.js';
 import * as lineMarkers from './line-markers.js';
+import * as lineWrites from './line-writes.js';
 import * as linkReading from './link-reading.js';
 import * as textDiff from './text-diff.js';
 import * as passageBorder from './passage-border.js';
 import * as linkEditing from './link-editing.js';
+import * as lineEditing from './line-edit.js';
 import { makeCasing } from './casing.js';
 import * as mergeRules from './merge-rules.js';
 import * as termChanges from './term-changes.js';
 import * as templateIds from './template-ids.js';
+import * as templateUses from './template-uses.js';
+import { tagAfterPerson } from './person-tag.js';
 import { makeWordGlue } from './word-glue.js';
 import * as citing from './cites.js';
 import { actionFor } from './selection-action.js';
@@ -85,6 +89,46 @@ const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(corpus, 'data', '
 const glue = makeWordGlue(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'word-glue.json'), 'utf8')));
 const casingOf = (i) => (i.casing === 'first-letter' ? casing : {});
 
+/**
+ * line_edit/run: a script of gestures over ONE conversation (the state is never compared, only what each gesture
+ * that SAYS something said, in order). `type` and `answer` say nothing; a question the editor kept is the one
+ * `finish` handed back.
+ */
+function runLineEdit(i) {
+    const entryOf = (key) => i.entries?.[key];
+    const hasList = (name) => (i.lists ?? []).includes(name);
+    const cas = casingOf(i);
+    let edit = lineEditing.openEdit({ key: i.key, line: i.line, current: i.current ?? null, fileFormat: i.file_format ?? 2, entryOf, casing: cas });
+    const said = [];
+
+    for (const step of i.steps) {
+        if (step.do === 'type') edit = lineEditing.type(edit, step.text);
+        else if (step.do === 'answer') edit = lineEditing.answer(edit, step.choice, entryOf, cas);
+        else if (step.do === 'waiting') said.push({ do: 'waiting', question: lineEditing.waiting(edit, entryOf, cas) });
+        else if (step.do === 'preview') said.push({ do: 'preview', ...snake(lineEditing.preview(edit, entryOf, cas)) });
+        else if (step.do === 'unlink' || step.do === 'link' || step.do === 'mark_read') {
+            const done = step.do === 'unlink' ? lineEditing.unlinkPassage(edit, step.passage, entryOf, cas)
+                : step.do === 'link' ? lineEditing.linkSelection(edit, step.start, step.length, step.term, step.form ?? null, entryOf, cas)
+                    : lineEditing.markRead(edit, entryOf, cas);
+            edit = done.edit;
+            said.push({ do: step.do, problem: done.problem });
+        } else if (step.do === 'finish') {
+            const result = lineEditing.finish(edit, entryOf, cas, hasList);
+            if (result.kind === 'question') {
+                edit = result.edit;
+                said.push({ do: 'finish', kind: 'question', question: result.question });
+            } else if (result.kind === 'write') {
+                said.push({ do: 'finish', kind: 'write', lines: result.lines.map((line) => ({ ...line.fields, v: line.value, t: line.tag, key: line.key })) });
+            } else {
+                said.push({ do: 'finish', ...result });
+            }
+        } else {
+            throw new Error(`unknown gesture ${step.do}`);
+        }
+    }
+    return said;
+}
+
 /** rule/op → what the EDITOR answers. One line per operation, calling the rule and nothing else. */
 const held = {
     'translation_file_keys/is_metadata_key': (i) => isMetadataKey(i.key ?? ''),
@@ -102,6 +146,7 @@ const held = {
     'line_markers/open_slot_ref': (i) => lineMarkers.openSlotRef(i.agrees ?? null),
     // `casing: first-letter` hands in the socle's rule, read from ITS table (casing.js): the editor's
     // answers are the table's, never the runtime's `toUpperCase`.
+    'line_writes/refusal': (i) => lineWrites.refusal(i.key, i.line, i.file_format, (key) => i.entries?.[key], (name) => (i.lists ?? []).includes(name), i.by_machine === true, i.previous ?? null),
     'casing/upper_first': (i) => casing.upperFirst(i.text ?? null),
     'casing/lower_first': (i) => casing.lowerFirst(i.text ?? null),
     'link_reading/read': (i) => {
@@ -110,6 +155,10 @@ const held = {
     },
     'link_reading/needs_review': (i) => linkReading.needsReview(i.link, { text: i.read_text, source: i.source }),
     'term_changes/impact': (i) => termChanges.impact(i.entry_key, i.lines, i.lists ?? {}, i.after ?? null, casing),
+    'template_uses/key': (i) => templateUses.keyOf(i.template_id, i.list),
+    'template_uses/template_of': (i) => templateUses.templateOf(i.key),
+    'template_uses/for': (i) => templateUses.forEntry(i.line, i.template_id, i.list),
+    'line_edit/tag_after_person': (i) => tagAfterPerson(i.stored ?? null),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),
     'link_finding/written_in': (i) => writtenIn(i.text, i.writings, i.claimed ?? null, casing, glue),
@@ -188,9 +237,7 @@ const held = {
  *   until the socle writes THE rule (generated Unicode tables, no language). The page must not give a
  *   browser's.
  */
-const WAITING = [
-    'line_writes/refusal',
-];
+const WAITING = ['line_edit/run', 'line_edit/term_choices'];
 
 const manifest = read('manifest.json');
 const listed = [];
