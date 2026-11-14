@@ -309,3 +309,29 @@ test('a controller answers once per line for as long as it lives (the window rea
     assert.strictEqual(lines.read(ctrl, 'Hide the Key'), lines.read(ctrl, 'Hide the Key'));
     assert.notStrictEqual(lines.read(ctrl, 'Hide the Key'), lines.read(lines.withTerm(ctrl, ctrl.term), 'Hide the Key'));
 });
+
+// ── A line of the list written elsewhere ────────────────────────────────
+
+test('a line written in its own window is read again, and the gestures on the OTHER lines stay', () => {
+    let ctrl = opened();
+    ctrl = lines.check(ctrl, 'Pick up the Key (1)', false);
+    const other = lines.selectWords(ctrl, 'Find another Key (1)', lines.read(ctrl, 'Find another Key (1)').text.indexOf('clefs'), 'clefs'.length);
+    ctrl = other.ctrl;
+
+    // « Use the Key here » was not found; the person wrote « clef » in it, in the edit window of that line
+    assert.equal(lines.read(ctrl, 'Use the Key here').state, 'notfound');
+    ctrl = lines.correct(ctrl, 'Use the Key here', 'Utilisez la clef ici.');
+    assert.equal(lines.read(ctrl, 'Use the Key here').corrected, true);
+
+    const written = { v: 'Utilisez la clef ici et là.', t: 'H' };
+    const next = lines.refreshRow(ctrl, 'Use the Key here', { line: written });
+
+    const line = lines.read(next, 'Use the Key here');
+    assert.equal(line.text, 'Utilisez la clef ici et là.');
+    assert.equal(line.state, 'found', 'its state is recomputed from what it is now');
+    assert.equal(line.touched, false);
+    assert.equal(line.corrected, false, 'what was done in the list on this line is what the window wrote now');
+    assert.equal(lines.read(next, 'Pick up the Key (1)').checked, false, 'the other lines keep their gestures');
+    assert.equal(lines.read(next, 'Find another Key (1)').row.gesture, 'selected');
+    assert.equal(lines.refreshRow(next, 'Not in the list', { line: written }), next, 'a line the list does not hold is nothing to it');
+});

@@ -286,6 +286,17 @@ export function undo(ctrl, key) {
     return { ...ctrl, rows: { ...ctrl.rows, [key]: { ...previous, history } } };
 }
 
+/**
+ * A line of the list was written elsewhere (the full edit window of that line, opened over this one): its state,
+ * its text and its places are read again from what it is now; what the person had done to the OTHER lines stays.
+ * To raise with the socle, step 5.
+ */
+export function refreshRow(ctrl, key, { line, current = null }) {
+    const row = ctrl.rows[key];
+    if (row === undefined) return ctrl;
+    return { ...ctrl, rows: { ...ctrl.rows, [key]: { ...row, line: asLine(line), current, edit: null, gesture: null, chosen: null, checked: null, history: [] } } };
+}
+
 /** The term changed in the window (its word, a form): the lines are read again against it; the places chosen are forgotten. */
 export function withTerm(ctrl, term) {
     const rows = {};
