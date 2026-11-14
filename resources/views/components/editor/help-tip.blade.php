@@ -45,7 +45,7 @@
 
     {{-- Opens UPWARD: this bar is pinned to the bottom of the window, so a panel hanging below it
          would open off screen. --}}
-    <div x-show="open" x-cloak x-transition
+    <div x-show="open" x-cloak @pop('menu')
          class="absolute bottom-full left-0 mb-2 w-80 max-w-[90vw] z-50 p-3 space-y-3
                 bg-gray-800 border border-gray-700 rounded-lg shadow-xl text-xs leading-snug">
 

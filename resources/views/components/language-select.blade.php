@@ -82,7 +82,7 @@
         <i class="fas fa-chevron-down text-xs text-gray-400"></i>
     </button>
 
-    <div x-show="open" x-cloak x-transition
+    <div x-show="open" x-cloak @pop('menu')
          class="absolute left-0 right-0 mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 max-h-72 overflow-y-auto">
         {{-- 🔴 `open = false` and NOTHING else, because nothing else worked.
              These handlers used to read `value = $el.dataset.value; $refs.label.textContent = …`,

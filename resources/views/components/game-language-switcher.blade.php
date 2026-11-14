@@ -44,7 +44,7 @@
         <i class="fas fa-chevron-down text-xs"></i>
     </button>
 
-    <div x-show="open" x-cloak x-transition
+    <div x-show="open" x-cloak @pop('menu')
          class="absolute right-0 mt-2 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto">
         <form method="POST" action="{{ route('game-language.switch') }}">
             @csrf

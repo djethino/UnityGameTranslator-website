@@ -140,7 +140,7 @@
                             <x-flag :flag="config('locales.supported')[app()->getLocale()]['flag'] ?? null" />
                             <i class="fas fa-chevron-down text-xs ml-1"></i>
                         </button>
-                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto">
+                        <div x-show="open" x-cloak @pop('menu') class="absolute right-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto">
                             @foreach(config('locales.supported', []) as $code => $locale)
                                 <a href="{{ route('locale.switch', $code) }}"
                                    class="flex items-center px-4 py-2 text-sm hover:bg-gray-700 transition {{ app()->getLocale() === $code ? 'bg-purple-900 text-purple-200' : 'text-gray-300' }}">
@@ -190,7 +190,7 @@
                                 <span class="hidden xl:inline max-w-[120px] truncate">{{ auth()->user()->name }}</span>
                                 <i class="fas fa-chevron-down text-xs"></i>
                             </button>
-                            <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 py-1">
+                            <div x-show="open" x-cloak @pop('menu') class="absolute right-0 mt-2 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 py-1">
                                 <!-- User Actions -->
                                 {{-- ⚠ Publishing moved HERE when it left the top bar. Taking an
                                      action out of a menu without putting it back somewhere is not
@@ -245,7 +245,7 @@
                             {{-- Our own drawing, not flag-icons: same catalogue as the games. --}}
                             <x-flag :flag="config('locales.supported')[app()->getLocale()]['flag'] ?? null" />
                         </button>
-                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto">
+                        <div x-show="open" x-cloak @pop('menu') class="absolute right-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto">
                             @foreach(config('locales.supported', []) as $code => $locale)
                                 <a href="{{ route('locale.switch', $code) }}"
                                    class="flex items-center px-4 py-2 text-sm hover:bg-gray-700 transition {{ app()->getLocale() === $code ? 'bg-purple-900 text-purple-200' : 'text-gray-300' }}">
@@ -266,7 +266,7 @@
         </div>
 
         <!-- Mobile Menu Overlay -->
-        <div x-show="mobileMenuOpen" x-cloak x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-2" class="lg:hidden bg-gray-800 border-b border-gray-700">
+        <div x-show="mobileMenuOpen" x-cloak @pop('slide') class="lg:hidden bg-gray-800 border-b border-gray-700">
             <div class="px-4 py-4 space-y-3">
                 <!-- Navigation Links -->
                 <a href="{{ route('games.index') }}" class="block text-gray-300 hover:text-white hover:bg-gray-700 px-4 py-3 rounded-lg transition">
