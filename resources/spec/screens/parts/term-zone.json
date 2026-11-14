@@ -8,7 +8,11 @@
       { "kind": "label", "name": "KeyCaption", "text": "Source term", "role": "Caption", "tone": "Secondary" },
       { "kind": "label", "name": "ZoneKey", "gameText": "source", "text": { "bind": "zoneKey" }, "policy": "Excluded", "fill": "Stretch", "autoHeight": true },
       { "kind": "label", "name": "WordCaption", "text": "Translation", "role": "Caption", "tone": "Secondary" },
-      { "kind": "field", "name": "WordInput", "gameText": "target", "placeholder": "Enter translation...", "richText": false, "fill": "Stretch", "minHeight": "RowHeightNormal" },
+      { "kind": "row", "name": "WordRow", "spacing": 4, "pad": 0, "fill": "Stretch", "minHeight": "RowHeightNormal", "children": [
+        { "kind": "field", "name": "WordInput", "gameText": "target", "placeholder": "Enter translation...", "richText": false, "fill": "Stretch", "minHeight": "RowHeightNormal" },
+        { "kind": "button", "name": "TranslateBtn", "text": "Retranslate (AI)", "size": "Compact", "minWidth": 110, "policy": "Excluded", "act": "translateWord", "visible": false }
+      ] },
+      { "kind": "label", "name": "TranslateReason", "text": { "bind": "translateReason" }, "policy": "Excluded", "role": "Small", "tone": "Secondary", "fill": "Stretch", "autoHeight": true, "visible": false },
       { "kind": "label", "name": "WordProblems", "text": { "bind": "wordProblems" }, "policy": "Excluded", "role": "Small", "tone": "Error", "richText": false, "fill": "Stretch", "autoHeight": true, "visible": false },
       { "kind": "label", "name": "FormsCaption", "text": "Forms", "role": "Caption", "tone": "Secondary" },
       { "kind": "stack", "name": "FormsHost", "spacing": 4 },

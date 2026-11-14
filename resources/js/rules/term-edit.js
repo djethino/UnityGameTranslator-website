@@ -18,7 +18,7 @@ import { impact as termImpact } from './term-changes.js';
 import { closedSlots, linkNumbers, openSlots } from './line-markers.js';
 import { acceptsEdit, invented } from './placeholders.js';
 import { isMetadataKey, lineFields } from './translation-file.js';
-import { tagAfterPerson } from './person-tag.js';
+import { tagOfWords } from './person-tag.js';
 
 const own = Object.prototype.hasOwnProperty;
 
@@ -97,6 +97,16 @@ export function setKey(state, text, existing) {
 }
 
 export const setWord = (state, text) => ({ ...state, word: String(text ?? ''), wordTouched: true });
+
+/**
+ * The word is what the AI proposed: it is the word, and it is remembered as the proposal, so that saving it as it came
+ * is the machine's writing (`write`: tag A) and retouching it is the person's. A later typing changes the word and
+ * keeps the proposal (`setWord`).
+ *
+ * ⚠ **Nothing in the page calls this yet** — see person-tag.js `tagOfWords`: whether a proposal kept as it came is A is
+ * the user's decision, not taken. Until then the window proposes nothing and writes what it always wrote.
+ */
+export const proposeWord = (state, text) => ({ ...setWord(state, text), proposal: String(text ?? '') });
 
 export const setForm = (state, id, text) => ({
     ...state, forms: state.forms.map((form) => (form.id === id ? { ...form, text: String(text ?? '') } : form)),
@@ -226,8 +236,8 @@ export function effect(state, original, file, lists, casing = {}) {
 /**
  * What Apply writes: the term's own line and nothing else — or null when nothing changed.
  *
- * A changed word is a person's writing (tag H, but M and S stay: `person-tag.js`); a change of forms alone keeps
- * the tag the line has.
+ * A changed word is a person's writing (tag H, but M and S stay: `person-tag.js`; a proposal of the AI kept as it came
+ * would be A, and nothing proposes one yet); a change of forms alone keeps the tag the line has.
  * `fields` is the line's whole set of fields as it would be, the shape every write of a line takes.
  */
 export function write(state, original) {
@@ -240,7 +250,7 @@ export function write(state, original) {
         key: state.isNew ? state.key.trim() : state.key,
         value: state.word,
         valueChanged,
-        tag: valueChanged ? tagAfterPerson(original.t) : (original.t ?? 'H'),
+        tag: valueChanged ? tagOfWords(original.t ?? null, state.word, state.proposal ?? null) : (original.t ?? 'H'),
         originalValue: original.v ?? '',
         originalTag: original.t ?? 'H',
         isNew: state.isNew === true,

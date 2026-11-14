@@ -1103,3 +1103,36 @@ test('a transition cancelled forgets the wait', async () => {
         assert.equal(page.listeners.length, 0);
     } finally { page.restore(); }
 });
+
+// ── What the window of a term writes while nothing proposes a word ──────
+
+test('the tag the window of a term writes is today\'s while nothing proposes a word: H, M and S kept', async () => {
+    const core = await workspace(linesOf());
+    core.openTerm('Star Coin', 'file');
+    core.setTermWord('Gemme');
+    const termEditing = await import('./term-edit.js');
+
+    for (const [stored, written] of [['V', 'H'], ['A', 'H'], ['H', 'H'], ['M', 'M'], ['S', 'S']]) {
+        const staged = termEditing.write(core.termEdit, { ...linesOf()['Star Coin'], t: stored });
+        assert.equal(staged.tag, written, `a term stored ${stored}, its word changed by hand`);
+    }
+});
+
+test('nothing in the page proposes a word until the user has decided that a proposal kept as it came is the machine\'s', () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const root = path.join(here, '..');
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) files.push(full);
+        }
+    };
+    walk(root);
+
+    const callers = files
+        .filter((file) => path.basename(file) !== 'term-edit.js')
+        .filter((file) => /^[^*\n/]*\bproposeWord\(/m.test(fs.readFileSync(file, 'utf8')));
+    assert.deepEqual(callers, [], 'a caller of proposeWord is the decision being taken: it is the user\'s (the server writes H for a proposal kept as it came)');
+});

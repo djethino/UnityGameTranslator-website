@@ -28,7 +28,7 @@ import * as mergeRules from './merge-rules.js';
 import * as termChanges from './term-changes.js';
 import * as templateIds from './template-ids.js';
 import * as templateUses from './template-uses.js';
-import { tagAfterPerson } from './person-tag.js';
+import { tagAfterPerson, tagOfWords } from './person-tag.js';
 import { makeWordGlue } from './word-glue.js';
 import * as citing from './cites.js';
 import { actionFor } from './selection-action.js';
@@ -83,6 +83,7 @@ const draftIn = (s) => ({
     key: s.key, word: s.word, wordTouched: s.word_touched === true,
     forms: (s.forms ?? []).map((f) => ({ id: f.id, text: f.text, added: f.added === true })),
     selected: s.selected ?? null, isNew: s.is_new === true, becomes: s.becomes === true,
+    ...(s.proposal === undefined ? {} : { proposal: s.proposal }),
     original: { v: s.original?.v ?? '', forms: (s.original?.forms ?? []).map((f) => ({ id: f.id, text: f.text, added: false })) },
 });
 
@@ -162,6 +163,7 @@ const held = {
     'template_uses/for': (i) => templateUses.forEntry(i.line, i.template_id, i.list),
     'line_edit/run': runLineEdit,
     'line_edit/term_choices': (i) => lineEditing.termChoices(i.file, i.query, folding, i.limit ?? 50),
+    'line_edit/tag_of_words': (i) => tagOfWords(i.stored ?? null, i.written, i.proposal ?? null),
     'line_edit/tag_after_person': (i) => tagAfterPerson(i.stored ?? null),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),
@@ -172,6 +174,7 @@ const held = {
     'term_edit/rebase': (i) => snake(termEdit.rebase(draftIn(i.state), i.line)),
     'term_edit/set_key': (i) => snake(termEdit.setKey(draftIn(i.state), i.text, i.existing)),
     'term_edit/set_word': (i) => snake(termEdit.setWord(draftIn(i.state), i.text)),
+    'term_edit/propose_word': (i) => snake(termEdit.proposeWord(draftIn(i.state), i.text)),
     'term_edit/set_form': (i) => snake(termEdit.setForm(draftIn(i.state), i.id, i.text)),
     'term_edit/add_form': (i) => snake(termEdit.addForm(draftIn(i.state))),
     'term_edit/remove_form': (i) => snake(termEdit.removeForm(draftIn(i.state), i.id)),

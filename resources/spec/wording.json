@@ -435,6 +435,33 @@
         }
       ],
       "note": "Said on the first attempt to leave a term that holds changes not applied; the second attempt goes through. Cancel does not ask again."
+    },
+    "edit.retranslate": {
+      "text": "Retranslate (AI)",
+      "site": null,
+      "why": "the site's wand carries no text, only a tooltip (« Re-translate with the game's AI », edit_session.retranslate): the button's own word is the mod's, and it is the same on every row that asks the AI again. A part declares no help bar, so the term zone's button says no help",
+      "screens": [
+        {
+          "screen": "inspector",
+          "node": "RetranslateBtn",
+          "field": "text"
+        },
+        {
+          "screen": "tools",
+          "node": "FailRetranslateBtn",
+          "field": "text"
+        },
+        {
+          "screen": "parts/term-zone",
+          "node": "TranslateBtn",
+          "field": "text"
+        }
+      ]
+    },
+    "edit.translate_no_line": {
+      "text": "Not available: this term is not a text of the file.",
+      "site": "editor.translate_ai_no_line",
+      "carried_by": "TermZone (TranslateReason): one of the reasons the button is greyed; the label is bound and the code chooses the sentence"
     }
   }
 }
