@@ -23,6 +23,7 @@ import * as passageBorder from './passage-border.js';
 import * as linkEditing from './link-editing.js';
 import * as lineEditing from './line-edit.js';
 import { makeCasing } from './casing.js';
+import { makeNamesFold } from './names-fold.js';
 import * as mergeRules from './merge-rules.js';
 import * as termChanges from './term-changes.js';
 import * as templateIds from './template-ids.js';
@@ -86,6 +87,7 @@ const draftIn = (s) => ({
 });
 
 const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'first-letter.json'), 'utf8')));
+const folding = makeNamesFold(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'simple-capital.json'), 'utf8')));
 const glue = makeWordGlue(JSON.parse(fs.readFileSync(path.join(corpus, 'data', 'word-glue.json'), 'utf8')));
 const casingOf = (i) => (i.casing === 'first-letter' ? casing : {});
 
@@ -159,7 +161,7 @@ const held = {
     'template_uses/template_of': (i) => templateUses.templateOf(i.key),
     'template_uses/for': (i) => templateUses.forEntry(i.line, i.template_id, i.list),
     'line_edit/run': runLineEdit,
-    'line_edit/term_choices': (i) => lineEditing.termChoices(i.file, i.query, i.limit ?? 50),
+    'line_edit/term_choices': (i) => lineEditing.termChoices(i.file, i.query, folding, i.limit ?? 50),
     'line_edit/tag_after_person': (i) => tagAfterPerson(i.stored ?? null),
     'template_ids/of': (i) => templateIds.templateIdOf(i.key ?? ''),
     'link_finding/cites': (i) => citing.cites(citing.buildIndex(i.terms, casing), i.source, i.unlinked ?? null, glue),

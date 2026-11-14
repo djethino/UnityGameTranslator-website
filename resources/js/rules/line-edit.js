@@ -27,7 +27,6 @@ import {
 } from './link-editing.js';
 import { refusal } from './line-writes.js';
 import { tagAfterPerson } from './person-tag.js';
-import { includesFolded } from './names-fold.js';
 
 /** The fields a line holds besides its words, its tag and its order index — what an edit must carry over. */
 const NOT_FIELDS = new Set(['v', 't', 'i']);
@@ -121,8 +120,11 @@ export function markRead(edit, entryOf, casing = {}) {
  * contain the query but for case (the socle's fold of names, never the runtime's `toLowerCase`: no language
  * rule). `total` is how many there are, `items` the first `limit` in the ordinal order of the keys (UTF-16
  * code units, like the file's): the list says it is cut.
+ *
+ * @param folding the fold of names (names-fold.js `makeNamesFold`), from the socle's table
  */
-export function termChoices(file, query, limit = 50) {
+export function termChoices(file, query, folding, limit = 50) {
+    const { includesFolded } = folding;
     const needle = String(query ?? '').trim();
     const all = [];
     for (const [key, line] of Object.entries(file ?? {})) {

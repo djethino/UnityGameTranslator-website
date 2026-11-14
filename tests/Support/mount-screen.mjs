@@ -77,6 +77,7 @@ const rules = (name) => import(pathToFileURL(path.join(root, 'resources/js/rules
 const { composeEditor, normalizeLineEndings } = await import(pathToFileURL(path.join(root, 'resources/js/components/translation-editor.js')).href);
 const { isLineEntry, lineFields, takenLine } = await rules('translation-file.js');
 const { makeCasing } = await rules('casing.js');
+const { makeNamesFold } = await rules('names-fold.js');
 const { makeWordGlue } = await rules('word-glue.js');
 const corpus = (name) => JSON.parse(fs.readFileSync(path.join(root, 'resources/corpus/data', name), 'utf8'));
 
@@ -84,6 +85,7 @@ let loads = { casing: 0, glue: 0 };
 globalThis.UGT = {
     composeEditor, normalizeLineEndings, isLineEntry, lineFields, takenLine,
     loadCasing: () => { loads.casing++; return Promise.resolve(makeCasing(corpus('first-letter.json'))); },
+    loadNamesFold: () => Promise.resolve(makeNamesFold(corpus('simple-capital.json'))),
     loadWordGlue: () => { loads.glue++; return Promise.resolve(makeWordGlue(corpus('word-glue.json'))); },
     // The live editor reads its file through a worker: here, the lines of the file as the worker answers them
     createLiveSync: () => ({

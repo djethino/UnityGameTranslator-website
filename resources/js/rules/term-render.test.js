@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeCasing } from './casing.js';
+import { makeNamesFold } from './names-fold.js';
 import { editProblems as editProblemsOf } from './placeholders.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,7 +25,10 @@ globalThis.window = {
     location: { search: '' },
     history: { state: { ugtWork: 'testsitting' }, replaceState() {} },
     crypto: globalThis.crypto,
-    UGT: { loadCasing: () => { casingRequests++; return Promise.resolve(makeCasing(table)); } },
+    UGT: {
+        loadCasing: () => { casingRequests++; return Promise.resolve(makeCasing(table)); },
+        loadNamesFold: () => Promise.resolve(makeNamesFold(JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'simple-capital.json'), 'utf8')))),
+    },
 };
 
 const { editorCore } = await import('../components/translation-editor.js');
@@ -241,12 +245,12 @@ test('while the case table is on its way, a link that asks for a case gives no v
     const core = reviewEditor({ s: cased }, (key) => terms[key]);
 
     assert.equal(core.rowNeedsReview('s'), false, 'before the table: unknown, not « changed »');
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0)); // the two tables arrive together
     assert.equal(core.rowNeedsReview('s'), false, 'after: « Touche » lowered is « touche », as confirmed');
 
     const other = reviewEditor({ s: sentence([{ to: 'Key', case: 'lower-first', by: 'A', was: 'autre' }], '[!g*0]') }, (key) => terms[key]);
     assert.equal(other.rowNeedsReview('s'), false, 'before the table: no verdict');
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0)); // the two tables arrive together
     assert.equal(other.rowNeedsReview('s'), true, 'after: it really changed');
 });
 

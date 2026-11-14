@@ -344,6 +344,8 @@ export function editorCore(config) {
 
         /** The socle's case rule, once its table is loaded (rules/casing.js); none before, and for a file with no link. */
         termCasing: {},
+        /** The fold of names (rules/names-fold.js), once its table is loaded, with the case table. */
+        termFolding: null,
         _termCasingRequested: false,
         _termCasingReady: false,
 
@@ -962,8 +964,11 @@ export function editorCore(config) {
         _askForTermCasing() {
             if (this._termCasingRequested) return this._termCasingPromise;
             this._termCasingRequested = true;
-            this._termCasingPromise = window.UGT.loadCasing().then((casing) => {
+            // The case of a first letter and the fold of names are the socle's tables, asked together: a sentence's
+            // conversation and the list of terms to link to both need them before they begin
+            this._termCasingPromise = Promise.all([window.UGT.loadCasing(), window.UGT.loadNamesFold()]).then(([casing, folding]) => {
                 this.termCasing = casing;
+                this.termFolding = folding;
                 this._termCasingReady = true;
             });
             return this._termCasingPromise;
@@ -3370,7 +3375,9 @@ export function editorCore(config) {
 
         /** The terms of the written file matching what was typed in the picker. */
         get termPickerResults() {
-            return lineEditing.termChoices(this._writtenFile(), this.termPicker.query);
+            // The picker opens inside the edit window, which waits for the tables: before them there is nothing to list
+            if (this.termFolding === null) return { items: [], total: 0 };
+            return lineEditing.termChoices(this._writtenFile(), this.termPicker.query, this.termFolding);
         },
 
         openTermPicker() {

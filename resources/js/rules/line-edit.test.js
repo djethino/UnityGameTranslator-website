@@ -9,12 +9,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeCasing } from './casing.js';
+import { makeNamesFold } from './names-fold.js';
 import {
     openEdit, textOf, type, preview, unlinkPassage, linkSelection, markRead, termChoices, finish, answer, waiting,
 } from './line-edit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const casing = makeCasing(JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'first-letter.json'), 'utf8')));
+
+const folding = makeNamesFold(JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'simple-capital.json'), 'utf8')));
 
 const file = () => ({
     'Star Coin': { v: "Pièce d'étoile", t: 'V', i: 1, term: true, forms: { f1: "pièces d'étoile", f2: "de la pièce d'étoile" } },
@@ -252,13 +255,13 @@ test('a sentence with no link in a file of the format 2 is plain text, and a lin
 test('the terms to link to are the lines marked term, found by their key or their words', () => {
     const f = file();
 
-    assert.deepEqual(termChoices(f, '').items.map((t) => t.key), ['Key', 'Star Coin']);
-    assert.deepEqual(termChoices(f, 'pièce').items.map((t) => t.key), ['Star Coin']);
-    assert.deepEqual(termChoices(f, 'TOUCHE').items.map((t) => t.key), ['Key'], 'by the term\'s own words, whatever the case');
-    assert.deepEqual(termChoices(f, 'zzz'), { items: [], total: 0 });
+    assert.deepEqual(termChoices(f, '', folding).items.map((t) => t.key), ['Key', 'Star Coin']);
+    assert.deepEqual(termChoices(f, 'pièce', folding).items.map((t) => t.key), ['Star Coin']);
+    assert.deepEqual(termChoices(f, 'TOUCHE', folding).items.map((t) => t.key), ['Key'], 'by the term\'s own words, whatever the case');
+    assert.deepEqual(termChoices(f, 'zzz', folding), { items: [], total: 0 });
 
     const many = Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`t${String(i).padStart(2, '0')}`, { v: `mot ${i}`, t: 'V', term: true }]));
-    const cut = termChoices(many, '', 50);
+    const cut = termChoices(many, '', folding, 50);
     assert.equal(cut.items.length, 50);
     assert.equal(cut.total, 80, 'the list says it is cut: the count is the whole');
 });

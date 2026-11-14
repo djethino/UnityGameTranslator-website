@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeCasing } from './casing.js';
+import { makeNamesFold } from './names-fold.js';
 import { makeWordGlue } from './word-glue.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,6 +22,7 @@ globalThis.window = {
     crypto: globalThis.crypto,
     UGT: {
         loadCasing: () => Promise.resolve(makeCasing(table)),
+        loadNamesFold: () => Promise.resolve(makeNamesFold(JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'corpus', 'data', 'simple-capital.json'), 'utf8')))),
         loadWordGlue: () => { glueLoads++; return Promise.resolve(makeWordGlue(glueTable)); },
     },
 };

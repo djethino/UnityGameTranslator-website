@@ -1,31 +1,36 @@
 /**
- * The names of things compared without caring about case: every code point written as its simple capital — the
- * socle's `Names` (corpus/rules/names.json), for the editor's own needs (the list of terms a selection can be linked
- * to). `toLowerCase` is NOT that: it turns the dotted capital I into two code points and a capital sigma at the end
- * of a word into the final one, so « i » would find « İ » and « οδοσ » would not find « ΟΔΟΣ ».
+ * The names of things compared without caring about case: every code point written as its SIMPLE capital — the
+ * socle's `Names` (corpus/rules/names.json), from ITS table (resources/corpus/data/simple-capital.json, one Unicode
+ * version for the whole project): never the runtime's. `toLowerCase` turns the dotted capital I into two code
+ * points and a final sigma into another letter; `toUpperCase` gives two code points for the Greek letters with an
+ * iota subscript (`ᾳ` → `ΑΙ`, where the simple capital is `ᾼ`) and knows only the Unicode of the browser (a Garay
+ * letter of Unicode 16 is no letter to an older one). The answers are the table's.
  *
- * 🔴 « No bridge between ASCII and the rest »: a letter that is not ASCII stays itself when its capital is (the
- * dotless i, the long s). A capital that takes more than one code point (the sharp s) stays too — simple only.
- * The capitals are the runtime's here, where the mod and the Manager carry a generated table: the cases of the
- * corpus (`names.json`, `fold`) are replayed over this one by names-fold.test.js.
+ * No bridge between ASCII and the rest: the table leaves out the dotless i and the long s (`left_out`). It holds
+ * every code point that has a capital other than itself, one code point to one; any other stays itself.
+ *
+ * The table is data, handed in: `makeNamesFold(table)` (the page loads it once, see `loadNamesFold`).
  */
 
-/** The simple capital of one code point, or itself. */
-export function foldCodePoint(codePoint) {
-    const char = String.fromCodePoint(codePoint);
-    const upper = char.toUpperCase();
-    const single = [...upper];
-    if (single.length !== 1) return codePoint;
-    const folded = upper.codePointAt(0);
-    return codePoint > 0x7f && folded <= 0x7f ? codePoint : folded;
+/** The functions of the rule, over the table `{capital: {HEX: 'X'}}`. */
+export function makeNamesFold(table) {
+    const capital = table.capital;
+
+    /** The simple capital of one code point, or itself. */
+    const foldCodePoint = (codePoint) => {
+        const mapped = capital[codePoint.toString(16).toUpperCase()];
+        return mapped === undefined ? codePoint : mapped.codePointAt(0);
+    };
+
+    /** The text with every code point written as its simple capital. */
+    const fold = (text) => {
+        let out = '';
+        for (const char of String(text ?? '')) out += String.fromCodePoint(foldCodePoint(char.codePointAt(0)));
+        return out;
+    };
+
+    return { fold, foldCodePoint, includesFolded: (text, part) => fold(text).includes(fold(part)) };
 }
 
-/** The text with every code point written as its simple capital. */
-export function fold(text) {
-    let out = '';
-    for (const char of String(text ?? '')) out += String.fromCodePoint(foldCodePoint(char.codePointAt(0)));
-    return out;
-}
-
-/** Is that part found in the text, but for case? */
-export const includesFolded = (text, part) => fold(text).includes(fold(part));
+/** The table the page uses: the corpus file, its own chunk of the bundle, fetched once. */
+export const loadNamesFold = () => import('../../corpus/data/simple-capital.json').then((module) => makeNamesFold(module.default));

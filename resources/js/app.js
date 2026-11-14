@@ -114,7 +114,8 @@ import { attachGamePicker, pickOf } from './components/game-picker.js';
 import { isLineEntry, lineFields, takenLine } from './rules/translation-file.js';
 import { loadCasing } from './rules/casing.js';
 import { loadWordGlue } from './rules/word-glue.js';
-window.UGT = { composeEditor, normalizeLineEndings, createLiveSync, createViewer, attachGamePicker, pickOf, isLineEntry, lineFields, takenLine, loadCasing, loadWordGlue };
+import { loadNamesFold } from './rules/names-fold.js';
+window.UGT = { composeEditor, normalizeLineEndings, createLiveSync, createViewer, attachGamePicker, pickOf, isLineEntry, lineFields, takenLine, loadCasing, loadWordGlue, loadNamesFold };
 
 // Flowing text or line breaks. The three editors get it by composing the editor
 // core; this registration is for any other screen that lists translation lines
