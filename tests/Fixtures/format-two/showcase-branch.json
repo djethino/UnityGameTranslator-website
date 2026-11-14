@@ -107,28 +107,28 @@
       }
     ]
   },
-  "Star Coin, Star Coin, Star Coin!": {
-    "v": "[!g*0], [!g*1], [!g*2] !",
+  "One Star Coin buys bread, two Star Coins buy wine, three Star Coins buy a boat.": {
+    "v": "Une [!g*0] achète du pain, deux [!g*1] achètent du vin, trois [!g*2] achètent un bateau.",
     "t": "A",
     "i": 11,
     "links": [
       {
         "to": "Star Coin",
-        "form": "f1",
-        "case": "upper-first",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièces d'étoile"
+        "was": "pièce d'étoile"
       },
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "H",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       },
       {
         "to": "Star Coin",
-        "form": "f2",
+        "form": "f1",
         "by": "H",
-        "was": "de la pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
@@ -393,490 +393,545 @@
     "t": "A",
     "i": 39
   },
-  "Chest 1 holds a Star Coin.": {
-    "v": "Le coffre 1 contient une [!g*0].",
+  "Chest [!v*0] holds a Star Coin.": {
+    "v": "Le coffre [!v*0] contient une [!g*0].",
     "t": "A",
     "i": 40,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 2 holds a Star Coin.": {
-    "v": "Le coffre 2 contient une [!g*0].",
+  "A Star Coin glitters under the bridge.": {
+    "v": "Une [!g*0] brille sous le pont.",
     "t": "A",
     "i": 41,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 3 holds a Star Coin.": {
-    "v": "Le coffre 3 contient une [!g*0].",
+  "The old miner hides a Star Coin in his boot.": {
+    "v": "Le vieux mineur cache une [!g*0] dans sa botte.",
     "t": "A",
     "i": 42,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 4 holds a Star Coin.": {
-    "v": "Le coffre 4 contient une [!g*0].",
+  "Star Coins fall from the clock tower at noon.": {
+    "v": "[!g*0] tombent de la tour de l'horloge à midi.",
     "t": "A",
     "i": 43,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
+        "case": "upper-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "Pièces d'étoile"
       }
     ]
   },
-  "Chest 5 holds a Star Coin.": {
-    "v": "Le coffre 5 contient une [!g*0].",
+  "Trade [!v*0] Star Coins for a ferry ticket.": {
+    "v": "Échangez [!v*0] [!g*0] contre un billet de bac.",
     "t": "A",
     "i": 44,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 6 holds a Star Coin.": {
-    "v": "Le coffre 6 contient une [!g*0].",
+  "The fox steals a Star Coin from your pocket.": {
+    "v": "Le renard vole une [!g*0] dans votre poche.",
     "t": "A",
     "i": 45,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 7 holds a Star Coin.": {
-    "v": "Le coffre 7 contient une [!g*0].",
+  "You can't carry any more Star Coins.": {
+    "v": "Vous ne pouvez plus porter de [!g*0].",
     "t": "A",
     "i": 46,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 8 holds a Star Coin.": {
-    "v": "Le coffre 8 contient une [!g*0].",
+  "Throw a Star Coin into the well.": {
+    "v": "Lancez une [!g*0] dans le puits.",
     "t": "A",
     "i": 47,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 9 holds a Star Coin.": {
-    "v": "Le coffre 9 contient une [!g*0].",
+  "The bakery accepts only Star Coins.": {
+    "v": "La boulangerie n'accepte que des [!g*0].",
     "t": "A",
     "i": 48,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 10 holds a Star Coin.": {
-    "v": "Le coffre 10 contient une [!g*0].",
+  "Where does the river keep its Star Coins?": {
+    "v": "Où la rivière cache-t-elle ses [!g*0] ?",
     "t": "A",
     "i": 49,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 11 holds a Star Coin.": {
-    "v": "Le coffre 11 contient une [!g*0].",
+  "The price is [!v*0] Star Coins plus [!v*1] gold.": {
+    "v": "Le prix est de [!v*0] [!g*0] plus [!v*1] pièces d'or.",
     "t": "A",
     "i": 50,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 12 holds a Star Coin.": {
-    "v": "Le coffre 12 contient une [!g*0].",
+  "Polish the Star Coin before the guard returns.": {
+    "v": "Polissez la [!g*0] avant le retour du garde.",
     "t": "A",
     "i": 51,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 13 holds a Star Coin.": {
-    "v": "Le coffre 13 contient une [!g*0].",
+  "Every Star Coin hums at night.": {
+    "v": "Chaque [!g*0] bourdonne la nuit.",
     "t": "A",
     "i": 52,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 14 holds a Star Coin.": {
-    "v": "Le coffre 14 contient une [!g*0].",
+  "The statue weeps a Star Coin.": {
+    "v": "La statue pleure une [!g*0].",
     "t": "A",
     "i": 53,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 15 holds a Star Coin.": {
-    "v": "Le coffre 15 contient une [!g*0].",
+  "Collect the [!t*0]Star Coin[!t*1] behind the door.": {
+    "v": "Ramassez la [!t*0][!g*0][!t*1] derrière la porte.",
     "t": "A",
     "i": 54,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 16 holds a Star Coin.": {
-    "v": "Le coffre 16 contient une [!g*0].",
+  "Press [!t*0]E[!t*1] to pick up the Star Coin.": {
+    "v": "Appuyez sur [!t*0]E[!t*1] pour ramasser la [!g*0].",
     "t": "A",
     "i": 55,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 17 holds a Star Coin.": {
-    "v": "Le coffre 17 contient une [!g*0].",
+  "The merchant's Star Coin is counterfeit.": {
+    "v": "La [!g*0] du marchand est fausse.",
     "t": "A",
     "i": 56,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 18 holds a Star Coin.": {
-    "v": "Le coffre 18 contient une [!g*0].",
+  "Dive for Star Coins in the flooded cellar.": {
+    "v": "Plongez pour trouver des [!g*0] dans la cave inondée.",
     "t": "A",
     "i": 57,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 19 holds a Star Coin.": {
-    "v": "Le coffre 19 contient une [!g*0].",
+  "Nobody spends a Star Coin on the first day.": {
+    "v": "Personne ne dépense une [!g*0] le premier jour.",
     "t": "A",
     "i": 58,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 20 holds a Star Coin.": {
-    "v": "Le coffre 20 contient une [!g*0].",
+  "The captain's share of the Star Coins is half.": {
+    "v": "La part du capitaine des [!g*0] est de moitié.",
     "t": "A",
     "i": 59,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 21 holds a Star Coin.": {
-    "v": "Le coffre 21 contient une [!g*0].",
+  "Hide the Star Coin under the third stone.": {
+    "v": "Cachez la [!g*0] sous la troisième pierre.",
     "t": "A",
     "i": 60,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 22 holds a Star Coin.": {
-    "v": "Le coffre 22 contient une [!g*0].",
+  "A Star Coin and a silver key.": {
+    "v": "Une [!g*0] et une clé d'argent.",
     "t": "A",
     "i": 61,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 23 holds a Star Coin.": {
-    "v": "Le coffre 23 contient une [!g*0].",
+  "Keep your Star Coins away from the crows.": {
+    "v": "Gardez vos [!g*0] loin des corbeaux.",
     "t": "A",
     "i": 62,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 24 holds a Star Coin.": {
-    "v": "Le coffre 24 contient une [!g*0].",
+  "The Star Coin is warm to the touch.": {
+    "v": "La [!g*0] est tiède au toucher.",
     "t": "A",
     "i": 63,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 25 holds a Star Coin.": {
-    "v": "Le coffre 25 contient une [!g*0].",
+  "Ring the bell to win a Star Coin.": {
+    "v": "Sonnez la cloche pour gagner une [!g*0].",
     "t": "A",
     "i": 64,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 26 holds a Star Coin.": {
-    "v": "Le coffre 26 contient une [!g*0].",
+  "Lost: one Star Coin. Reward offered.": {
+    "v": "Perdue : une [!g*0]. Récompense offerte.",
     "t": "A",
     "i": 65,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 27 holds a Star Coin.": {
-    "v": "Le coffre 27 contient une [!g*0].",
+  "Find [!v*0] Star Coins before the tide comes in.": {
+    "v": "Trouvez [!v*0] [!g*0] avant l'arrivée de la marée.",
     "t": "A",
     "i": 66,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 28 holds a Star Coin.": {
-    "v": "Le coffre 28 contient une [!g*0].",
+  "The tax collector wants a Star Coin from everyone.": {
+    "v": "Le percepteur veut une [!g*0] de chacun.",
     "t": "A",
     "i": 67,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 29 holds a Star Coin.": {
-    "v": "Le coffre 29 contient une [!g*0].",
+  "Whose face is on the Star Coin?": {
+    "v": "Quel visage figure sur la [!g*0] ?",
     "t": "A",
     "i": 68,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 30 holds a Star Coin.": {
-    "v": "Le coffre 30 contient une [!g*0].",
+  "She counts her Star Coins twice.": {
+    "v": "Elle compte ses [!g*0] deux fois.",
     "t": "A",
     "i": 69,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 31 holds a Star Coin.": {
-    "v": "Le coffre 31 contient une [!g*0].",
+  "The lantern costs a Star Coin per night.": {
+    "v": "La lanterne coûte une [!g*0] par nuit.",
     "t": "A",
     "i": 70,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 32 holds a Star Coin.": {
-    "v": "Le coffre 32 contient une [!g*0].",
+  "Sell the old map for a Star Coin.": {
+    "v": "Vendez la vieille carte pour une [!g*0].",
     "t": "A",
     "i": 71,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 33 holds a Star Coin.": {
-    "v": "Le coffre 33 contient une [!g*0].",
+  "Rare Star Coin spotted near the dunes.": {
+    "v": "[!g*0] repérée près des dunes.",
     "t": "A",
     "i": 72,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f3",
+        "case": "upper-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "Pièce d'étoile rare"
       }
     ]
   },
-  "Chest 34 holds a Star Coin.": {
-    "v": "Le coffre 34 contient une [!g*0].",
+  "Only a rare Star Coin opens this lock.": {
+    "v": "Seule une [!g*0] ouvre cette serrure.",
     "t": "A",
     "i": 73,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f3",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile rare"
       }
     ]
   },
-  "Chest 35 holds a Star Coin.": {
-    "v": "Le coffre 35 contient une [!g*0].",
+  "The hunter's pouch holds [!v*0] Star Coins and a feather.": {
+    "v": "La bourse du chasseur contient [!v*0] [!g*0] et une plume.",
     "t": "A",
     "i": 74,
     "links": [
       {
         "to": "Star Coin",
+        "form": "f1",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièces d'étoile"
       }
     ]
   },
-  "Chest 36 holds a Star Coin.": {
-    "v": "Le coffre 36 contient une [!g*0].",
+  "Bring the Star Coin to the lighthouse keeper.": {
+    "v": "Apportez la [!g*0] au gardien du phare.",
     "t": "A",
     "i": 75,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 37 holds a Star Coin.": {
-    "v": "Le coffre 37 contient une [!g*0].",
+  "Nothing is worth a Star Coin in winter.": {
+    "v": "Rien ne vaut une [!g*0] en hiver.",
     "t": "A",
     "i": 76,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 38 holds a Star Coin.": {
-    "v": "Le coffre 38 contient une [!g*0].",
+  "Choose: a Star Coin now or two later.": {
+    "v": "Choisissez : une [!g*0] maintenant ou deux plus tard.",
     "t": "A",
     "i": 77,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 39 holds a Star Coin.": {
-    "v": "Le coffre 39 contient une [!g*0].",
+  "The raven carries a Star Coin in its beak.": {
+    "v": "Le corbeau porte une [!g*0] dans son bec.",
     "t": "A",
     "i": 78,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
       }
     ]
   },
-  "Chest 40 holds a Star Coin.": {
-    "v": "Le coffre 40 contient une [!g*0].",
+  "Unlock the chest with the Star Coin.": {
+    "v": "Ouvrez le coffre avec la [!g*0].",
     "t": "A",
     "i": 79,
     "links": [
       {
         "to": "Star Coin",
+        "case": "lower-first",
         "by": "A",
-        "was": "Pièce d'étoile"
+        "was": "pièce d'étoile"
+      }
+    ]
+  },
+  "Pay at the gate in Star Coins only.": {
+    "v": "Payez à la porte, uniquement en [!g*0].",
+    "t": "A",
+    "i": 80,
+    "links": [
+      {
+        "to": "Star Coin",
+        "form": "f1",
+        "by": "A",
+        "was": "pièces d'étoile"
       }
     ]
   },
   "The Portal is closed.": {
     "v": "Le [!g*0] est fermé.",
     "t": "H",
-    "i": 80,
+    "i": 81,
     "links": [
       {
         "to": "Portal",

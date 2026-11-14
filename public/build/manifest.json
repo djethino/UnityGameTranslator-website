@@ -2183,8 +2183,14 @@
     "file": "assets/zw-U0m7oJ5e.svg",
     "src": "node_modules/flag-icons/flags/4x3/zw.svg"
   },
+  "resources/corpus/data/first-letter.json": {
+    "file": "assets/first-letter-XQ8r1a0O.js",
+    "name": "first-letter",
+    "src": "resources/corpus/data/first-letter.json",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BNtwYM_U.css",
+    "file": "assets/app-BIHbEqix.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -2199,9 +2205,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BKSfD3AH.js",
+    "file": "assets/app-B0mCR9mf.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/corpus/data/first-letter.json"
+    ]
   }
 }

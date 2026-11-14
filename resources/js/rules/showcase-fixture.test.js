@@ -35,13 +35,19 @@ test('every sentence reads in clear: no marker is left, every passage lies insid
 test('the case asked is applied, and a sentence may carry the words it wrote itself', () => {
     assert.equal(read('Star Coins are shown here.').text, "Pièces d'étoile sont affichées ici.");
     assert.equal(read('Rare Star Coins glow.').text, "Les pièces d'étoile rares brillent.");
-    assert.equal(read('Star Coin, Star Coin, Star Coin!').passages.length, 3);
+    assert.equal(read('One Star Coin buys bread, two Star Coins buy wine, three Star Coins buy a boat.').passages.length, 3);
+    assert.equal(read('Chest [!v*0] holds a Star Coin.').text, "Le coffre [!v*0] contient une pièce d'étoile.", 'a number marker stays a marker, the term is read');
     assert.equal(read('Use the Key at the Portal.').passages.length, 2);
 });
 
 test('a term is cited by many lines, and the refused terms are listed', () => {
     const cites = lineKeys.filter((key) => (file[key].links ?? []).some((l) => l.to === 'Star Coin'));
     assert.ok(cites.length >= 40, String(cites.length));
+    // a real file: no key holds a number written out where the mod would have lifted it into a marker
+    const bare = lineKeys.filter((key) => /[0-9]/.test(key.replace(/\[![A-Za-z]+\*[0-9]+\]/g, '')));
+    assert.deepEqual(bare, []);
+    const sentences = lineKeys.filter((key) => (file[key].links ?? []).some((l) => l.to === 'Star Coin')).map((key) => key.replace(/\[![A-Za-z]+\*[0-9]+\]/g, ''));
+    assert.equal(new Set(sentences).size, sentences.length, 'no series of the same sentence');
     assert.ok(file['The key is stuck.'].unlinked.length === 1 && file['Where is the portal?'].unlinked.length === 2);
 });
 
