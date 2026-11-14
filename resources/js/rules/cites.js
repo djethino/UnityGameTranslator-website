@@ -107,3 +107,16 @@ export function cites(index, source, refused, glue) {
 
     return places.sort((a, b) => a.start - b.start);
 }
+
+/**
+ * The term the WORDS are the citation of: one place, covering all the words (its key with the first letter in
+ * the other case, say) — or null. Words that are exactly a key are the term itself (the caller opens it first);
+ * no ending is allowed, a plural is not its singular. A port of `LinkFinding.CitedWhole`, held to the corpus.
+ *
+ * @param index an index already built over `terms` (a page asks this on every selection), or null to build one
+ */
+export function citedWhole(terms, words, unlinked, casing, glue, index = null) {
+    if (typeof words !== 'string' || words === '') return null;
+    const places = cites(index ?? buildIndex(terms, casing), words, unlinked, glue);
+    return places.length === 1 && places[0].start === 0 && places[0].end === words.length ? places[0].term : null;
+}

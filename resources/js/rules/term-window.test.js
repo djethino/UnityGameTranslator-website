@@ -307,7 +307,7 @@ test('a source text that is already a term opens THAT term, to be edited', async
 
     core.openNewTerm();
 
-    assert.equal(core.termEdit.isNew, undefined);
+    assert.equal(core.termEdit.isNew, false);
     assert.equal(core.termEdit.key, 'Star Coin');
     assert.equal(core.termWindow.key, 'Star Coin');
 });
@@ -470,7 +470,7 @@ test('the button opens the term window of the words: the translation of a line t
     core.closeTerm();
     core.noteSelection(selectIn('Star Coin'), 'key');
     core.useSelectionTool();
-    assert.equal(core.termEdit.isNew, undefined, 'the term that exists, to be edited');
+    assert.equal(core.termEdit.isNew, false, 'the term that exists, to be edited');
 });
 
 test('the key T does what the button does, and only while it is there and nobody is typing', () => {

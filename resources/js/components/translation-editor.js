@@ -34,7 +34,7 @@ import { sameFormats, heldFields } from '../rules/merge-rules.js';
 import * as lineEditing from '../rules/line-edit.js';
 import * as termEditing from '../rules/term-edit.js';
 import { actionFor } from '../rules/selection-action.js';
-import { buildIndex, cites } from '../rules/cites.js';
+import { buildIndex, cites, citedWhole } from '../rules/cites.js';
 
 /**
  * Normalize line endings to Unix format (\n). Order matters: \r\n first,
@@ -761,10 +761,19 @@ export function editorCore(config) {
             return (this.selectionTool.action === 'open-term' ? this.termLabels.openTermTip : this.termLabels.newTermTip) ?? '';
         },
 
-        /** The term the words ARE the citation of — one place, the whole words — or null. */
+        /** The term the words ARE the citation of — one place, the whole words — or null (the socle's `CitedWhole`, rules/cites.js). */
         _termCitedWhole(words) {
-            const places = this.citationsOf(words);
-            return places.length === 1 && places[0].start === 0 && places[0].end === words.length ? places[0].term : null;
+            void this.citeVersion;
+            if (citing.keys.length === 0) return null;
+            if (citing.glue === null || !this._termCasingReady) {
+                this._askForGlue();
+                this._askForTermCasing();
+                return null;
+            }
+
+            if (citing.index === null) citing.index = buildIndex(citing.keys, this.termCasing);
+            const refused = (this._lineOf(words)?.unlinked ?? []).map((item) => (typeof item === 'string' ? item : item.to));
+            return citedWhole(citing.keys, words, refused, this.termCasing, citing.glue, citing.index);
         },
 
         /** The click on the button, or the key T. */

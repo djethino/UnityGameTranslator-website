@@ -26,6 +26,7 @@ import * as termChanges from './term-changes.js';
 import * as templateIds from './template-ids.js';
 import { makeWordGlue } from './word-glue.js';
 import * as citing from './cites.js';
+import { actionFor } from './selection-action.js';
 import { writtenIn } from './written-in.js';
 import { writtenAmong, writingsOf } from './term-finder.js';
 import * as termEdit from './term-edit.js';
@@ -136,6 +137,11 @@ const held = {
     },
     'link_finding/written_among': (i) => writtenAmong(i.text, i.term_key, i.writings, i.others ?? [], i.claimed ?? null, casing, glue),
     'link_finding/writings_of': (i) => writingsOf(i.line),
+    'link_finding/cited_whole': (i) => citing.citedWhole(i.terms, i.words, i.unlinked ?? null, casing, glue),
+    'selection_action/for': (i) => actionFor(i.words, (key) => i.file[key], i.file_format, (text) => {
+        const refused = (i.file[text]?.unlinked ?? []).map((item) => item?.to ?? item);
+        return citing.citedWhole(i.terms, text, refused, casing, glue);
+    }),
     'word_glue/is_glued': (i) => glue.isGlued(i.code_point),
     'word_glue/edge_before': (i) => glue.edgeBefore(i.text, i.index),
     'word_glue/edge_after': (i) => glue.edgeAfter(i.text, i.index),
@@ -184,7 +190,6 @@ const held = {
  */
 const WAITING = [
     'line_writes/refusal',
-    'link_finding/cited_whole', 'selection_action/for',
 ];
 
 const manifest = read('manifest.json');
