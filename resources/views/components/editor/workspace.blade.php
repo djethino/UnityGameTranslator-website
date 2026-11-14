@@ -12,7 +12,9 @@
      test). The overlay is a container named `ws`; a panel is a container named `panel`: whatever is wider
      than 54 rem of its panel puts the source and the translation of a line next to each other.
 
-     🔴 A panel is as TALL as what it holds, up to the height there is (`max-h-full`, centred): a line of three words
+     🔴 A panel is as TALL as what it holds, up to the height there is (`max-h-full`, centred when alone, aligned at
+     the TOP beside another so that the eye does not jump from one top to the other; the margin below is the margin
+     above, safe areas included): a line of three words
      is not a box the height of the screen. Its body scrolls on its own when the content is taller (`min-h-0` is what
      lets a flex child shrink below its content); the header and the footer stay. It is as WIDE as its content can be
      read: 64 rem for a line, 72 rem for a term, never the whole screen. The field of the translation grows with
@@ -22,11 +24,12 @@
      Each panel has a fixed header and footer. `$translate`, given by the screen that has the game's AI, is the label
      of the button that asks it for a term's word. The three edit screens draw this one component. --}}
 <div x-show="workspaceDepth > 0" x-cloak data-workspace
-     class="fixed inset-0 z-50 bg-black/70 p-2 sm:p-4 @container/ws"
+     class="fixed inset-0 z-50 bg-black/70 px-2 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-[calc(1.5rem+env(safe-area-inset-top,0px))] sm:px-4 @container/ws"
      role="dialog" aria-modal="true"
      @click.self="closeWorkspaceTop()"
      @keydown="workspaceTab($event, $el)">
-    <div class="pointer-events-none mx-auto flex h-full w-full max-w-[96rem] items-center justify-center gap-4">
+    <div class="pointer-events-none mx-auto flex h-full w-full max-w-[96rem] items-center justify-center gap-4"
+         :class="workspaceDepth > 1 ? '@min-[54rem]/ws:items-start' : ''">
 
         {{-- ── A term ─────────────────────────────────────────────────── --}}
         <section x-show="termWindow.open" x-cloak data-panel="term"
@@ -206,9 +209,11 @@
                                             <i class="fas fa-check" x-show="row.checked"></i>
                                         </button>
                                         <div class="flex-1 min-w-0">
-                                            <div class="grid gap-x-3 gap-y-1 @min-[34rem]/panel:grid-cols-2">
-                                                <p class="font-mono text-xs text-gray-400 break-words whitespace-pre-wrap" x-text="row.key"></p>
-                                                <div dir="auto" class="text-white break-words whitespace-pre-wrap"
+                                            {{-- The source is the REFERENCE: the same letters and line height as the translation beside it,
+                                                 only a quieter colour; two columns of equal width, aligned at the top --}}
+                                            <div class="grid items-start gap-x-3 gap-y-1 text-sm leading-5 @min-[34rem]/panel:grid-cols-2">
+                                                <p class="min-w-0 break-words whitespace-pre-wrap text-gray-300" x-text="row.key"></p>
+                                                <div dir="auto" class="min-w-0 break-words whitespace-pre-wrap text-white"
                                                      x-safe-html="row.html" @mouseup="selectInTermLine(row.key, $event)"></div>
                                             </div>
 
@@ -303,7 +308,7 @@
                 <h3 class="text-lg font-semibold text-white">{{ __('merge.edit_translation') }}</h3>
             </div>
             <div class="min-h-0 flex-1 overflow-y-auto @container/panel">
-                <div class="grid gap-4 px-4 py-4 sm:px-6 @min-[54rem]/panel:grid-cols-2">
+                <div class="grid items-start gap-4 px-4 py-4 sm:px-6 @min-[54rem]/panel:grid-cols-2">
                     {{-- The source, WHOLE and with its line breaks, never subject to the display switch: this is the
                          reference you match while typing, and a translation is expected to keep the original's
                          breaks. It scrolls with the panel, so a long text is never cut. --}}
