@@ -346,7 +346,8 @@ class EditorScriptSanityTest extends TestCase
                 $this->assertStringContainsString($needle, $source, "$relative does not give the core: $needle");
             }
 
-            $this->assertStringContainsString('<x-editor.term-window />', $source, "$relative has no term window");
+            // The screen that has the game's AI gives the window the label of its button; the others give nothing
+            $this->assertSame(1, preg_match_all('/<x-editor\.term-window(\s[^>]*)?\/>/', $source), "$relative has not exactly one term window");
         }
     }
 }
