@@ -1343,6 +1343,9 @@ class TranslationController extends Controller
         // Parse and validate content (includes normalization)
         try {
             $parsed = $service->parseAndValidate($request->content);
+        } catch (\App\Exceptions\FormatRefused $e) {
+            // The sentence for the person, the code for the machine (spec/api-v1 RefusedCode)
+            return response()->json(['error' => $e->getMessage(), 'refused_code' => $e->refusedCode], 422);
         } catch (\InvalidArgumentException $e) {
             $message = $e->getMessage();
             // Check if it's a JSON-encoded error with details

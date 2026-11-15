@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\FormatRefused;
 use App\Models\Translation;
 use App\Support\KeyOrder;
 use App\Support\LineEndings;
@@ -13,6 +14,7 @@ use App\Support\MergeRules;
 use App\Support\TemplateIds;
 use App\Support\TranslationFileKeys;
 use App\Support\TranslationFlows;
+use App\Support\TranslationFormat;
 use Illuminate\Support\Facades\Storage;
 
 class TranslationService
@@ -97,6 +99,17 @@ class TranslationService
             );
         }
 
+        // 🔴 **A file past what this site keeps is refused FIRST** (decided 2026-11-15): it cannot
+        // be stored, hashed nor served back whole, and the rules below are those of the formats
+        // it knows — a file of a newer one would be judged by them and refused for the wrong reason.
+        $stamped = Translation::formatOf($json);
+        if ($stamped > TranslationFormat::KEEPS) {
+            throw new FormatRefused(
+                FormatRefused::NotKept,
+                'This server keeps format ' . TranslationFormat::KEEPS . ' at most. This file is marked format ' . $stamped . '.'
+            );
+        }
+
         // Validate translation entries format
         $errors = $this->validateEntries($json);
         if (!empty($errors)) {
@@ -113,6 +126,26 @@ class TranslationService
         $refusal = $this->refusalOfFormat2($json);
         if ($refusal !== null) {
             throw new \InvalidArgumentException("Invalid translation format: {$refusal['words']}");
+        }
+
+        // 🔴 **What the file holds, against what it says it is** (decided 2026-11-15). Stored under a
+        // stamp of the format 1, content of the format 2 would be served to a client that reads the 1
+        // and cannot read it. The question is the socle's (`TranslationFormat::ofContent`, held to its
+        // cases), asked of the lines and of the game's lists: not a second detection. The fields of a
+        // line are already refused above with their own words; this is what the lists (and anything
+        // the format 2 adds later) leave through.
+        $lines = [];
+        foreach ($json as $key => $value) {
+            if (TranslationFileKeys::isLineEntry($key, $value)) {
+                $lines[] = $value;
+            }
+        }
+        $holds = TranslationFormat::ofContent(is_array($json['_lists'] ?? null), $lines);
+        if ($holds > $stamped) {
+            throw new FormatRefused(
+                FormatRefused::Stamp,
+                "This file holds format $holds content but is marked format $stamped. Save it again with a current UGT Mod."
+            );
         }
 
         // 🔴 A file with no entry at all is refused here, for every caller at once.

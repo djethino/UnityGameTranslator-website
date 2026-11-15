@@ -6,7 +6,9 @@ use App\Models\ApiToken;
 use App\Models\Game;
 use App\Models\Translation;
 use App\Models\User;
+use App\Support\TranslationFormat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /**
@@ -105,6 +107,56 @@ class FormatCrossingsTest extends TestCase
         $two->refresh();
         $this->assertSame(1, $two->format_version, 'the Main follows what the owner sent: nothing of the format 2 is written back');
         $this->assertNotSame($before, $two->file_hash);
+    }
+
+    // ── what the door refuses (decided 2026-11-15): past what it keeps, and under what it holds ──
+
+    public function test_a_file_past_the_format_the_site_keeps_is_refused_with_its_code(): void
+    {
+        $keeps = TranslationFormat::KEEPS;
+        $file = ['_uuid' => 'crossing-uuid-future', '_engine_version' => $keeps + 1, 'Hello' => ['v' => 'Bonjour', 't' => 'H']];
+
+        $this->publish(User::factory()->create(), $file, 2)->assertStatus(422)
+            ->assertJson(['refused_code' => 'format_not_kept'])
+            ->assertJsonPath('error', "This server keeps format $keeps at most. This file is marked format " . ($keeps + 1) . '.');
+        $this->assertSame(0, Translation::count());
+    }
+
+    public function test_a_file_that_holds_the_format_2_under_a_stamp_of_the_format_1_is_refused_with_its_code(): void
+    {
+        // The game's lists are the format 2 even where no line carries a field (the stamp says 1, or says nothing)
+        foreach ([null, 1] as $stamp) {
+            $file = ['_uuid' => 'crossing-uuid-lists', 'Hello' => ['v' => 'Bonjour', 't' => 'H'], '_lists' => ['lists' => ['tokens' => ['a']]]];
+            if ($stamp !== null) {
+                $file['_engine_version'] = $stamp;
+            }
+
+            $this->publish(User::factory()->create(), $file)->assertStatus(422)
+                ->assertJson(['refused_code' => 'format_stamp'])
+                ->assertJsonPath('error', 'This file holds format 2 content but is marked format 1. Save it again with a current UGT Mod.');
+        }
+        $this->assertSame(0, Translation::count());
+    }
+
+    public function test_the_web_form_refuses_them_with_the_same_sentences(): void
+    {
+        $user = User::factory()->create();
+        $file = ['_uuid' => 'crossing-uuid-form', 'Hello' => ['v' => 'Bonjour', 't' => 'H'], '_lists' => ['lists' => ['tokens' => ['a']]]];
+
+        $this->actingAs($user)->post('/upload', [
+            'game_pick' => ['source' => 'local', 'id' => $this->game()->id],
+            'source_language' => 'English', 'target_language' => 'French',
+            'file' => UploadedFile::fake()->createWithContent('translations.json', json_encode($file)),
+        ])->assertSessionHasErrors(['file' => 'This file holds format 2 content but is marked format 1. Save it again with a current UGT Mod.']);
+        $this->assertSame(0, Translation::count());
+    }
+
+    public function test_a_client_that_announces_nothing_still_sends_what_it_holds(): void
+    {
+        // Not a refusal (decided 2026-11-15): the announcement does not decide the format of a sending, the content does
+        $user = User::factory()->create();
+        $this->publish($user, $this->twoOf('crossing-uuid-silent'))->assertSuccessful();
+        $this->assertSame(2, Translation::where('user_id', $user->id)->firstOrFail()->format_version);
     }
 
     // ── a client that reads the format 1 (says nothing) ─────────────────────────────────────────
