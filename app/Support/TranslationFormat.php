@@ -25,6 +25,14 @@ final class TranslationFormat
     /** What a client that says nothing reads: everything released before this rule. */
     public const UNANNOUNCED = 1;
 
+    /**
+     * The highest format this site stores, hashes and serves back whole — what `check-uuid` says in its
+     * `format`, so a client never sends a file the site could not keep. Held to `Current` of the socle
+     * (`check-spec.py`, `api-v1/openapi.json` `ServerKeepsFormat`): a server that said nothing would
+     * keep the format 1.
+     */
+    public const KEEPS = 2;
+
     public const HEADER = 'X-UGT-Format';
 
     public const QUERY = 'format';

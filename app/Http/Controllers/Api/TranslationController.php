@@ -941,6 +941,8 @@ class TranslationController extends Controller
 
             return response()->json([
                 'exists' => true,
+                // What this site keeps (TranslationFormat::KEEPS): said on every shape, so a client never sends a file past it.
+                'format' => TranslationFormat::KEEPS,
                 'role' => $role,
                 // A branch whose Main is gone. The mod had no way to know: this endpoint answers
                 // on the user's OWN row, so it kept saying "you are a branch" long after there
@@ -1053,6 +1055,8 @@ class TranslationController extends Controller
             // Main exists, user would become a branch if they upload
             return response()->json([
                 'exists' => true,
+                // What this site keeps (TranslationFormat::KEEPS): said on every shape, so a client never sends a file past it.
+                'format' => TranslationFormat::KEEPS,
                 'role' => 'none', // User has no translation yet
                 // ⚠ Said here too, and not only to branches. Somebody holding this file and about
                 // to contribute for the first time needs it before the click, not after — it is
@@ -1088,6 +1092,7 @@ class TranslationController extends Controller
         return response()->json([
             'exists' => false,
             'role' => 'none',
+            'format' => TranslationFormat::KEEPS,
         ]);
     }
 
