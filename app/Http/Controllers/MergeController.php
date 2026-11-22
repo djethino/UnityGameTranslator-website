@@ -459,6 +459,9 @@ class MergeController extends Controller
                 && (!array_key_exists($key, $before) || !MergeRules::same($before[$key], $content[$key]))
         ));
 
+        // A line of the format 2 taken into a Main of the format 1 raises the Main (TranslationService::stampedAsItHolds)
+        $content = TranslationService::stampedAsItHolds($content);
+
         // What any writer owes the file, asked of every line this merge rebuilt — before anything is
         // written (TranslationService::refusalOfWrite). The whole merge is refused, naming the line.
         if ($refusal = $this->translationService->refusalOfWrite($content, $modifiedKeys, $before)) {
@@ -514,6 +517,8 @@ class MergeController extends Controller
         // Recalculate counters and hash
         // ⚠ Both hashes, always together: content_hash is what tells whether this file is
         //    somebody else's, and one left behind by a write is a check reading old content.
+        // ⚠ A merge that raised the format remembers the version LEFT first (hashFor serves it to a client that reads no further)
+        $main->rememberFormatLeft(Translation::formatOf($content));
         $main->file_hash = $main->computeHash();
         $main->content_hash = $main->computeContentHash();
         $main->format_version = Translation::formatOf($content);

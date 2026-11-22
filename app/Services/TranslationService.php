@@ -209,14 +209,42 @@ class TranslationService
      * door (refusalOfFormat2), for what the site produces instead of what it receives.
      * Only the lines in `$keys` are asked: a file already on disk that breaks a rule is still read.
      *
-     * ⚠ The site does not RAISE a file's format by itself: a line taken with a link into a file that
-     * says format 1 is refused (format-2-field-in-format-1). Making a translation unreadable for
-     * every mod that reads the format 1 is a publication, not a side effect of a merge.
+     * ⚠ A writer that TAKES a line of the format 2 into a file of the format 1 stamps the file first
+     * (`stampedAsItHolds`): the merge raises the format (decided by the user, 2026-11-22: « le main
+     * peut monter de version » — a mod that reads only the format 1 is told to update, and that is
+     * its owner's call). A field left in a file still stamped 1 is refused here
+     * (format-2-field-in-format-1): it would be served to a client that cannot read it.
      *
      * @param array<string, mixed> $content the file as it is about to be written
      * @param list<string> $keys the keys of the lines the write touched
      * @return array{code: string, words: string}|null
      */
+    /**
+     * The file stamped (`_engine_version`) with the format of what it now HOLDS, when that is more than its stamp says.
+     *
+     * The same question as the door (`TranslationFormat::ofContent`, the socle's), asked by a site writer after it rebuilt
+     * its lines: a merge or a comparison that took a line with a field of the format 2 into a file of the format 1 raises
+     * the file to the format 2 instead of being refused (decided by the user, 2026-11-22). Never lowers a stamp.
+     *
+     * @param array<string, mixed> $content
+     * @return array<string, mixed>
+     */
+    public static function stampedAsItHolds(array $content): array
+    {
+        $lines = [];
+        foreach ($content as $key => $value) {
+            if (TranslationFileKeys::isLineEntry($key, $value)) {
+                $lines[] = $value;
+            }
+        }
+        $holds = TranslationFormat::ofContent(is_array($content['_lists'] ?? null), $lines);
+        if ($holds > Translation::formatOf($content)) {
+            $content['_engine_version'] = $holds;
+        }
+
+        return $content;
+    }
+
     public function refusalOfWrite(array $content, array $keys, ?array $before = null): ?array
     {
         $fileFormat = Translation::formatOf($content);

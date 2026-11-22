@@ -1464,6 +1464,9 @@ class TranslationController extends Controller
             $modifiedKeys[] = $key;
         }
 
+        // A line of the format 2 taken into a file of the format 1 raises it (TranslationService::stampedAsItHolds)
+        $result = TranslationService::stampedAsItHolds($result);
+
         // What any writer owes the file, asked of the lines this comparison rebuilt: the file goes
         // back to the game, which would otherwise be handed a marker with no link behind it.
         if ($refusal = $service->refusalOfWrite($result, $modifiedKeys, $beforeResult)) {
@@ -1594,6 +1597,9 @@ class TranslationController extends Controller
             $modifiedCount++;
         }
 
+        // A line of the format 2 taken into a file of the format 1 raises it (TranslationService::stampedAsItHolds)
+        $content = TranslationService::stampedAsItHolds($content);
+
         // What any writer owes the file (TranslationService::refusalOfWrite), before anything is written
         if ($refusal = $service->refusalOfWrite($content, $modifiedKeys, $before)) {
             return back()->withErrors(['error' => $refusal['words']]);
@@ -1628,9 +1634,10 @@ class TranslationController extends Controller
         file_put_contents($path, json_encode($content, $jsonFlags));
 
         // Recalculate counters and hash — both, see MergeController.
+        // ⚠ The version LEFT is remembered before its hash is replaced (hashFor serves it to a client that reads no further)
+        $translation->rememberFormatLeft(Translation::formatOf($content));
         $translation->file_hash = $translation->computeHash();
         $translation->content_hash = $translation->computeContentHash();
-        $translation->rememberFormatLeft(Translation::formatOf($content));
         $translation->format_version = Translation::formatOf($content);
         $tagCounts = Translation::extractTagCounts($content);
         $translation->human_count = $tagCounts['human_count'];

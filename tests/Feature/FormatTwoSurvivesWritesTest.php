@@ -501,22 +501,32 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $this->assertSame($before, file_get_contents($session->getContentFilePath()));
     }
 
-    public function test_a_line_taken_with_a_link_into_a_file_of_the_format_1_is_refused(): void
+    /**
+     * A line of the format 2 taken into a Main of the format 1 RAISES the Main (decided by the user, 2026-11-22: « le main
+     * peut monter de version »): the file is stamped 2, the row says 2, and the version left keeps its hash for a client that
+     * reads only the format 1 (hashFor), which is told of no update it could not take.
+     */
+    public function test_a_line_of_the_format_2_taken_into_a_main_of_the_format_1_raises_the_main(): void
     {
         $owner = User::factory()->create()->refresh();
         $v1 = ['_uuid' => 'u1', 'Hello' => ['v' => 'Bonjour', 't' => 'A', 'i' => 1]];
         $main = $this->makeTranslation($owner, $v1);
+        $hashBefore = $main->fresh()->file_hash;
 
-        // Making the translation unreadable for every mod that reads the format 1 is a publication,
-        // not something a merge does on the side
         $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
             'mode' => 'merge',
-            'selections_json' => json_encode([['key' => 'Hello', 'value' => '[!g*0]', 't' => 'A', 'tag' => 'A', 'source' => 'branch_9', 'auto' => false,
-                'base' => 'Bonjour', 'fields' => ['links' => [['to' => 'Hello', 'by' => 'A', 'was' => 'x']]]]]),
+            'selections_json' => json_encode([['key' => 'Hello', 'value' => 'Bonjour', 'tag' => 'V', 'source' => 'branch_9', 'auto' => false,
+                'base' => 'Bonjour', 'fields' => ['term' => true, 'forms' => ['f1' => 'Bonjours']]]]),
             'deletions_json' => '[]',
-        ])->assertSessionHasErrors('error');
+        ])->assertSessionHasNoErrors();
 
-        $this->assertSame($v1, $this->stored($main));
+        $stored = $this->stored($main);
+        $this->assertSame(2, $stored['_engine_version'], 'the file says what it holds');
+        $this->assertTrue($stored['Hello']['term']);
+        $fresh = $main->fresh();
+        $this->assertSame(2, (int) $fresh->format_version);
+        $this->assertSame($hashBefore, ((array) $fresh->older_format_hashes)['1'] ?? null, 'the version left, for a mod that reads only the format 1');
+        $this->assertSame($hashBefore, $fresh->hashFor(1));
     }
 
     public function test_a_text_with_a_carriage_return_in_a_form_is_taken_and_hashes_as_its_line_feed_twin(): void
