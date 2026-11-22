@@ -831,6 +831,8 @@ class TranslationController extends Controller
             json_encode($translation->originBlock()),
             // And the game it is filed under: a move by its owner is a changed answer (2026-10-05).
             $translation->game_id,
+            // And its lineage: a branch converted into a fork takes a new one under the same id.
+            $translation->file_uuid,
         ])), 0, 32) . '"';
 
         // Check If-None-Match header for 304 response
@@ -841,6 +843,11 @@ class TranslationController extends Controller
 
         $response = [
             'id' => $translation->id,
+            // Additive (2026-11-22). The lineage this row belongs to. A client holding a file
+            // compares it with its own `_uuid`: a row number is only meaningful on the server that
+            // gave it, and a file moved to another server (self-hosting, a test copy) or a row
+            // converted into a fork must not be read as "this translation moved".
+            'file_uuid' => $translation->file_uuid,
             'file_hash' => $readableHash,
             // Additive: the format of the file the site holds now (App\Support\TranslationFormat).
             'format_version' => $translation->format_version,
