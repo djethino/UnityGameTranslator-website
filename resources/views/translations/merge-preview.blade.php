@@ -1084,8 +1084,15 @@ const { lineFields, takenLine } = window.UGT;
                         // player's line, publishing keeps the server's. Written as 'local' either
                         // way it was right one time in two, and the wrong way round it swaps a
                         // line for another nobody preferred.
+                        // 🔴 Except between a side of the format 2 and one of the format 1: the format 2
+                        // replaces the format 1, so ITS line is offered first in either direction (the
+                        // socle's conflict rule, common/Merge, decided by the user on 2026-11-22).
                         if (localPriority === onlinePriority) {
-                            const target = this.targetSource();
+                            const local = this.termFormat('local');
+                            const online = this.termFormat('online');
+                            const target = local !== online && (local >= 2 || online >= 2)
+                                ? (local >= 2 ? 'local' : 'online')
+                                : this.targetSource();
                             this.selections[key] = staged(target, this.entryOf(key, target));
                         } else {
                             this.selections[key] = localPriority > onlinePriority

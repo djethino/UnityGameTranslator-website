@@ -878,7 +878,8 @@ class MergeViewStateTest extends TestCase
         // directions. Written as one column either way it was right one time in two — and the wrong
         // way round it swaps a line for another nobody preferred.
         $this->assertStringContainsString('if (localPriority === onlinePriority) {', $preview);
-        $this->assertStringContainsString('const target = this.targetSource();', $preview);
+        // (between two formats the format 2 side is offered instead: test_a_tie_between_formats_offers_the_format_2_line)
+        $this->assertStringContainsString(': this.targetSource();', $preview);
 
         // And the cell previews what the save writes: an unclaimed hold keeps its A here too.
         // ⚠ Asked of the picked side, not of the local column — the tag being previewed is the
@@ -947,6 +948,18 @@ class MergeViewStateTest extends TestCase
      * so undoing a validation there means undoing it, not falling back to a state whose subject
      * does not exist. Reported: the dashes came back on a row nobody had proposed anything about.
      */
+    /**
+     * 🔴 Between a side of the format 2 and one of the format 1, a tie offers the format 2 line first, in either direction —
+     * the socle's conflict rule (common/Merge `ShownWhenBothMoved`, decided by the user on 2026-11-22). Without it, publishing
+     * a format 2 file over a format 1 one kept the server's format 1 line on every tie.
+     */
+    public function test_a_tie_between_formats_offers_the_format_2_line(): void
+    {
+        $preview = file_get_contents(resource_path('views/translations/merge-preview.blade.php'));
+
+        $this->assertStringContainsString("const target = local !== online && (local >= 2 || online >= 2)\n                                ? (local >= 2 ? 'local' : 'online')\n                                : this.targetSource();", $preview);
+    }
+
     public function test_a_screen_with_no_second_side_holds_nothing(): void
     {
         $core = file_get_contents(resource_path('js/components/translation-editor.js'));
