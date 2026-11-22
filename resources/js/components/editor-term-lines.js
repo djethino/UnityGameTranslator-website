@@ -511,10 +511,10 @@ export function editorTermLines() {
             this.requestRetranslate(this.termEdit.key.trim());
         },
 
-        /** A retranslation of the open term came back: it is the word of the window, a proposal like any typing. */
+        /** A retranslation of the open term came back: it is the word of the window, remembered as the AI's proposal (kept = V). */
         termWordTranslated(key, value) {
             if (!this.termWindow.open || this.termEdit === null || this.termEdit.key.trim() !== key) return false;
-            this.setTermWord(String(value ?? ''));
+            this.proposeTermWord(String(value ?? ''));
             return true;
         },
 

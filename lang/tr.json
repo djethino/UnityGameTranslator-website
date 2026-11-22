@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Önceki çeviriye dayanıyor. Kontrol edin.",
     "editor.problem_empty_word": "Bir çeviri girin.",
     "editor.problem_empty_form": "Her biçimi doldurun veya kaldırın.",
+    "editor.empty_line_refused": "Bir çeviri girin veya satırı silin.",
     "editor.problem_empty_key": "Kaynak terimi girin.",
     "editor.problem_key_is_term": "Bu metin zaten bir terim. “Terime bağla” seçeneğini kullanın.",
     "editor.problem_cites": "Bu metin terimler içeriyor. Terim olamaz.",

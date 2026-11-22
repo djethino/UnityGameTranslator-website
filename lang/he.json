@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "מבוססת על התרגום הקודם. יש לבדוק אותה.",
     "editor.problem_empty_word": "יש להזין תרגום.",
     "editor.problem_empty_form": "יש למלא כל צורה, או להסיר אותה.",
+    "editor.empty_line_refused": "יש להזין תרגום, או למחוק את השורה.",
     "editor.problem_empty_key": "יש להזין את מונח המקור.",
     "editor.problem_key_is_term": "הטקסט הזה כבר מונח. אפשר להשתמש ב“קישור למונח”.",
     "editor.problem_cites": "הטקסט הזה מכיל מונחים. הוא לא יכול להיות מונח.",

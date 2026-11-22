@@ -199,6 +199,27 @@ class EditSessionFlowTest extends TestCase
         $this->assertTrue($session->fresh()->expires_at->gt($expiryAfterConsume));
     }
 
+    /**
+     * An AI proposal the person saw and saved as it came (a retranslation staged in the page, the AI's word of a term) is
+     * sent as 'local' with V — the page's `tagOfEdit`, decided by the user on 2026-11-22: the words change AND the tag says
+     * a person read them. The server writes both, like any explicit tag.
+     */
+    public function test_an_ai_proposal_kept_as_it_came_is_written_with_its_new_words_and_v(): void
+    {
+        $this->initSession();
+        $session = EditSessionToken::first();
+        $this->openInBrowser($session);
+
+        $this->postJson('/edit-session-save', [
+            'selections' => [
+                ['key' => 'Hello', 'value' => 'Bien le bonjour', 'tag' => 'V', 'source' => 'local'],
+            ],
+        ])->assertOk()->assertJson(['saved' => 1]);
+
+        $stored = json_decode(file_get_contents($session->getContentFilePath()), true);
+        $this->assertSame(['v' => 'Bien le bonjour', 't' => 'V'], $stored['Hello']);
+    }
+
     public function test_mod_downloads_updated_content_with_mod_key(): void
     {
         $this->initSession();

@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Basata sulla traduzione precedente. Controllala.",
     "editor.problem_empty_word": "Inserisci una traduzione.",
     "editor.problem_empty_form": "Compila ogni forma oppure rimuovila.",
+    "editor.empty_line_refused": "Inserisci una traduzione oppure elimina la riga.",
     "editor.problem_empty_key": "Inserisci il termine di origine.",
     "editor.problem_key_is_term": "Questo testo è già un termine. Usa Collega a un termine.",
     "editor.problem_cites": "Questo testo contiene termini. Non può essere un termine.",

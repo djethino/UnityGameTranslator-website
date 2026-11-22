@@ -34,6 +34,7 @@ import { closedSlots, linkNumbers, openSlots } from '../rules/line-markers.js';
 import { sameFormats, heldFields } from '../rules/merge-rules.js';
 import * as lineEditing from '../rules/line-edit.js';
 import * as termEditing from '../rules/term-edit.js';
+import { tagOfWords } from '../rules/person-tag.js';
 import { actionFor } from '../rules/selection-action.js';
 import { buildIndex, cites, citedWhole } from '../rules/cites.js';
 
@@ -302,6 +303,7 @@ export function editorCore(config) {
         editedFields: {},   // key -> the line's WHOLE set of fields, when it was edited with links in it (line-edit.js)
         tagChanges: {},     // key -> { newTag, originalTag, value }
         deletions: {},      // key -> true (marked for removal on save)
+        aiProposals: {},    // key -> the AI's words proposed for that line: a pending edit still equal to them is V (tagOfEdit)
 
         // ── Edit modal ────────────────────────────────────────────────────
         editModal: {
@@ -520,6 +522,14 @@ export function editorCore(config) {
         setTermWord(text) {
             if (this.termEdit === null) return;
             this.termEdit = termEditing.setWord(this.termEdit, text);
+            this._refreshTermEffect();
+            this._termLinesSync();
+        },
+
+        /** The AI's word for the open term: the word of the window like a typed one, remembered as the proposal (written V if kept). */
+        proposeTermWord(text) {
+            if (this.termEdit === null) return;
+            this.termEdit = termEditing.proposeWord(this.termEdit, text);
             this._refreshTermEffect();
             this._termLinesSync();
         },
@@ -891,7 +901,10 @@ export function editorCore(config) {
             const key = written.key;
             this._stackWritten(key);
             if (written.valueChanged) {
-                // A word is a person's writing: a pending edit, tagged as hers unless she chose another tag
+                // A word is a person's writing: a pending edit, tagged as hers unless she chose another tag — or the AI's
+                // proposal she kept as it came (written.tag V, termEditing.write): remembered, so the save writes V too
+                if (written.tag === 'V' && this.termEdit?.proposal === written.value) this.aiProposals[key] = written.value;
+                else delete this.aiProposals[key];
                 this.editedValues[key] = written.value;
                 this.forgetTagSetByHand(key);
                 this.onEditStaged(key);
@@ -1855,6 +1868,7 @@ export function editorCore(config) {
                     editedFields: this.editedFields,
                     tagChanges: this.tagChanges,
                     deletions: this.deletions,
+                    aiProposals: this.aiProposals,
                     extra: this.pendingExtraState()
                 }));
             } catch (e) { /* storage full/blocked: non-essential */ }
@@ -1869,6 +1883,7 @@ export function editorCore(config) {
                 if (state.editedFields && typeof state.editedFields === 'object') this.editedFields = state.editedFields;
                 if (state.tagChanges && typeof state.tagChanges === 'object') this.tagChanges = state.tagChanges;
                 if (state.deletions && typeof state.deletions === 'object') this.deletions = state.deletions;
+                if (state.aiProposals && typeof state.aiProposals === 'object') this.aiProposals = state.aiProposals;
                 this.restorePendingExtra(state.extra);
                 this._rebuildTermOverlay();
             } catch (e) { /* corrupted state: keep defaults */ }
@@ -1880,6 +1895,7 @@ export function editorCore(config) {
             this.editedFields = {};
             this.tagChanges = {};
             this.deletions = {};
+            this.aiProposals = {};
             // Saved: the rows made for new terms are real lines now
             this._provisional = {};
             this._rebuildTermOverlay();
@@ -2537,6 +2553,9 @@ export function editorCore(config) {
             if (!this.editModal.open) return [];
             // A description or a note edited in the same box has no placeholder to keep.
             if (this.editModal.scope !== undefined && this.editModal.scope !== 'line') return [];
+            // 🔴 A line is never saved empty, in any editor (decided by the user, 2026-11-22; the server refuses it too:
+            // TranslationService::emptiesALine). Said before the click. A line that was already empty is not a change.
+            if (this.editModalValue === '' && this.editModal.originalValue !== '') return [{ kind: 'empty' }];
             return editProblems(this.editModal.key, this.editModalValue);
         },
 
@@ -2547,7 +2566,9 @@ export function editorCore(config) {
 
         /** The button's tooltip while it is greyed, in the page's language; empty otherwise. */
         editModalSaveTitle() {
-            return this.editModalBlocked ? (this.placeholderLabels.blocked ?? '') : '';
+            if (!this.editModalBlocked) return '';
+            if (this.editModalProblems[0].kind === 'empty') return this.placeholderProblemText(this.editModalProblems[0]);
+            return this.placeholderLabels.blocked ?? '';
         },
 
         /**
@@ -2561,6 +2582,8 @@ export function editorCore(config) {
             const fill = (template, values) => Object.entries(values)
                 .reduce((text, [name, value]) => text.split(':' + name).join(String(value)), template);
             switch (problem.kind) {
+                case 'empty':
+                    return labels.empty ?? 'A line cannot be saved empty. Write a translation, or delete the line.';
                 case 'sequence':
                     return labels.sequence ? fill(labels.sequence, { sequence: problem.sequence })
                         : `the exact sequence "${problem.sequence}" is missing or altered`;
@@ -2716,8 +2739,26 @@ export function editorCore(config) {
          */
         displayTag(key, storedTag) {
             if (this.tagChanges[key]) return this.tagChanges[key].newTag;
-            if (this.editIsHeld(key) && storedTag !== 'M' && storedTag !== 'S') return 'H';
+            if (this.editIsHeld(key)) return this.tagOfEdit(key, storedTag);
             return storedTag;
+        },
+
+        /**
+         * The tag a pending edit is written with — the socle's one rule (`LineEditing.TagOfWords`, person-tag.js): the AI's
+         * proposal kept as it came is V (seen and accepted), anything else a person wrote H, and M / S stay what they are.
+         * Asked by the preview of the tag cell and by the save, so the two cannot disagree.
+         */
+        tagOfEdit(key, storedTag) {
+            return tagOfWords(storedTag ?? null, this.editedValues[key], this.aiProposals[key] ?? null);
+        },
+
+        /**
+         * The AI's answer for a line, staged like something typed (the same Save governs it) and remembered as the proposal:
+         * saved as it came it is V, retouched it is the person's.
+         */
+        proposeEdit(key, value, originalValue) {
+            this.aiProposals[key] = value;
+            this.stageEdit(key, value, originalValue);
         },
 
         // ── The tag a row is leaving, and the one it is going to ─────────

@@ -1104,9 +1104,9 @@ test('a transition cancelled forgets the wait', async () => {
     } finally { page.restore(); }
 });
 
-// ── What the window of a term writes while nothing proposes a word ──────
+// ── The tag of words: typed by a person (H), the AI's proposal seen and kept (V) ──────
 
-test('the tag the window of a term writes is today\'s while nothing proposes a word: H, M and S kept', async () => {
+test('a word typed in the window of a term is the person\'s: H, M and S kept', async () => {
     const core = await workspace(linesOf());
     core.openTerm('Star Coin', 'file');
     core.setTermWord('Gemme');
@@ -1118,21 +1118,36 @@ test('the tag the window of a term writes is today\'s while nothing proposes a w
     }
 });
 
-test('nothing in the page proposes a word until the user has decided that a proposal kept as it came is the machine\'s', () => {
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const root = path.join(here, '..');
-    const files = [];
-    const walk = (dir) => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-            const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) walk(full);
-            else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) files.push(full);
-        }
-    };
-    walk(root);
+test('the AI\'s word for an open term, applied as it came, is staged V; retouched, it is H', async () => {
+    const core = await workspace(linesOf());
+    core.openTerm('Star Coin', 'file');
+    assert.equal(core.termWordTranslated('Star Coin', 'Pièce stellaire'), true, 'the answer lands in the window');
+    assert.equal(core.termEdit.word, 'Pièce stellaire');
+    core.applyTerm();
+    assert.equal(core.editedValues['Star Coin'], 'Pièce stellaire');
+    assert.equal(core.tagAfterSave('Star Coin'), 'V', 'seen and kept as it came: validated, the tag the save writes');
 
-    const callers = files
-        .filter((file) => path.basename(file) !== 'term-edit.js')
-        .filter((file) => /^[^*\n/]*\bproposeWord\(/m.test(fs.readFileSync(file, 'utf8')));
-    assert.deepEqual(callers, [], 'a caller of proposeWord is the decision being taken: it is the user\'s (the server writes H for a proposal kept as it came)');
+    const again = await workspace(linesOf());
+    again.openTerm('Star Coin', 'file');
+    again.termWordTranslated('Star Coin', 'Pièce stellaire');
+    again.setTermWord('Pièce stellaire !');
+    again.applyTerm();
+    assert.equal(again.tagAfterSave('Star Coin'), 'H', 'what she changed is hers');
+    assert.equal(again.aiProposals['Star Coin'], undefined, 'and no proposal is remembered for it');
+});
+
+test('a retranslation staged as a proposal previews V; rewritten afterwards it is H; a skipped line stays S', async () => {
+    const core = await workspace(linesOf());
+    core.proposeEdit('Play', 'Lancer', 'Jouer');
+    assert.equal(core.tagAfterSave('Play'), 'V', 'the AI\'s words kept as they came');
+    core.stageEdit('Play', 'Lancer la partie', 'Jouer');
+    assert.equal(core.tagAfterSave('Play'), 'H', 'rewritten: the person\'s');
+    core.stageEdit('Play', 'Lancer', 'Jouer');
+    assert.equal(core.tagAfterSave('Play'), 'V', 'put back to the letter: kept');
+
+    const lines = linesOf();
+    lines.Play = { v: 'Jouer', t: 'S', i: 5 };
+    const skipped = await workspace(lines);
+    skipped.proposeEdit('Play', 'Lancer', 'Jouer');
+    assert.equal(skipped.tagAfterSave('Play'), 'S', 'M and S stay what they are');
 });

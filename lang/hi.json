@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "पिछले अनुवाद पर आधारित। जाँच लें।",
     "editor.problem_empty_word": "अनुवाद लिखें।",
     "editor.problem_empty_form": "हर रूप भरें, या उसे हटाएं।",
+    "editor.empty_line_refused": "अनुवाद दर्ज करें, या पंक्ति हटाएं।",
     "editor.problem_empty_key": "स्रोत टर्म लिखें।",
     "editor.problem_key_is_term": "यह टेक्स्ट पहले से एक टर्म है। “टर्म से लिंक करें” का इस्तेमाल करें।",
     "editor.problem_cites": "इस टेक्स्ट में टर्म हैं। यह टर्म नहीं बन सकता।",

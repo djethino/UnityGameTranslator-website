@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Baseada na tradução anterior. Confira.",
     "editor.problem_empty_word": "Digite uma tradução.",
     "editor.problem_empty_form": "Preencha cada forma ou remova-a.",
+    "editor.empty_line_refused": "Digite uma tradução ou exclua a linha.",
     "editor.problem_empty_key": "Digite o termo de origem.",
     "editor.problem_key_is_term": "Este texto já é um termo. Use Vincular a um termo.",
     "editor.problem_cites": "Este texto contém termos. Não pode ser um termo.",

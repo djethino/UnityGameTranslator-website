@@ -2189,8 +2189,20 @@
     "src": "resources/corpus/data/first-letter.json",
     "isDynamicEntry": true
   },
+  "resources/corpus/data/simple-capital.json": {
+    "file": "assets/simple-capital-DS2AW1dk.js",
+    "name": "simple-capital",
+    "src": "resources/corpus/data/simple-capital.json",
+    "isDynamicEntry": true
+  },
+  "resources/corpus/data/word-glue.json": {
+    "file": "assets/word-glue-DQp_8L96.js",
+    "name": "word-glue",
+    "src": "resources/corpus/data/word-glue.json",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BIHbEqix.css",
+    "file": "assets/app-0kQTtGhM.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -2205,12 +2217,14 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-B0mCR9mf.js",
+    "file": "assets/app-DLaORD9N.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
-      "resources/corpus/data/first-letter.json"
+      "resources/corpus/data/first-letter.json",
+      "resources/corpus/data/word-glue.json",
+      "resources/corpus/data/simple-capital.json"
     ]
   }
 }

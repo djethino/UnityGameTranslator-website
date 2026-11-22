@@ -469,6 +469,23 @@ class FormatTwoSurvivesWritesTest extends TestCase
         $this->assertSame('S', $this->stored($main)['Captured']['t']);
     }
 
+    /** The Main's merge refuses to empty a line, like the live editor and both comparisons (decided 2026-11-22). */
+    public function test_the_mains_merge_refuses_a_line_emptied_by_hand_and_writes_nothing(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $main = $this->makeTranslation($owner, self::withACapture());
+        $before = $this->stored($main);
+        $held = array_key_first(array_filter($before, fn ($line, $key) => is_array($line) && ($line['v'] ?? '') !== '' && $key[0] !== '_', ARRAY_FILTER_USE_BOTH));
+
+        $this->actingAs($owner)->post(route('translations.merge.apply', $main->file_uuid), [
+            'mode' => 'merge',
+            'selections_json' => json_encode([['key' => $held, 'value' => '', 'tag' => 'H', 'source' => 'manual', 'auto' => false, 'base' => $before[$held]['v']]]),
+            'deletions_json' => '[]',
+        ])->assertSessionHasErrors(['selections.0.value' => __('editor.empty_line_refused')]);
+
+        $this->assertSame($before, $this->stored($main));
+    }
+
     // ── what any writer owes the file, asked before the site writes ──────
 
     public function test_an_edit_that_loses_the_marker_of_a_link_is_refused_and_the_file_does_not_move(): void

@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "مبنية على الترجمة السابقة. يجب التحقق منها.",
     "editor.problem_empty_word": "يجب إدخال ترجمة.",
     "editor.problem_empty_form": "يجب ملء كل صيغة أو إزالتها.",
+    "editor.empty_line_refused": "يجب إدخال ترجمة أو حذف السطر.",
     "editor.problem_empty_key": "يجب إدخال المصطلح المصدر.",
     "editor.problem_key_is_term": "هذا النص مصطلح بالفعل. يمكن استخدام «ربط بمصطلح».",
     "editor.problem_cites": "هذا النص يحتوي على مصطلحات. لا يمكن أن يكون مصطلحًا.",

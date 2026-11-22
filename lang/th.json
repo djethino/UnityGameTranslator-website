@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "อิงจากคำแปลเดิม โปรดตรวจสอบ",
     "editor.problem_empty_word": "ป้อนคำแปล",
     "editor.problem_empty_form": "กรอกทุกรูปคำ หรือลบออก",
+    "editor.empty_line_refused": "กรอกการแปล หรือลบบรรทัดนี้",
     "editor.problem_empty_key": "ป้อนคำศัพท์ต้นทาง",
     "editor.problem_key_is_term": "ข้อความนี้เป็นคำศัพท์อยู่แล้ว ใช้ “เชื่อมโยงกับคำศัพท์”",
     "editor.problem_cites": "ข้อความนี้มีคำศัพท์อยู่ จึงเป็นคำศัพท์ไม่ได้",

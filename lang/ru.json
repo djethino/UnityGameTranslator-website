@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Основана на прежнем переводе. Проверьте её.",
     "editor.problem_empty_word": "Введите перевод.",
     "editor.problem_empty_form": "Заполните каждую форму или удалите её.",
+    "editor.empty_line_refused": "Введите перевод или удалите строку.",
     "editor.problem_empty_key": "Введите исходный термин.",
     "editor.problem_key_is_term": "Этот текст уже является термином. Используйте «Привязать к термину».",
     "editor.problem_cites": "Этот текст содержит термины. Он не может быть термином.",

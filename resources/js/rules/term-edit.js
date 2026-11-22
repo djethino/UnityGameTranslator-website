@@ -100,11 +100,9 @@ export const setWord = (state, text) => ({ ...state, word: String(text ?? ''), w
 
 /**
  * The word is what the AI proposed: it is the word, and it is remembered as the proposal, so that saving it as it came
- * is the machine's writing (`write`: tag A) and retouching it is the person's. A later typing changes the word and
- * keeps the proposal (`setWord`).
- *
- * ⚠ **Nothing in the page calls this yet** — see person-tag.js `tagOfWords`: whether a proposal kept as it came is A is
- * the user's decision, not taken. Until then the window proposes nothing and writes what it always wrote.
+ * is the machine's writing, read and accepted (`write`: tag V) and retouching it is the person's. A later typing changes
+ * the word and keeps the proposal (`setWord`). Called by the core when the AI's answer reaches an open window
+ * (`proposeTermWord`).
  */
 export const proposeWord = (state, text) => ({ ...setWord(state, text), proposal: String(text ?? '') });
 

@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Berdasarkan terjemahan sebelumnya. Periksa lagi.",
     "editor.problem_empty_word": "Masukkan terjemahan.",
     "editor.problem_empty_form": "Isi setiap bentuk, atau hapus.",
+    "editor.empty_line_refused": "Masukkan terjemahan, atau hapus baris ini.",
     "editor.problem_empty_key": "Masukkan istilah sumber.",
     "editor.problem_key_is_term": "Teks ini sudah menjadi istilah. Gunakan Tautkan ke istilah.",
     "editor.problem_cites": "Teks ini memuat istilah. Tidak bisa menjadi istilah.",

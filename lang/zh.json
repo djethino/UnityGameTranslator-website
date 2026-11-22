@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "基于旧译文，请检查。",
     "editor.problem_empty_word": "请输入译文。",
     "editor.problem_empty_form": "请填写每个形式，或将其移除。",
+    "editor.empty_line_refused": "请填写翻译，或删除这一行。",
     "editor.problem_empty_key": "请输入源术语。",
     "editor.problem_key_is_term": "该文本已是术语。请使用“关联到术语”。",
     "editor.problem_cites": "该文本包含术语，不能作为术语。",

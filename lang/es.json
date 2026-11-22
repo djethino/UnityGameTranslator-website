@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Basada en la traducción anterior. Compruébala.",
     "editor.problem_empty_word": "Escribe una traducción.",
     "editor.problem_empty_form": "Rellena cada forma o quítala.",
+    "editor.empty_line_refused": "Escribe una traducción o elimina la línea.",
     "editor.problem_empty_key": "Escribe el término de origen.",
     "editor.problem_key_is_term": "Este texto ya es un término. Usa Vincular a un término.",
     "editor.problem_cites": "Este texto contiene términos. No puede ser un término.",

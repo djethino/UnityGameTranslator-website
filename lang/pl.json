@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Oparta na poprzednim tłumaczeniu. Sprawdź ją.",
     "editor.problem_empty_word": "Wpisz tłumaczenie.",
     "editor.problem_empty_form": "Uzupełnij każdą formę albo ją usuń.",
+    "editor.empty_line_refused": "Wpisz tłumaczenie albo usuń wiersz.",
     "editor.problem_empty_key": "Wpisz termin źródłowy.",
     "editor.problem_key_is_term": "Ten tekst jest już terminem. Użyj Połącz z terminem.",
     "editor.problem_cites": "Ten tekst zawiera terminy. Nie może być terminem.",

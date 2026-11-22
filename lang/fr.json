@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Basée sur l'ancienne traduction. À vérifier.",
     "editor.problem_empty_word": "Saisissez une traduction.",
     "editor.problem_empty_form": "Remplissez chaque forme, ou retirez-la.",
+    "editor.empty_line_refused": "Saisissez une traduction, ou supprimez la ligne.",
     "editor.problem_empty_key": "Saisissez le terme source.",
     "editor.problem_key_is_term": "Ce texte est déjà un terme. Utilisez Lier à un terme.",
     "editor.problem_cites": "Ce texte contient des termes. Il ne peut pas être un terme.",

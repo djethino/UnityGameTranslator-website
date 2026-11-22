@@ -729,6 +729,8 @@
                 <input type="hidden" name="mode" value="{{ $mode }}">
                 @foreach($selectedBranches as $branch)
                 <input type="hidden" name="branches[]" value="{{ $branch->id }}">
+                {{-- The version of the contribution this page SHOWS: only that one is marked read at save (MergeController::apply) --}}
+                <input type="hidden" name="branch_hashes[{{ $branch->id }}]" value="{{ $branch->file_hash }}">
                 @endforeach
                 {{-- JSON-encoded data (avoids Laravel TrimStrings corrupting keys with whitespace) --}}
                 <input type="hidden" id="selectionsJson" name="selections_json" value="">
@@ -948,6 +950,7 @@ document.addEventListener('alpine:init', () => {
             'count' => __('merge.placeholder_count'),
             'invented' => __('merge.placeholder_invented'),
             'blocked' => __('merge.placeholder_blocked'),
+            'empty' => __('editor.empty_line_refused'),
         ]),
         termLabels: @include('components.editor.term-labels'),
         // ⚠ Named after the SITUATIONS the core counts (`catNew`, `catDiffering`, `catSame`), not

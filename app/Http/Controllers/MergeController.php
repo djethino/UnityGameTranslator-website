@@ -345,6 +345,16 @@ class MergeController extends Controller
             return back()->withErrors(['error' => 'Invalid translation file format.']);
         }
 
+        // 🔴 A line is never saved empty — the same rule as the live editor and both comparisons
+        // (TranslationService::emptiesALine; decided by the user for every editor, 2026-11-22). Refused as
+        // a whole, before anything is written. Skipping a captured line stays possible: it empties nothing.
+        foreach ($selections as $i => $sel) {
+            $emptyKey = LineEndings::toLf($sel['key']);
+            if (TranslationFileKeys::writable($emptyKey, $content) && TranslationService::emptiesALine($sel, $content, $emptyKey)) {
+                return back()->withErrors(["selections.$i.value" => __('editor.empty_line_refused')]);
+            }
+        }
+
         // Apply modifications
         $modifiedCount = 0;
         $modifiedKeys = [];
@@ -564,19 +574,30 @@ class MergeController extends Controller
         // ⚠ It re-arms itself: new work changes file_hash, and `file_hash !== reviewed_hash` makes
         // the contribution unread again — a new message in the same thread. timestamps stay off,
         // for the reason given below on merged_at.
+        //
+        // 🔴 **The version that was ON SCREEN, not the one the server holds now** (2026-11-22). A
+        // contributor can send a new version while the Main has the page open; marking the current
+        // hash read took that new work out of the queue unseen. The page sends the hash it was
+        // rendered with (`branch_hashes`); a branch that moved since stays unread and comes back.
+        // A page without them (a tab open before this shipped) keeps the old behaviour.
         $onScreenIds = $request->input('branches', []);
         if (is_string($onScreenIds)) {
             $onScreenIds = explode(',', $onScreenIds);
         }
         $onScreenIds = array_map('intval', array_filter((array) $onScreenIds));
+        $shownHashes = $request->input('branch_hashes');
+        $shownHashes = is_array($shownHashes) ? $shownHashes : null;
 
         if (!empty($onScreenIds)) {
             Translation::whereIn('id', $onScreenIds)
                 ->where('file_uuid', $uuid)
                 ->where('visibility', 'branch')
                 ->get()
-                ->each(function (Translation $branch) {
+                ->each(function (Translation $branch) use ($shownHashes) {
                     if ($branch->reviewed_hash === $branch->file_hash) {
+                        return;
+                    }
+                    if ($shownHashes !== null && ($shownHashes[$branch->id] ?? null) !== $branch->file_hash) {
                         return;
                     }
                     $branch->timestamps = false;

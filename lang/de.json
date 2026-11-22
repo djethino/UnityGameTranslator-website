@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Beruht auf der vorherigen Übersetzung. Bitte prüfen.",
     "editor.problem_empty_word": "Gib eine Übersetzung ein.",
     "editor.problem_empty_form": "Fülle jede Form aus oder entferne sie.",
+    "editor.empty_line_refused": "Gib eine Übersetzung ein oder lösche die Zeile.",
     "editor.problem_empty_key": "Gib den Ausgangsbegriff ein.",
     "editor.problem_key_is_term": "Dieser Text ist bereits ein Begriff. Nutze „Mit Begriff verknüpfen“.",
     "editor.problem_cites": "Dieser Text enthält Begriffe. Er kann kein Begriff sein.",

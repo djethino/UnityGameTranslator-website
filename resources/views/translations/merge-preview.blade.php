@@ -642,6 +642,7 @@ const { lineFields, takenLine } = window.UGT;
             'count' => __('merge.placeholder_count'),
             'invented' => __('merge.placeholder_invented'),
             'blocked' => __('merge.placeholder_blocked'),
+            'empty' => __('editor.empty_line_refused'),
         ]),
         termLabels: @include('components.editor.term-labels'),
         // 🔴 Open on what needs DECIDING: what the other side is offering, and where the two

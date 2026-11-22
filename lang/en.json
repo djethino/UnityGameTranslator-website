@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Based on the previous translation. Check it.",
     "editor.problem_empty_word": "Enter a translation.",
     "editor.problem_empty_form": "Fill in each form, or remove it.",
+    "editor.empty_line_refused": "Fill in the translation, or delete the line.",
     "editor.problem_empty_key": "Enter the source term.",
     "editor.problem_key_is_term": "This text is already a term. Use Link to term.",
     "editor.problem_cites": "This text contains terms. It cannot be a term.",

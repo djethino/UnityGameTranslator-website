@@ -319,8 +319,8 @@ class EditSessionController extends Controller
             $key = LineEndings::toLf($sel['key']);
             if (TranslationFileKeys::writable($key, $content) && TranslationService::emptiesALine($sel, $content, $key)) {
                 return response()->json([
-                    'message' => 'A line cannot be saved empty.',
-                    'errors' => ["selections.$i.value" => ['A line cannot be saved empty.']],
+                    'message' => __('editor.empty_line_refused'),
+                    'errors' => ["selections.$i.value" => [__('editor.empty_line_refused')]],
                 ], 422);
             }
         }

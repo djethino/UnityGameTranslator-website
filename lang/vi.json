@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Dựa trên bản dịch trước. Hãy kiểm tra.",
     "editor.problem_empty_word": "Hãy nhập bản dịch.",
     "editor.problem_empty_form": "Hãy điền từng dạng, hoặc xóa dạng đó.",
+    "editor.empty_line_refused": "Hãy nhập bản dịch, hoặc xóa dòng này.",
     "editor.problem_empty_key": "Hãy nhập thuật ngữ nguồn.",
     "editor.problem_key_is_term": "Văn bản này đã là thuật ngữ. Hãy dùng “Liên kết với thuật ngữ”.",
     "editor.problem_cites": "Văn bản này chứa thuật ngữ. Không thể là thuật ngữ.",

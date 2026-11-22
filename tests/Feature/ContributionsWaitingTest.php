@@ -285,6 +285,39 @@ class ContributionsWaitingTest extends TestCase
         $this->assertSame(0, $service->contributionsWaiting($main->fresh())['branches']);
     }
 
+    /** A new version sent while the page was open was never on screen: it stays unread (the page sends the version it showed). */
+    public function test_a_contribution_that_moved_while_the_page_was_open_stays_unread(): void
+    {
+        $main = $this->lineage(
+            ['_uuid' => 'x', 'greet' => $this->line('Bonjour', 'A')],
+            ['_uuid' => 'x', 'greet' => $this->line('Salut', 'H')],
+            ['_uuid' => 'x', 'greet' => $this->line('Coucou', 'H')]
+        );
+        $branches = Translation::where('file_uuid', $main->file_uuid)->branches()->get();
+        $shown = [$branches[0]->id => $branches[0]->file_hash, $branches[1]->id => $branches[1]->file_hash];
+
+        // The second contributor sends a new version after the page was rendered
+        $moved = $branches[1];
+        $moved->timestamps = false;
+        $moved->file_hash = str_repeat('e', 64);
+        $moved->save();
+
+        $this->actingAs($main->user)
+            ->post(route('translations.merge.apply', $main->file_uuid), [
+                'mode' => 'merge',
+                'branches' => [$branches[0]->id, $branches[1]->id],
+                'branch_hashes' => $shown,
+                'selections_json' => json_encode([[
+                    'key' => 'greet', 'value' => 'Salut', 'tag' => 'H',
+                    'source' => 'branch_' . $branches[0]->id, 'auto' => false, 'base' => 'Bonjour',
+                ]]),
+                'deletions_json' => '[]',
+            ])->assertSessionHasNoErrors();
+
+        $this->assertSame($branches[0]->file_hash, $branches[0]->fresh()->reviewed_hash, 'the version on screen is read');
+        $this->assertNotSame($moved->file_hash, $moved->fresh()->reviewed_hash, 'the new version was never seen: it stays in the queue');
+    }
+
     /** Hiding a contribution is closing it, so it was not arbitrated and keeps its place. */
     public function test_a_contribution_left_off_the_screen_is_not_marked_read(): void
     {

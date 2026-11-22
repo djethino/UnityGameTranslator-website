@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "Gebaseerd op de vorige vertaling. Controleer deze.",
     "editor.problem_empty_word": "Voer een vertaling in.",
     "editor.problem_empty_form": "Vul elke vorm in of verwijder deze.",
+    "editor.empty_line_refused": "Vul een vertaling in of verwijder de regel.",
     "editor.problem_empty_key": "Voer de bronterm in.",
     "editor.problem_key_is_term": "Deze tekst is al een term. Gebruik Aan term koppelen.",
     "editor.problem_cites": "Deze tekst bevat termen en kan geen term zijn.",

@@ -584,6 +584,7 @@ document.addEventListener('alpine:init', () => {
             'count' => __('merge.placeholder_count'),
             'invented' => __('merge.placeholder_invented'),
             'blocked' => __('merge.placeholder_blocked'),
+            'empty' => __('editor.empty_line_refused'),
         ]),
         termLabels: @include('components.editor.term-labels'),
         filters: {
@@ -898,8 +899,9 @@ document.addEventListener('alpine:init', () => {
 
                 if (item.outcome === 'replaced' && typeof item.value === 'string' && item.key in this.data) {
                     // stageEdit drops the edit by itself if the value equals what
-                    // is stored — a proposal identical to the line is not a change
-                    this.stageEdit(item.key, item.value, this.getValue(this.data[item.key]));
+                    // is stored — a proposal identical to the line is not a change.
+                    // Remembered as the AI's words: saved as it came, the line is V (tagOfEdit)
+                    this.proposeEdit(item.key, item.value, this.getValue(this.data[item.key]));
                     this.focusRow(item.key);
                     staged++;
                 } else if (item.outcome === 'unchanged') {
@@ -1167,7 +1169,9 @@ document.addEventListener('alpine:init', () => {
             // change sends the new value AND the new tag. An explicit tag
             // change goes as 'local' even when combined with an edit: the
             // server writes 'local' tags as-is, while 'manual' would force H
-            // and override the user's chosen tag
+            // and override the user's chosen tag. An AI proposal saved as it
+            // came goes as 'local' too, tagged V (tagOfEdit: she saw it and
+            // kept it) — the same tag the cell previewed
             const selections = [];
             const pendingKeys = new Set([
                 ...Object.keys(this.editedValues),
@@ -1176,14 +1180,16 @@ document.addEventListener('alpine:init', () => {
             for (const key of pendingKeys) {
                 const isEdited = this.editedValues[key] !== undefined;
                 const value = isEdited ? this.editedValues[key] : this.getValue(this.data[key]);
+                const keptProposal = isEdited && !this.tagChanges[key]
+                    && this.tagOfEdit(key, this.data[key] === undefined ? null : this.getTag(this.data[key])) === 'V';
                 const tag = this.tagChanges[key]
                     ? this.tagChanges[key].newTag
-                    : this.getTag(this.data[key]);
+                    : (keptProposal ? 'V' : this.getTag(this.data[key]));
                 selections.push({
                     key: key,
                     value: value,
                     tag: tag,
-                    source: isEdited && !this.tagChanges[key] ? 'manual' : 'local',
+                    source: isEdited && !this.tagChanges[key] && !keptProposal ? 'manual' : 'local',
                     // The line's whole set of fields, when it was edited with links in it or its term
                     // gained a written form (line-edit.js): written as the person left it
                     ...(this.editedFields[key] !== undefined ? { fields: this.editedFields[key] } : {})
@@ -1200,9 +1206,14 @@ document.addEventListener('alpine:init', () => {
                 },
                 body: JSON.stringify({ selections, deletions })
             })
-                .then(response => {
+                .then(async response => {
                     if (!response.ok) {
-                        throw new Error(response.status === 410 ? 'expired' : 'save_failed');
+                        // A refusal the server words (422: a line emptied, a link lost) is said as it is:
+                        // « try again » would fail the same way. Anything else is the generic failure.
+                        const refusal = response.status === 422 ? (await response.json().catch(() => null))?.message : null;
+                        const error = new Error(response.status === 410 ? 'expired' : 'save_failed');
+                        error.refusal = typeof refusal === 'string' && refusal !== '' ? refusal : null;
+                        throw error;
                     }
                     return response.json();
                 })
@@ -1248,7 +1259,7 @@ document.addEventListener('alpine:init', () => {
                         this.error = @js(__('edit_session.error_expired'));
                     } else {
                         this.saveMessage = '';
-                        alert(@js(__('edit_session.save_failed')));
+                        alert(e.refusal ?? @js(__('edit_session.save_failed')));
                     }
                 })
                 .finally(() => {

@@ -1428,7 +1428,7 @@ class TranslationController extends Controller
         foreach ($request->input('selections', []) as $i => $sel) {
             $emptyKey = LineEndings::toLf($sel['key']);
             if (TranslationFileKeys::writable($emptyKey, $result) && TranslationService::emptiesALine($sel, $result, $emptyKey)) {
-                return back()->withErrors(["selections.$i.value" => 'A line cannot be saved empty.']);
+                return back()->withErrors(["selections.$i.value" => __('editor.empty_line_refused')]);
             }
         }
 
@@ -1563,7 +1563,7 @@ class TranslationController extends Controller
         foreach ($request->input('selections', []) as $i => $sel) {
             $emptyKey = LineEndings::toLf($sel['key']);
             if (TranslationFileKeys::writable($emptyKey, $content) && TranslationService::emptiesALine($sel, $content, $emptyKey)) {
-                return back()->withErrors(["selections.$i.value" => 'A line cannot be saved empty.']);
+                return back()->withErrors(["selections.$i.value" => __('editor.empty_line_refused')]);
             }
         }
 

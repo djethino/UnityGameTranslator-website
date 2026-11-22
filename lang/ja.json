@@ -1159,6 +1159,7 @@
     "editor.form_to_redo": "以前の訳語に基づいています。確認してください。",
     "editor.problem_empty_word": "訳語を入力してください。",
     "editor.problem_empty_form": "各語形を入力するか、削除してください。",
+    "editor.empty_line_refused": "翻訳を入力するか、行を削除してください。",
     "editor.problem_empty_key": "原文の用語を入力してください。",
     "editor.problem_key_is_term": "このテキストはすでに用語です。「用語にリンク」を使ってください。",
     "editor.problem_cites": "このテキストには用語が含まれているため、用語にできません。",
