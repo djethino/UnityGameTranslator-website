@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "Ekran kartları da diller de farklıdır: aşağıdaki modellerin birkaçı 4 GB ile çalışır. Birini denemek yalnızca bir indirme demek — ayrıca Manager'da, «Mod defaults» bölümünde, bir modeli modun gerçekten gönderdiği yönergelerden geçiren bir test aracı var, hem de kendi dilinizde.",
     "docs.models.get_manager": "Manager'ı indir",
     "docs.models.external_apis": "Modu harici bir API’ye yönlendirmek sizin kararınız. Öyle yaparsanız maliyeti takip edin: bazı sağlayıcılar ücretsiz kota veriyor, bazıları her isteği faturalandırıyor.",
+    "docs.online_cost_title": "Çevrimiçi yapay zekâ hizmetleri ücretlidir",
+    "docs.online_cost_warning": "Çevrimiçi yapay zekâ hizmetleri her isteği ücretlendirir ve maliyet çok yüksek olabilir. Bu maliyet size aittir: UnityGameTranslator, ücretli bir hizmetin sizden aldığı ücretten sorumlu değildir. Önce sağlayıcınızın fiyatlarını ve sınırlarını kontrol edin. Kendi bilgisayarınızda çalışan bir model ücretsizdir.",
     "docs.first_launch": "İlk Başlatma",
     "docs.first_launch_intro": "İlk açılışta bir kurulum sihirbazı sizi adım adım yönlendirir:",
     "docs.first_launch_after_title": "Sihirbazdan sonra",

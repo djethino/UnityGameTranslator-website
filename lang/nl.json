@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "Kaarten verschillen, en talen ook: meerdere van de modellen hieronder draaien op 4 GB. Er een proberen kost alleen een download – en de Manager heeft onder ‘Mod defaults’ een tester die een model onderwerpt aan precies de instructies die de mod verstuurt, in jouw taal.",
     "docs.models.get_manager": "Manager downloaden",
     "docs.models.external_apis": "De mod op een externe API richten mag: dat is jouw keuze. Let dan wel op de kosten — sommige aanbieders hebben een gratis tegoed, andere rekenen elke aanvraag af.",
+    "docs.online_cost_title": "Online AI-diensten kosten geld",
+    "docs.online_cost_warning": "Online AI-diensten rekenen elk verzoek af, en de kosten kunnen erg hoog oplopen. Ze zijn voor jouw rekening: UnityGameTranslator is niet verantwoordelijk voor wat een betaalde dienst je in rekening brengt. Controleer eerst de prijzen en limieten van je aanbieder. Een model op je eigen computer is gratis.",
     "docs.first_launch": "Eerste start",
     "docs.first_launch_intro": "Bij de eerste start loodst een installatiewizard je er stap voor stap doorheen:",
     "docs.first_launch_after_title": "Na de wizard",

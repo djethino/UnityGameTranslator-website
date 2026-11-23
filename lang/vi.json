@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "Card khác nhau, ngôn ngữ cũng vậy: một số mô hình bên dưới chạy được với 4 GB. Thử một cái chỉ tốn một lần tải — và Manager có sẵn công cụ kiểm thử trong mục «Mod defaults», chạy mô hình qua đúng những chỉ dẫn mà mod gửi đi, bằng ngôn ngữ của bạn.",
     "docs.models.get_manager": "Tải Manager",
     "docs.models.external_apis": "Trỏ mod sang một API bên ngoài là lựa chọn của bạn. Nếu làm vậy, hãy để ý chi phí: một số nhà cung cấp có hạn mức miễn phí, số khác tính tiền từng yêu cầu.",
+    "docs.online_cost_title": "Dịch vụ AI trực tuyến có tính phí",
+    "docs.online_cost_warning": "Dịch vụ AI trực tuyến tính phí cho mỗi yêu cầu, và chi phí có thể rất cao. Chi phí đó do bạn chịu: UnityGameTranslator không chịu trách nhiệm về số tiền một dịch vụ trả phí thu của bạn. Hãy kiểm tra trước giá và giới hạn của nhà cung cấp. Mô hình chạy trên máy tính của bạn thì miễn phí.",
     "docs.first_launch": "Lần chạy đầu tiên",
     "docs.first_launch_intro": "Ở lần chạy đầu tiên, trình hướng dẫn cài đặt sẽ dẫn bạn qua từng bước:",
     "docs.first_launch_after_title": "Sau trình hướng dẫn",

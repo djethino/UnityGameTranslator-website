@@ -101,6 +101,7 @@
         </p>
 
         <p class="text-sm text-gray-400 mt-2">{{ __('docs.models.external_apis') }}</p>
+        <x-docs.online-cost class="mt-3" />
     </div>
 @endif
 

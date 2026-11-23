@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "Cards differ, and so do languages: several of the models listed below run on 4 GB. Trying one costs a download — and the Manager has a tester under Mod defaults that puts a model through the very instructions the mod sends, in your own language.",
     "docs.models.get_manager": "Get the Manager",
     "docs.models.external_apis": "Pointing the mod at an external API instead is your call. If you do, keep an eye on what it costs: some providers include a free quota, others bill every request.",
+    "docs.online_cost_title": "Online AI services cost money",
+    "docs.online_cost_warning": "Online AI services bill every request, and the cost can be very high. It is yours: UnityGameTranslator is not responsible for what a paid service charges you. Check your provider's prices and limits first. A model on your own computer is free.",
     "docs.first_launch": "First Launch",
     "docs.first_launch_intro": "On first launch, a setup wizard walks you through it, step by step:",
     "docs.first_launch_after_title": "After the wizard",

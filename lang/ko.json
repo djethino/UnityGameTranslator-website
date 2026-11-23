@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "그래픽 카드도 언어도 저마다 다릅니다. 아래 목록에는 4 GB로 동작하는 모델도 여럿 있습니다. 하나 시험해 보는 데 드는 것은 다운로드뿐이며, Manager 의 「Mod defaults」에는 모드가 실제로 보내는 지시를 그대로 모델에 넣어 확인하는 테스터가 사용자의 언어로 준비되어 있습니다.",
     "docs.models.get_manager": "Manager 받기",
     "docs.models.external_apis": "모드를 외부 API에 연결하는 것은 사용자의 선택입니다. 그렇게 한다면 비용을 살펴보세요. 무료 할당량을 주는 곳도 있고, 요청마다 과금하는 곳도 있습니다.",
+    "docs.online_cost_title": "온라인 AI 서비스는 유료입니다",
+    "docs.online_cost_warning": "온라인 AI 서비스는 요청마다 요금을 부과하며, 비용이 매우 커질 수 있습니다. 비용은 사용자 본인이 부담합니다. 유료 서비스가 청구하는 요금에 대해 UnityGameTranslator는 책임지지 않습니다. 먼저 제공업체의 요금과 한도를 확인하세요. 내 컴퓨터에서 실행하는 모델은 무료입니다.",
     "docs.first_launch": "첫 실행",
     "docs.first_launch_intro": "처음 실행하면 설정 마법사가 한 단계씩 안내해 줍니다:",
     "docs.first_launch_after_title": "마법사 이후",

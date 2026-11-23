@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "As placas variam, e os idiomas também: vários dos modelos listados abaixo rodam com 4 GB. Testar um custa apenas um download — e o Manager tem, em “Mod defaults”, um testador que submete o modelo às mesmas instruções que o mod envia, no seu idioma.",
     "docs.models.get_manager": "Baixar o Manager",
     "docs.models.external_apis": "Apontar o mod para uma API externa é decisão sua. Se fizer isso, fique de olho no custo: alguns provedores incluem uma cota gratuita, outros cobram cada requisição.",
+    "docs.online_cost_title": "Serviços de IA online são pagos",
+    "docs.online_cost_warning": "Serviços de IA online cobram cada solicitação, e o custo pode ser muito alto. Esse custo é seu: o UnityGameTranslator não se responsabiliza pelo que um serviço pago cobrar de você. Confira antes os preços e limites do seu provedor. Um modelo no seu próprio computador é gratuito.",
     "docs.first_launch": "Primeira execução",
     "docs.first_launch_intro": "Na primeira execução, um assistente de configuração acompanha você passo a passo:",
     "docs.first_launch_after_title": "Depois do assistente",

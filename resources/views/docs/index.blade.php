@@ -1060,6 +1060,8 @@
                     </p>
                 </div>
 
+                <x-docs.online-cost class="mb-6" />
+
                 {{-- 🔴 Two lists of models on one screen, and they do not have the same reach. The
                      picker holds YOUR server's models, whatever server it is; the table holds the
                      ones we measured, and only Ollama can be asked to fetch one. Naming them
@@ -1388,6 +1390,8 @@
                         </div>
                     </div>
                 </div>
+
+                <x-docs.online-cost />
 
                 <p class="text-gray-300 text-sm mb-4">{{ __('docs.ai_setup_steps') }}</p>
 
@@ -2135,6 +2139,8 @@ c = 0.8 → 1.0</pre>
                         <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.config.gui_tools_caption') }}</figcaption>
                     </figure>
                 </div>
+
+                <x-docs.online-cost class="mt-4" />
             </div>
 
             <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">

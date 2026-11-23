@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "Grafikkarten unterscheiden sich, Sprachen auch: mehrere der unten aufgeführten Modelle laufen mit 4 GB. Eines auszuprobieren kostet nur einen Download – und der Manager enthält unter „Mod defaults“ einen Tester, der ein Modell genau den Anweisungen aussetzt, die die Mod sendet, in deiner Sprache.",
     "docs.models.get_manager": "Manager herunterladen",
     "docs.models.external_apis": "Du kannst die Mod stattdessen auf eine externe API richten – das ist deine Entscheidung. Behalte dann die Kosten im Blick: Manche Anbieter enthalten ein kostenloses Kontingent, andere rechnen jede Anfrage ab.",
+    "docs.online_cost_title": "Online-KI-Dienste kosten Geld",
+    "docs.online_cost_warning": "Online-KI-Dienste berechnen jede Anfrage, und die Kosten können sehr hoch werden. Sie gehen zu deinen Lasten: UnityGameTranslator ist nicht verantwortlich für das, was dir ein kostenpflichtiger Dienst berechnet. Prüf vorher die Preise und Limits deines Anbieters. Ein Modell auf deinem eigenen Computer ist kostenlos.",
     "docs.first_launch": "Erster Start",
     "docs.first_launch_intro": "Beim ersten Start führt dich ein Einrichtungsassistent Schritt für Schritt durch alles:",
     "docs.first_launch_after_title": "Nach dem Assistenten",

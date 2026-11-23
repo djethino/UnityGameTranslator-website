@@ -551,6 +551,8 @@
     "docs.models.try_smaller": "カードも言語もそれぞれです。下の一覧には 4 GB で動くモデルもいくつかあります。試すのにかかるのはダウンロードだけですし、Managerの「Mod defaults」には、Modが実際に送る指示そのものをモデルに与えて確かめるテスターが、お使いの言語で用意されています。",
     "docs.models.get_manager": "Manager を入手",
     "docs.models.external_apis": "Modを外部 API に向けるのはご自身の判断です。その場合は費用にご注意ください。無料枠を用意している事業者もあれば、リクエストごとに課金する事業者もあります。",
+    "docs.online_cost_title": "オンラインのAIサービスは有料です",
+    "docs.online_cost_warning": "オンラインのAIサービスはリクエストごとに料金がかかり、費用が非常に高額になることがあります。費用はご自身の負担です。有料サービスによる請求について、UnityGameTranslator は責任を負いません。事前にプロバイダーの料金と上限を確認してください。ご自身のコンピューターで動かすモデルは無料です。",
     "docs.first_launch": "初回起動",
     "docs.first_launch_intro": "初回起動時は、セットアップウィザードが一歩ずつ案内してくれます。",
     "docs.first_launch_after_title": "ウィザードの後",
