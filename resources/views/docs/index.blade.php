@@ -348,6 +348,12 @@
                     ]],
                 ],
                 'docs.nav.group.use' => [
+                    // Smart (2026-11-23): preparing a translation before playing comes before editing one
+                    ['smart', 'fa-wand-magic-sparkles', 'docs.nav.smart', [
+                        'smart-steps'  => 'docs.smart.steps_title',
+                        'smart-cost'   => 'docs.smart.cost_title',
+                        'smart-models' => 'docs.smart.models_title',
+                    ]],
                     ['editing', 'fa-pen-to-square', 'docs.nav.editing', [
                         'editing-text-editor' => 'docs.editing.text_editor_title',
                         'editing-live-edit'   => 'docs.editing.live_edit_title',
@@ -1110,11 +1116,13 @@
 
                 <p class="text-gray-300 mb-4">{{ __('docs.manager.ai_test') }}</p>
 
+                <x-docs.online-cost />
+
                 <figure class="mb-6 w-full flex flex-col items-center justify-center">
                     <img src="{{ asset('images/screenshots/ManagerModelTest.webp') }}"
                          alt="{{ __('docs.manager.shot_test_alt') }}"
                          class="doc-img doc-img-web block mx-auto"
-                         width="766" height="320"
+                         width="794" height="560"
                          loading="lazy"
                          data-zoomable>
                     <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.manager.shot_test_caption') }}</figcaption>
@@ -1494,6 +1502,79 @@
         </section>
 
         <!-- Editing (in-game text editor + browser live edit) -->
+        {{-- Smart (user, 2026-11-23): what the steps do, said as the work a person would do to find what there is to translate, done by
+             algorithms and an AI; that it takes time and resources; the warning about paid services. Plan: analyse/doc-smart-section.md.
+             Smart optimization gets its part once its screen exists. --}}
+        <section id="smart" class="mb-12 scroll-mt-8">
+            <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+                <i class="fas fa-wand-magic-sparkles text-purple-400"></i>
+                {{ __('docs.smart.title') }}
+            </h2>
+            <p class="text-gray-300 mb-6">{{ __('docs.smart.intro') }}</p>
+
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">
+                <h3 id="smart-steps" data-nav-anchor class="scroll-mt-8 font-semibold mb-3 text-lg">{{ __('docs.smart.steps_title') }}</h3>
+                <p class="text-gray-300 mb-4">{{ __('docs.smart.steps_intro') }}</p>
+                <ol class="space-y-3 mb-6">
+                    @foreach (range(1, 6) as $n)
+                        <li class="flex gap-3">
+                            <span class="inline-flex items-center justify-center w-7 h-7 flex-shrink-0 rounded-full bg-purple-600 text-white text-sm">{{ $n }}</span>
+                            <div>
+                                <strong class="text-white">{{ __('docs.smart.step' . $n . '_title') }}</strong>
+                                <p class="text-gray-300 text-sm">{{ __('docs.smart.step' . $n) }}</p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+                <figure class="mb-4 w-full flex flex-col items-center justify-center">
+                    <img src="{{ asset('images/screenshots/ManagerSmartSteps.webp') }}"
+                         alt="{{ __('docs.smart.shot_steps_alt') }}"
+                         class="doc-img doc-img-web block mx-auto"
+                         width="810" height="428"
+                         loading="lazy"
+                         data-zoomable>
+                    <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.smart.shot_steps_caption') }}</figcaption>
+                </figure>
+                <p class="text-gray-300">{{ __('docs.smart.after') }}</p>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">
+                <h3 id="smart-cost" data-nav-anchor class="scroll-mt-8 font-semibold mb-3 text-lg">{{ __('docs.smart.cost_title') }}</h3>
+                <div class="callout callout-warning mb-4">
+                    <p class="text-sm text-gray-300">
+                        <i class="fas fa-hourglass-half text-yellow-400 mr-2"></i>
+                        {{ __('docs.smart.cost') }}
+                    </p>
+                </div>
+                <x-docs.online-cost />
+                <p class="text-gray-300">{{ __('docs.smart.cost_bigger') }}</p>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                <h3 id="smart-models" data-nav-anchor class="scroll-mt-8 font-semibold mb-3 text-lg">{{ __('docs.smart.models_title') }}</h3>
+                <p class="text-gray-300 mb-4">{{ __('docs.smart.models') }}</p>
+                <figure class="mb-6 w-full flex flex-col items-center justify-center">
+                    <img src="{{ asset('images/screenshots/ManagerSmartDefaults.webp') }}"
+                         alt="{{ __('docs.smart.shot_defaults_alt') }}"
+                         class="doc-img doc-img-web block mx-auto"
+                         width="762" height="792"
+                         loading="lazy"
+                         data-zoomable>
+                    <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.smart.shot_defaults_caption') }}</figcaption>
+                </figure>
+                <p class="text-gray-300 mb-4">{{ __('docs.smart.models_test') }}</p>
+                <figure class="mb-2 w-full flex flex-col items-center justify-center">
+                    <img src="{{ asset('images/screenshots/ManagerSmartActionTests.webp') }}"
+                         alt="{{ __('docs.smart.shot_tests_alt') }}"
+                         class="doc-img doc-img-web block mx-auto"
+                         width="762" height="530"
+                         loading="lazy"
+                         data-zoomable>
+                    <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.smart.shot_tests_caption') }}</figcaption>
+                </figure>
+            </div>
+        </section>
+
         <section id="editing" class="mb-12 scroll-mt-8">
             <h2 class="text-2xl font-bold mb-6 flex items-center">
                 <i class="fas fa-pen-to-square mr-3 text-purple-400"></i>{{ __('docs.editing.title') }}
