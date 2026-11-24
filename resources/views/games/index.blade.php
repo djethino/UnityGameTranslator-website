@@ -85,16 +85,7 @@
                 ->mapWithKeys(fn ($lang) => [$lang => \App\Services\CatalogStore::languageMark($lang)['flag']])
                 ->all();
         @endphp
-        <div class="min-w-[11rem]">
-            <x-language-select
-                name="target"
-                :choices="collect($targetLanguages)->mapWithKeys(fn ($lang) => [$lang => $languageNames[$lang] ?? $lang])->all()"
-                :selected="request('target')"
-                :flags="$flagOf($targetLanguages)"
-                :marks="false"
-                :empty="__('games.target_language') . ': ' . __('games.all')" />
-        </div>
-
+        {{-- Source, then target: a translation goes from one language to the other, and the mod and UGT Manager read them in that order too. --}}
         <div class="min-w-[11rem]">
             <x-language-select
                 name="source"
@@ -103,6 +94,16 @@
                 :flags="$flagOf($sourceLanguages)"
                 :marks="false"
                 :empty="__('games.source_language') . ': ' . __('games.all')" />
+        </div>
+
+        <div class="min-w-[11rem]">
+            <x-language-select
+                name="target"
+                :choices="collect($targetLanguages)->mapWithKeys(fn ($lang) => [$lang => $languageNames[$lang] ?? $lang])->all()"
+                :selected="request('target')"
+                :flags="$flagOf($targetLanguages)"
+                :marks="false"
+                :empty="__('games.target_language') . ': ' . __('games.all')" />
         </div>
 
         {{-- The two quiet boxes, STACKED rather than side by side.

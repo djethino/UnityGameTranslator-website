@@ -211,16 +211,7 @@
             ->mapWithKeys(fn ($lang) => [$lang => \App\Services\CatalogStore::languageMark($lang)['flag']])
             ->all();
     @endphp
-    <div class="min-w-[11rem]">
-        <label class="block text-sm text-gray-400 mb-1">{{ __('games.target_language') }}</label>
-        <x-language-select
-            name="target"
-            :choices="collect($targetLanguages)->mapWithKeys(fn ($lang) => [$lang => $seoLanguageNames[$lang] ?? $lang])->all()"
-            :selected="request('target')"
-            :flags="$flagOf($targetLanguages)"
-            :marks="false"
-            :empty="__('games.all')" />
-    </div>
+    {{-- Source, then target: a translation goes from one language to the other, and the mod and UGT Manager read them in that order too. --}}
     <div class="min-w-[11rem]">
         <label class="block text-sm text-gray-400 mb-1">{{ __('games.source_language') }}</label>
         <x-language-select
@@ -228,6 +219,16 @@
             :choices="collect($sourceLanguages)->mapWithKeys(fn ($lang) => [$lang => $seoLanguageNames[$lang] ?? $lang])->all()"
             :selected="request('source')"
             :flags="$flagOf($sourceLanguages)"
+            :marks="false"
+            :empty="__('games.all')" />
+    </div>
+    <div class="min-w-[11rem]">
+        <label class="block text-sm text-gray-400 mb-1">{{ __('games.target_language') }}</label>
+        <x-language-select
+            name="target"
+            :choices="collect($targetLanguages)->mapWithKeys(fn ($lang) => [$lang => $seoLanguageNames[$lang] ?? $lang])->all()"
+            :selected="request('target')"
+            :flags="$flagOf($targetLanguages)"
             :marks="false"
             :empty="__('games.all')" />
     </div>
