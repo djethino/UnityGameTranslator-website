@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Mỗi bước cho biết nó đã tìm thấy gì. Ask again chỉ hỏi lại những câu chưa có câu trả lời.",
     "docs.smart.cost_title": "Việc này tốn thời gian và tài nguyên",
     "docs.smart.cost": "Một lượt Smart hỏi mô hình AI hàng nghìn câu. Với mô hình cục bộ, có thể mất hàng giờ và chiếm card đồ họa cùng bộ nhớ trong suốt thời gian đó. Hãy đóng trò chơi trước: lượt chạy sẽ tạm dừng khi một trò chơi khởi động.",
-    "docs.smart.cost_bigger": "Trò chơi không chạy trong lúc thực hiện một lượt: ở đây có chỗ cho một mô hình lớn hơn mô hình dùng khi chơi.",
+    "docs.smart.cost_bigger": "Khi bạn dịch trong lúc chơi, mô hình phải chia bộ nhớ card đồ họa với trò chơi, nên phải nhỏ. Trong một lượt Smart, trò chơi đã đóng: mô hình được dùng cả card, nên một mô hình lớn hơn vẫn chạy được.",
     "docs.smart.models_title": "Chọn và kiểm tra mô hình",
     "docs.smart.models": "Smart defaults đặt mô hình cho từng hành động: một mô hình cho mọi hành động, hoặc mỗi hành động một mô hình, mỗi mô hình có mức suy luận riêng. Một trò chơi có thể có các mô hình riêng trong thẻ Smart của nó.",
     "docs.smart.models_test": "Dưới mỗi hành động, Test hỏi mô hình vài câu của hành động đó, với mô hình và mức trên dòng ấy, rồi cho biết mô hình có làm được không. Các câu hỏi là bịa: không trò chơi nào bị đọc. Ngôn ngữ của các bài kiểm tra được chọn ở phía trên danh sách hành động.",

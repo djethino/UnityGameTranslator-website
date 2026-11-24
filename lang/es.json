@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Cada paso dice lo que ha encontrado. Ask again solo repite las preguntas que se quedaron sin respuesta.",
     "docs.smart.cost_title": "Lleva tiempo y recursos",
     "docs.smart.cost": "Una pasada de Smart hace miles de preguntas al modelo de IA. Con un modelo local puede durar horas y ocupa la tarjeta gráfica y la memoria todo el tiempo. Cierra antes el juego: una pasada se pausa cuando se inicia un juego.",
-    "docs.smart.cost_bigger": "Durante una pasada el juego no está en marcha: aquí cabe un modelo más grande que el que usas en el juego.",
+    "docs.smart.cost_bigger": "Cuando traduces mientras juegas, el modelo comparte la memoria de la tarjeta gráfica con el juego, así que tiene que ser pequeño. Durante una pasada de Smart el juego está cerrado: el modelo tiene toda la tarjeta para él, así que cabe uno más grande.",
     "docs.smart.models_title": "Elegir y probar los modelos",
     "docs.smart.models": "Smart defaults define el modelo de cada acción: uno para todas, o uno por acción, cada uno con su nivel de razonamiento. Un juego puede tener sus propios modelos en su pestaña Smart.",
     "docs.smart.models_test": "Debajo de cada acción, Test hace al modelo unas cuantas preguntas de esa acción, con el modelo y el nivel de su fila, y dice si las supera. Las preguntas son inventadas: no se lee ningún juego. Los idiomas de las pruebas se eligen encima de la lista de acciones.",

@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Each step says what it found. Ask again asks only the questions left without an answer.",
     "docs.smart.cost_title": "It takes time and resources",
     "docs.smart.cost": "A Smart pass asks the AI model thousands of questions. With a local model it can take hours, and it uses the graphics card and memory the whole time. Close the game first: a pass pauses when a game starts.",
-    "docs.smart.cost_bigger": "The game is not running during a pass: a bigger model than the one used in game has room here.",
+    "docs.smart.cost_bigger": "When you translate while playing, the model shares the graphics card's memory with the game, so it has to stay small. During a Smart pass the game is closed: the model has the whole card, so a bigger one fits.",
     "docs.smart.models_title": "Choose and test the models",
     "docs.smart.models": "Smart defaults sets the model of each action: one model for every action, or one per action, each with its reasoning level. A game can have its own models, in its Smart tab.",
     "docs.smart.models_test": "Under each action, Test asks the model a few questions of that action, with the model and level on that row, and says whether it holds. The questions are invented: no game is read. The languages of the tests are chosen above the list of actions.",

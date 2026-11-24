@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "每个步骤都会说明找到了什么。Ask again 只会重新询问没有得到回答的问题。",
     "docs.smart.cost_title": "需要时间和资源",
     "docs.smart.cost": "一轮 Smart 会向 AI 模型提出成千上万个问题。使用本地模型时可能需要数小时，并且全程占用显卡和内存。请先关闭游戏：游戏启动时，这一轮会暂停。",
-    "docs.smart.cost_bigger": "一轮 Smart 进行期间，游戏并没有运行，所以这里可以使用比游戏中更大的模型。",
+    "docs.smart.cost_bigger": "边玩边翻译时，模型要和游戏分用显卡的显存，所以只能用小模型。一轮 Smart 进行期间游戏是关闭的：整张显卡都归模型使用，所以放得下更大的模型。",
     "docs.smart.models_title": "选择并测试模型",
     "docs.smart.models": "Smart defaults 为每项操作设置模型：所有操作共用一个模型，或每项操作一个模型，每个模型都有自己的推理级别。游戏也可以在它的 Smart 标签页中拥有自己的模型。",
     "docs.smart.models_test": "在每项操作下方，Test 会用该行的模型和级别向模型提出几个该操作的问题，并告诉你模型能否应付。问题都是虚构的：不会读取任何游戏。测试的语言在操作列表上方选择。",

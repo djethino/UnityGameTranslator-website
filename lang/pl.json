@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Każdy krok mówi, co znalazł. Ask again zadaje ponownie tylko pytania, które zostały bez odpowiedzi.",
     "docs.smart.cost_title": "To wymaga czasu i zasobów",
     "docs.smart.cost": "Przebieg Smart zadaje modelowi AI tysiące pytań. Z modelem lokalnym może trwać godzinami i przez cały czas zajmuje kartę graficzną i pamięć. Najpierw zamknij grę: przebieg wstrzymuje się, gdy gra się uruchamia.",
-    "docs.smart.cost_bigger": "Podczas przebiegu gra nie działa: jest tu miejsce na większy model niż ten używany w grze.",
+    "docs.smart.cost_bigger": "Gdy tłumaczysz w trakcie gry, model dzieli pamięć karty graficznej z grą, więc musi być mały. Podczas przebiegu Smart gra jest zamknięta: model ma całą kartę dla siebie, więc zmieści się większy.",
     "docs.smart.models_title": "Wybór i test modeli",
     "docs.smart.models": "Smart defaults ustawia model każdej akcji: jeden model dla wszystkich albo jeden na akcję, każdy z własnym poziomem rozumowania. Gra może mieć własne modele na swojej zakładce Smart.",
     "docs.smart.models_test": "Pod każdą akcją przycisk Test zadaje modelowi kilka pytań tej akcji, z modelem i poziomem z jej wiersza, i mówi, czy model sobie radzi. Pytania są wymyślone: żadna gra nie jest czytana. Języki testów wybiera się nad listą akcji.",

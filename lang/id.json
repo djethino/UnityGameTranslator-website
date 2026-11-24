@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Setiap langkah menyebutkan apa yang ditemukannya. Ask again hanya menanyakan ulang pertanyaan yang belum terjawab.",
     "docs.smart.cost_title": "Butuh waktu dan sumber daya",
     "docs.smart.cost": "Satu proses Smart mengajukan ribuan pertanyaan ke model AI. Dengan model lokal, prosesnya bisa memakan waktu berjam-jam dan terus memakai kartu grafis serta memori. Tutup dulu game-nya: proses akan dijeda saat game dimulai.",
-    "docs.smart.cost_bigger": "Selama proses berjalan, game tidak sedang dimainkan: di sini ada ruang untuk model yang lebih besar daripada yang dipakai saat bermain.",
+    "docs.smart.cost_bigger": "Saat kamu menerjemahkan sambil bermain, model berbagi memori kartu grafis dengan game, jadi modelnya harus kecil. Selama proses Smart, game ditutup: seluruh kartu grafis dipakai model, jadi model yang lebih besar pun muat.",
     "docs.smart.models_title": "Memilih dan menguji model",
     "docs.smart.models": "Smart defaults menentukan model untuk setiap aksi: satu model untuk semua aksi, atau satu per aksi, masing-masing dengan tingkat penalarannya. Sebuah game bisa punya model sendiri di tab Smart-nya.",
     "docs.smart.models_test": "Di bawah setiap aksi, Test mengajukan beberapa pertanyaan aksi itu ke model, dengan model dan tingkat di barisnya, lalu menyebutkan apakah model sanggup. Pertanyaannya karangan: tidak ada game yang dibaca. Bahasa tes dipilih di atas daftar aksi.",

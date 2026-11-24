@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Her adım ne bulduğunu söyler. Ask again yalnızca yanıtsız kalan soruları yeniden sorar.",
     "docs.smart.cost_title": "Zaman ve kaynak gerektirir",
     "docs.smart.cost": "Bir Smart geçişi yapay zekâ modeline binlerce soru sorar. Yerel bir modelle saatler sürebilir ve tüm bu süre boyunca ekran kartını ve belleği kullanır. Önce oyunu kapatın: bir oyun başladığında geçiş duraklar.",
-    "docs.smart.cost_bigger": "Geçiş sırasında oyun çalışmaz: burada oyunda kullanılandan daha büyük bir modele yer vardır.",
+    "docs.smart.cost_bigger": "Oynarken çeviri yaptığınızda model ekran kartının belleğini oyunla paylaşır, bu yüzden küçük kalması gerekir. Bir Smart geçişi sırasında oyun kapalıdır: kartın tamamı modele kalır, bu yüzden daha büyük bir model sığar.",
     "docs.smart.models_title": "Modelleri seçmek ve test etmek",
     "docs.smart.models": "Smart defaults her eylemin modelini belirler: tüm eylemler için tek bir model ya da eylem başına bir model, her biri kendi akıl yürütme düzeyiyle. Bir oyunun Smart sekmesinde kendi modelleri olabilir.",
     "docs.smart.models_test": "Her eylemin altında Test, modele o eylemden birkaç soru sorar — o satırdaki model ve düzeyle — ve modelin bunların üstesinden gelip gelmediğini söyler. Sorular uydurmadır: hiçbir oyun okunmaz. Testlerin dilleri eylem listesinin üstünde seçilir.",

@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Jeder Schritt sagt, was er gefunden hat. Ask again stellt nur die Fragen erneut, die ohne Antwort geblieben sind.",
     "docs.smart.cost_title": "Das braucht Zeit und Ressourcen",
     "docs.smart.cost": "Ein Smart-Durchgang stellt dem KI-Modell Tausende Fragen. Mit einem lokalen Modell kann das Stunden dauern und belegt die ganze Zeit Grafikkarte und Speicher. Schließ vorher das Spiel: Ein Durchgang pausiert, sobald ein Spiel startet.",
-    "docs.smart.cost_bigger": "Während eines Durchgangs läuft das Spiel nicht: Hier hat ein größeres Modell Platz als das im Spiel.",
+    "docs.smart.cost_bigger": "Wenn du beim Spielen übersetzt, teilt sich das Modell den Speicher der Grafikkarte mit dem Spiel und muss deshalb klein bleiben. Während eines Smart-Durchgangs ist das Spiel geschlossen: Das Modell hat die ganze Karte für sich, also passt ein größeres.",
     "docs.smart.models_title": "Die Modelle wählen und testen",
     "docs.smart.models": "Smart defaults legt das Modell jeder Aktion fest: ein Modell für alle Aktionen oder eines pro Aktion, jeweils mit seiner Reasoning-Stufe. Ein Spiel kann in seinem Smart-Tab eigene Modelle haben.",
     "docs.smart.models_test": "Unter jeder Aktion stellt Test dem Modell ein paar Fragen dieser Aktion, mit dem Modell und der Stufe aus ihrer Zeile, und sagt, ob es sie schafft. Die Fragen sind erfunden: Kein Spiel wird gelesen. Die Sprachen der Tests wählst du über der Liste der Aktionen.",

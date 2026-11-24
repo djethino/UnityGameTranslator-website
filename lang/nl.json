@@ -603,7 +603,7 @@
     "docs.smart.shot_steps_caption": "Elke stap zegt wat hij heeft gevonden. Ask again stelt alleen de vragen opnieuw die zonder antwoord zijn gebleven.",
     "docs.smart.cost_title": "Het kost tijd en middelen",
     "docs.smart.cost": "Een Smart-ronde stelt het AI-model duizenden vragen. Met een lokaal model kan dat uren duren en houdt het de hele tijd de videokaart en het geheugen bezet. Sluit eerst de game: een ronde pauzeert zodra een game start.",
-    "docs.smart.cost_bigger": "Tijdens een ronde draait de game niet: hier is plaats voor een groter model dan het model dat je in de game gebruikt.",
+    "docs.smart.cost_bigger": "Als je tijdens het spelen vertaalt, deelt het model het geheugen van de videokaart met de game, dus moet het klein blijven. Tijdens een Smart-ronde is de game gesloten: het model heeft de hele kaart voor zich, dus past er een groter model.",
     "docs.smart.models_title": "De modellen kiezen en testen",
     "docs.smart.models": "Smart defaults stelt het model van elke actie in: één model voor alle acties, of één per actie, elk met zijn redeneerniveau. Een game kan op zijn tabblad Smart eigen modellen hebben.",
     "docs.smart.models_test": "Onder elke actie stelt Test het model een paar vragen van die actie, met het model en het niveau van die regel, en zegt of het die aankan. De vragen zijn verzonnen: er wordt geen game gelezen. De talen van de tests kies je boven de lijst met acties.",
