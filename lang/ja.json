@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "各文を、その中にある名前に結びつけます。あとで名前の訳語が変わると、その名前を使うすべての文に新しい訳語が表示されます。",
     "docs.smart.optim_after": "最適化済みの翻訳にもう一度最適化をかけることもできます。追加と提案をするだけで、人が決めたことを取り消すことはありません。結果は抽出と同じく、バックアップのあと Apply で適用します。",
     "docs.smart.optim_in_game": "遊んでいるあいだも、Mod はファイルを整えておきます。新しい行は、ファイルがすでに知っている名前に結びつけられます。",
+    "docs.smart.shot_optim_alt": "ゲームの Smart タブにある Optimization タブ。最適化の内容と、その下にステップと Start all ボタン。",
+    "docs.smart.shot_optim_caption": "Extraction と Optimization は、ゲームの Smart タブにある 2 つのタブです。",
     "docs.smart.shot_steps_alt": "ゲームの Smart タブにある、完了した Smart パスの 6 つのステップ。それぞれに結果と View ボタンがあります。",
     "docs.smart.shot_steps_caption": "各ステップは見つけたものを示します。Ask again は回答が得られなかった質問だけをもう一度尋ねます。",
     "docs.smart.cost_title": "時間とリソースがかかります",

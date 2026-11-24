@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Jeder Satz wird mit den Namen verknüpft, die er enthält. Ändert sich später das Wort eines Namens, zeigt jeder Satz, der ihn benutzt, das neue Wort.",
     "docs.smart.optim_after": "Eine Optimierung kann auf einer schon optimierten Übersetzung erneut laufen: Sie ergänzt und schlägt vor und macht nie rückgängig, was ein Mensch entschieden hat. Das Ergebnis wendest du mit Apply an, nach einer Sicherung, wie bei einer Extraktion.",
     "docs.smart.optim_in_game": "Während du spielst, hält die Mod die Datei in Ordnung: Eine neue Zeile wird mit den Namen verknüpft, die die Datei schon kennt.",
+    "docs.smart.shot_optim_alt": "Der Tab Optimization im Smart-Tab eines Spiels: was eine Optimierung tut, darunter ihre Schritte und die Schaltfläche Start all.",
+    "docs.smart.shot_optim_caption": "Extraction und Optimization sind zwei Tabs im Smart-Tab des Spiels.",
     "docs.smart.shot_steps_alt": "Die sechs Schritte eines abgeschlossenen Smart-Durchgangs im Smart-Tab eines Spiels, jeder mit seinem Ergebnis und seinem View-Button.",
     "docs.smart.shot_steps_caption": "Jeder Schritt sagt, was er gefunden hat. Ask again stellt nur die Fragen erneut, die ohne Antwort geblieben sind.",
     "docs.smart.cost_title": "Das braucht Zeit und Ressourcen",

@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Każde zdanie zostaje powiązane z nazwami, które zawiera. Gdy później zmieni się słowo jakiejś nazwy, wszystkie zdania, które jej używają, pokażą nowe słowo.",
     "docs.smart.optim_after": "Optymalizację można uruchomić ponownie na tłumaczeniu już zoptymalizowanym: dodaje i proponuje, i nigdy nie cofa tego, co zdecydował człowiek. Wynik stosujesz przyciskiem Apply, po kopii zapasowej, tak jak ekstrakcję.",
     "docs.smart.optim_in_game": "Podczas gry mod dba o porządek w pliku: nowy wiersz zostaje powiązany z nazwami, które plik już zna.",
+    "docs.smart.shot_optim_alt": "Karta Optimization w karcie Smart gry: co robi optymalizacja, a pod spodem jej kroki i przycisk Start all.",
+    "docs.smart.shot_optim_caption": "Extraction i Optimization to dwie karty w karcie Smart gry.",
     "docs.smart.shot_steps_alt": "Sześć kroków zakończonego przebiegu Smart na zakładce Smart gry, każdy ze swoim wynikiem i przyciskiem View.",
     "docs.smart.shot_steps_caption": "Każdy krok mówi, co znalazł. Ask again zadaje ponownie tylko pytania, które zostały bez odpowiedzi.",
     "docs.smart.cost_title": "To wymaga czasu i zasobów",

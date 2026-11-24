@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Mỗi câu được liên kết với những tên có trong nó. Khi từ của một tên thay đổi về sau, mọi câu dùng tên đó đều hiện từ mới.",
     "docs.smart.optim_after": "Có thể chạy tối ưu lại trên một bản dịch đã được tối ưu: nó chỉ thêm và đề xuất, không bao giờ huỷ những gì một người đã quyết định. Kết quả được áp dụng bằng Apply, sau khi sao lưu, giống như một lượt trích xuất.",
     "docs.smart.optim_in_game": "Trong lúc bạn chơi, mod giữ cho tệp gọn gàng: một dòng mới được liên kết với những tên mà tệp đã biết.",
+    "docs.smart.shot_optim_alt": "Thẻ Optimization trong thẻ Smart của một game: tối ưu làm gì, bên dưới là các bước và nút Start all.",
+    "docs.smart.shot_optim_caption": "Extraction và Optimization là hai thẻ trong thẻ Smart của game.",
     "docs.smart.shot_steps_alt": "Sáu bước của một lượt Smart đã xong trong thẻ Smart của một trò chơi, mỗi bước kèm kết quả và nút View.",
     "docs.smart.shot_steps_caption": "Mỗi bước cho biết nó đã tìm thấy gì. Ask again chỉ hỏi lại những câu chưa có câu trả lời.",
     "docs.smart.cost_title": "Việc này tốn thời gian và tài nguyên",

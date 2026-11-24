@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Setiap kalimat ditautkan ke nama yang dikandungnya. Kalau kata sebuah nama berubah nanti, semua kalimat yang memakainya menampilkan kata yang baru.",
     "docs.smart.optim_after": "Optimasi bisa dijalankan lagi pada terjemahan yang sudah dioptimasi: ia menambah dan mengusulkan, dan tidak pernah membatalkan keputusan orang. Hasilnya diterapkan dengan Apply, setelah cadangan dibuat, sama seperti ekstraksi.",
     "docs.smart.optim_in_game": "Selama kamu bermain, mod menjaga file tetap rapi: baris baru ditautkan ke nama yang sudah dikenal file.",
+    "docs.smart.shot_optim_alt": "Tab Optimization di dalam tab Smart sebuah game: apa yang dilakukan optimasi, lalu langkah-langkahnya dan tombol Start all.",
+    "docs.smart.shot_optim_caption": "Extraction dan Optimization adalah dua tab di dalam tab Smart game.",
     "docs.smart.shot_steps_alt": "Enam langkah dari proses Smart yang selesai di tab Smart sebuah game, masing-masing dengan hasil dan tombol View-nya.",
     "docs.smart.shot_steps_caption": "Setiap langkah menyebutkan apa yang ditemukannya. Ask again hanya menanyakan ulang pertanyaan yang belum terjawab.",
     "docs.smart.cost_title": "Butuh waktu dan sumber daya",

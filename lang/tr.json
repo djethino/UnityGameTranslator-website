@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Her cümle içerdiği adlara bağlanır. Bir adın sözcüğü sonradan değişirse, onu kullanan her cümle yeni sözcüğü gösterir.",
     "docs.smart.optim_after": "Bir optimizasyon, zaten optimize edilmiş bir çeviride yeniden çalıştırılabilir: ekler ve önerir, bir kişinin verdiği kararı asla geri almaz. Sonuç, tıpkı Smart extraction'da olduğu gibi, bir yedekten sonra Apply ile uygulanır.",
     "docs.smart.optim_in_game": "Siz oynarken mod dosyayı düzenli tutar: yeni bir satır, dosyanın zaten bildiği adlara bağlanır.",
+    "docs.smart.shot_optim_alt": "Bir oyunun Smart sekmesindeki Optimization sekmesi: bir optimizasyonun ne yaptığı, altında adımları ve Start all düğmesi.",
+    "docs.smart.shot_optim_caption": "Extraction ve Optimization, oyunun Smart sekmesindeki iki sekmedir.",
     "docs.smart.shot_steps_alt": "Bir oyunun Smart sekmesinde tamamlanmış bir Smart geçişinin altı adımı; her biri sonucu ve View düğmesiyle.",
     "docs.smart.shot_steps_caption": "Her adım ne bulduğunu söyler. Ask again yalnızca yanıtsız kalan soruları yeniden sorar.",
     "docs.smart.cost_title": "Zaman ve kaynak gerektirir",

@@ -1556,10 +1556,12 @@
             <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">
                 <h3 id="smart-optim" data-nav-anchor class="scroll-mt-8 font-semibold mb-3 text-lg">{{ __('docs.smart.optim_title') }}</h3>
                 <p class="text-gray-300 mb-4">{{ __('docs.smart.optim_intro') }}</p>
+                {{-- In the order UGT Manager runs them (OptimizationPhases): the terms come BEFORE the captured keys, which are asked with the
+                     words of the terms they hold. The keys were numbered before that order was settled: key 3 is the terms, key 2 the captured keys. --}}
                 <ol class="space-y-3 mb-6">
-                    @foreach (range(1, 6) as $n)
+                    @foreach ([1, 3, 2, 4, 5, 6] as $shown => $n)
                         <li class="flex gap-3">
-                            <span class="inline-flex items-center justify-center w-7 h-7 flex-shrink-0 rounded-full bg-purple-600 text-white text-sm">{{ $n }}</span>
+                            <span class="inline-flex items-center justify-center w-7 h-7 flex-shrink-0 rounded-full bg-purple-600 text-white text-sm">{{ $shown + 1 }}</span>
                             <div>
                                 <strong class="text-white">{{ __('docs.smart.optim_step' . $n . '_title') }}</strong>
                                 <p class="text-gray-300 text-sm">{{ __('docs.smart.optim_step' . $n) }}</p>
@@ -1567,7 +1569,15 @@
                         </li>
                     @endforeach
                 </ol>
-                {{-- OPTIM_SHOT: the Optimization tab, captured once the tab exists --}}
+                <figure class="mb-4 w-full flex flex-col items-center justify-center">
+                    <img src="{{ asset('images/screenshots/ManagerSmartOptimization.webp') }}"
+                         alt="{{ __('docs.smart.shot_optim_alt') }}"
+                         class="doc-img doc-img-web block mx-auto"
+                         width="820" height="435"
+                         loading="lazy"
+                         data-zoomable>
+                    <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.smart.shot_optim_caption') }}</figcaption>
+                </figure>
                 <p class="text-gray-300 mb-4">{{ __('docs.smart.optim_after') }}</p>
                 <p class="text-gray-300">{{ __('docs.smart.optim_in_game') }}</p>
             </div>

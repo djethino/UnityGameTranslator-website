@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Chaque phrase est liée aux noms qu'elle contient. Quand le mot d'un nom change plus tard, toutes les phrases qui l'emploient affichent le nouveau mot.",
     "docs.smart.optim_after": "Une optimisation peut être relancée sur une traduction déjà optimisée : elle ajoute et propose, et ne défait jamais ce qu'une personne a décidé. Le résultat s'applique avec Apply, après une sauvegarde, comme une extraction.",
     "docs.smart.optim_in_game": "Pendant que vous jouez, le mod garde le fichier en ordre : une nouvelle ligne est liée aux noms que le fichier connaît déjà.",
+    "docs.smart.shot_optim_alt": "L'onglet Optimization de l'onglet Smart d'un jeu : ce que fait une optimisation, puis ses étapes et le bouton Start all.",
+    "docs.smart.shot_optim_caption": "Extraction et Optimization sont deux onglets de l'onglet Smart du jeu.",
     "docs.smart.shot_steps_alt": "Les six étapes d'une passe Smart terminée, dans l'onglet Smart d'un jeu, chacune avec son résultat et son bouton View.",
     "docs.smart.shot_steps_caption": "Chaque étape dit ce qu'elle a trouvé. Ask again ne repose que les questions restées sans réponse.",
     "docs.smart.cost_title": "Cela prend du temps et des ressources",

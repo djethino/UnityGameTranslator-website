@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "每个句子都会与其中的名称关联。以后某个名称的译法改了，所有用到它的句子都会显示新的译法。",
     "docs.smart.optim_after": "已经优化过的翻译可以再次运行优化：它只会添加和建议，绝不撤销人做出的决定。结果和提取一样，先备份，再用 Apply 应用。",
     "docs.smart.optim_in_game": "你玩的时候，模组也会让文件保持整齐：新的一行会与文件已经知道的名称关联起来。",
+    "docs.smart.shot_optim_alt": "游戏 Smart 标签页中的 Optimization 标签页：优化做什么，下方是它的步骤和 Start all 按钮。",
+    "docs.smart.shot_optim_caption": "Extraction 和 Optimization 是游戏 Smart 标签页中的两个标签页。",
     "docs.smart.shot_steps_alt": "游戏 Smart 标签页中一轮已完成的 Smart 的六个步骤，每个步骤都有结果和 View 按钮。",
     "docs.smart.shot_steps_caption": "每个步骤都会说明找到了什么。Ask again 只会重新询问没有得到回答的问题。",
     "docs.smart.cost_title": "需要时间和资源",

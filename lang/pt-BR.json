@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Cada frase é ligada aos nomes que contém. Quando a palavra de um nome muda depois, todas as frases que o usam mostram a palavra nova.",
     "docs.smart.optim_after": "Uma otimização pode ser executada de novo numa tradução já otimizada: ela acrescenta e propõe, e nunca desfaz o que uma pessoa decidiu. O resultado é aplicado com Apply, depois de um backup, como uma extração.",
     "docs.smart.optim_in_game": "Enquanto você joga, o mod mantém o arquivo em ordem: uma linha nova é ligada aos nomes que o arquivo já conhece.",
+    "docs.smart.shot_optim_alt": "A aba Optimization dentro da aba Smart de um jogo: o que uma otimização faz e, abaixo, as etapas e o botão Start all.",
+    "docs.smart.shot_optim_caption": "Extraction e Optimization são duas abas da aba Smart do jogo.",
     "docs.smart.shot_steps_alt": "As seis etapas de uma passagem Smart concluída na aba Smart de um jogo, cada uma com seu resultado e seu botão View.",
     "docs.smart.shot_steps_caption": "Cada etapa diz o que encontrou. Ask again só repete as perguntas que ficaram sem resposta.",
     "docs.smart.cost_title": "Leva tempo e recursos",

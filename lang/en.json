@@ -597,6 +597,8 @@
     "docs.smart.optim_step6": "Each sentence is linked to the names it holds. When the word of a name changes later, every sentence that uses it shows the new word.",
     "docs.smart.optim_after": "An optimization can run again on a translation already optimized: it adds and proposes, and never undoes what a person decided. The result is applied with Apply, after a backup, like an extraction.",
     "docs.smart.optim_in_game": "While you play, the mod keeps the file in shape: a new line is linked to the names the file already knows.",
+    "docs.smart.shot_optim_alt": "The Optimization tab of a game's Smart tab: what an optimization does, then its steps and the Start all button.",
+    "docs.smart.shot_optim_caption": "Extraction and Optimization are two tabs of the game's Smart tab.",
     "docs.smart.shot_steps_alt": "The six steps of a finished Smart pass in a game's Smart tab, each with its result and its View button.",
     "docs.smart.shot_steps_caption": "Each step says what it found. Ask again asks only the questions left without an answer.",
     "docs.smart.cost_title": "It takes time and resources",
