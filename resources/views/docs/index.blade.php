@@ -351,6 +351,7 @@
                     // Smart (2026-11-23): preparing a translation before playing comes before editing one
                     ['smart', 'fa-wand-magic-sparkles', 'docs.nav.smart', [
                         'smart-steps'  => 'docs.smart.steps_title',
+                        'smart-optim'  => 'docs.smart.optim_title',
                         'smart-cost'   => 'docs.smart.cost_title',
                         'smart-models' => 'docs.smart.models_title',
                     ]],
@@ -534,6 +535,13 @@
                             <i class="fas fa-globe text-purple-400 mr-2"></i>{{ __('docs.whatis.site_title') }}
                         </h3>
                         <p class="text-sm text-gray-300">{{ __('docs.whatis.site_desc') }}</p>
+                    </div>
+                    {{-- The third product, and the other mode: a translation prepared before playing (2026-11-24). Full width under the two. --}}
+                    <div class="bg-gray-700 rounded-lg p-4 md:col-span-2">
+                        <h3 class="font-semibold text-white mb-2">
+                            <i class="fas fa-screwdriver-wrench text-purple-400 mr-2"></i>{{ __('docs.whatis.manager_title') }}
+                        </h3>
+                        <p class="text-sm text-gray-300">{{ __('docs.whatis.manager_desc') }} <a href="#smart" class="text-purple-300 hover:text-purple-200 underline underline-offset-2">{{ __('docs.nav.smart') }}</a></p>
                     </div>
                 </div>
 
@@ -1052,6 +1060,11 @@
                     <a href="#install-manual" class="text-purple-300 hover:text-purple-200 underline underline-offset-2">{{ __('docs.manager.ai_intro_link') }}</a>
                 </p>
 
+                <p class="text-gray-300 mb-4">
+                    {{ __('docs.manager.ai_smart') }}
+                    <a href="#smart" class="text-purple-300 hover:text-purple-200 underline underline-offset-2">{{ __('docs.nav.smart') }}</a>
+                </p>
+
                 <p class="text-gray-300 mb-4">{{ __('docs.manager.ai_install_server') }}</p>
 
                 {{-- The hardware caveat. Said here because this is where somebody decides — and
@@ -1536,6 +1549,27 @@
                     <figcaption class="text-sm text-gray-400 mt-2 text-center">{{ __('docs.smart.shot_steps_caption') }}</figcaption>
                 </figure>
                 <p class="text-gray-300">{{ __('docs.smart.after') }}</p>
+            </div>
+
+            {{-- The second Smart operation (2026-11-24): from a translation that exists, never from the game's files. Same shape as the
+                 extraction's card — a person's work, step by step — so the two read side by side. --}}
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">
+                <h3 id="smart-optim" data-nav-anchor class="scroll-mt-8 font-semibold mb-3 text-lg">{{ __('docs.smart.optim_title') }}</h3>
+                <p class="text-gray-300 mb-4">{{ __('docs.smart.optim_intro') }}</p>
+                <ol class="space-y-3 mb-6">
+                    @foreach (range(1, 6) as $n)
+                        <li class="flex gap-3">
+                            <span class="inline-flex items-center justify-center w-7 h-7 flex-shrink-0 rounded-full bg-purple-600 text-white text-sm">{{ $n }}</span>
+                            <div>
+                                <strong class="text-white">{{ __('docs.smart.optim_step' . $n . '_title') }}</strong>
+                                <p class="text-gray-300 text-sm">{{ __('docs.smart.optim_step' . $n) }}</p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+                {{-- OPTIM_SHOT: the Optimization tab, captured once the tab exists --}}
+                <p class="text-gray-300 mb-4">{{ __('docs.smart.optim_after') }}</p>
+                <p class="text-gray-300">{{ __('docs.smart.optim_in_game') }}</p>
             </div>
 
             <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">

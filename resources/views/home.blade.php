@@ -84,6 +84,9 @@
                 // whoever clicked "connect your key" — an answer for someone who already knows,
                 // offered to someone who has just decided to try.
                 ['home.source_online', 'home.source_online_detail', 'home.link_connect_key', '#configuration'],
+                // The other mode (2026-11-24): the four above all happen while playing; this one is prepared before, by UGT Manager.
+                // Last because it needs the most — the Manager, a model, hours — and its detail says so.
+                ['home.source_prepared', 'home.source_prepared_detail', 'home.link_smart', '#smart'],
             ];
         @endphp
         {{-- The label column is CAPPED, not sized by its longest entry.
@@ -157,13 +160,41 @@
         </form>
     </div>
 
-    <!-- How it works - 3 columns -->
+    <!-- How it works - 4 columns: the Manager (the way in, and Smart: the translation prepared before playing), the mod, the community, the site -->
     <div class="mb-12">
         <h2 class="glitch-text text-2xl font-bold text-white text-center mb-8">
             <i class="fas fa-cogs text-purple-400 mr-2"></i>
             {{ __('home.how_it_works') }}
         </h2>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
+            <!-- UGT Manager -->
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 flex flex-col">
+                <div class="text-center mb-4">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-600/20 mb-3">
+                        <i class="fas fa-screwdriver-wrench text-purple-400 text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">{{ __('home.the_manager') }}</h3>
+                    <p class="text-sm text-purple-400">{{ __('home.manager_subtitle') }}</p>
+                </div>
+                <ul class="space-y-2 text-gray-400 text-sm flex-grow">
+                    @foreach (['detect', 'install', 'smart_extract', 'smart_optimize', 'models'] as $feature)
+                        <li class="flex items-start">
+                            <i class="fas {{ str_starts_with($feature, 'smart') ? 'fa-wand-magic-sparkles text-purple-400' : 'fa-check text-green-400' }} mr-2 mt-0.5"></i>
+                            <span>{{ __('home.manager_feature_' . $feature) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                <!-- Screenshot -->
+                <div class="mt-4 rounded-lg overflow-hidden border border-gray-700">
+                    <img src="{{ asset('images/screenshots/ManagerGameCard.webp') }}"
+                         alt="{{ __('home.manager_screenshot_alt') }}"
+                         class="w-full h-auto cursor-zoom-in"
+                         width="1282" height="925"
+                         loading="lazy"
+                         data-zoomable>
+                </div>
+            </div>
+
             <!-- The Mod -->
             <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 flex flex-col">
                 <div class="text-center mb-4">
