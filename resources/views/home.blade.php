@@ -184,8 +184,8 @@
                         </li>
                     @endforeach
                 </ul>
-                <!-- Screenshot -->
-                <div class="mt-4 rounded-lg overflow-hidden border border-gray-700">
+                <!-- Screenshot: a glance at the product, kept small (it zooms on a click) -->
+                <div class="mt-4 mx-auto w-full max-w-xs rounded-lg overflow-hidden border border-gray-700">
                     <img src="{{ asset('images/screenshots/ManagerGameCard.webp') }}"
                          alt="{{ __('home.manager_screenshot_alt') }}"
                          class="w-full h-auto cursor-zoom-in"
@@ -235,7 +235,7 @@
                     </li>
                 </ul>
                 <!-- Screenshot -->
-                <div class="mt-4 rounded-lg overflow-hidden border border-gray-700">
+                <div class="mt-4 mx-auto w-full max-w-xs rounded-lg overflow-hidden border border-gray-700">
                     <img src="{{ asset('images/screenshots/ModWizard1.webp') }}"
                          alt="{{ __('home.mod_screenshot_alt') }}"
                          class="w-full h-auto cursor-zoom-in"
@@ -350,7 +350,7 @@
                     </li>
                 </ul>
                 <!-- Screenshot -->
-                <div class="mt-4 rounded-lg overflow-hidden border border-gray-700">
+                <div class="mt-4 mx-auto w-full max-w-xs rounded-lg overflow-hidden border border-gray-700">
                     <img src="{{ asset('images/screenshots/WebHumanEditAndValidation.webp') }}"
                          alt="{{ __('home.website_screenshot_alt') }}"
                          class="w-full h-auto cursor-zoom-in"
