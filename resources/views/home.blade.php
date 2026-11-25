@@ -260,6 +260,8 @@
                     <h3 class="text-xl font-bold text-white">{{ __('home.community_title') }}</h3>
                     <p class="text-sm text-purple-400">{{ __('home.community_subtitle') }}</p>
                 </div>
+                <!-- the list and the quality tags side by side, as the other cards hold their screenshot -->
+                <div class="flex flex-col sm:flex-row xl:flex-col gap-4 flex-grow">
                 <ul class="space-y-2 text-gray-400 text-sm flex-grow">
                     <li class="flex items-start">
                         <i class="fas fa-download text-blue-400 mr-2 mt-0.5"></i>
@@ -297,7 +299,7 @@
                     </li>
                 </ul>
                 <!-- Quality Tags Section -->
-                <div class="mt-4 p-4 bg-gray-900 rounded-lg border border-gray-700">
+                <div class="shrink-0 w-full sm:w-48 lg:w-56 xl:w-full self-start p-4 bg-gray-900 rounded-lg border border-gray-700">
                     <h4 class="text-sm font-semibold text-white mb-3 flex items-center">
                         <i class="fas fa-certificate text-yellow-400 mr-2"></i>
                         {{ __('home.quality_title') }}
@@ -310,6 +312,7 @@
                     </div>
                     <p class="text-xs text-gray-400 text-center">{{ __('home.quality_desc') }}</p>
                     <p class="text-xs text-gray-400 text-center mt-2">{{ __('home.quality_capture') }}</p>
+                </div>
                 </div>
             </div>
 
