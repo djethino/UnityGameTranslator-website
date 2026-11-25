@@ -176,6 +176,8 @@
                     <h3 class="text-xl font-bold text-white">{{ __('home.the_manager') }}</h3>
                     <p class="text-sm text-purple-400">{{ __('home.manager_subtitle') }}</p>
                 </div>
+                <!-- the list and its screenshot side by side where the card is wide enough, one under the other in the four narrow columns -->
+                <div class="flex flex-col sm:flex-row xl:flex-col gap-4 flex-grow">
                 <ul class="space-y-2 text-gray-400 text-sm flex-grow">
                     @foreach (['detect', 'install', 'smart_extract', 'smart_optimize', 'models'] as $feature)
                         <li class="flex items-start">
@@ -185,13 +187,14 @@
                     @endforeach
                 </ul>
                 <!-- Screenshot: a glance at the product, kept small (it zooms on a click) -->
-                <div class="mt-4 mx-auto w-full max-w-xs rounded-lg overflow-hidden border border-gray-700">
+                <div class="shrink-0 w-full max-w-xs mx-auto sm:w-48 lg:w-56 xl:w-full sm:mx-0 xl:mx-auto self-start rounded-lg overflow-hidden border border-gray-700">
                     <img src="{{ asset('images/screenshots/ManagerGameCard.webp') }}"
                          alt="{{ __('home.manager_screenshot_alt') }}"
                          class="w-full h-auto cursor-zoom-in"
                          width="1282" height="925"
                          loading="lazy"
                          data-zoomable>
+                </div>
                 </div>
             </div>
 
@@ -204,6 +207,8 @@
                     <h3 class="text-xl font-bold text-white">{{ __('home.the_mod') }}</h3>
                     <p class="text-sm text-purple-400">{{ __('home.mod_subtitle') }}</p>
                 </div>
+                <!-- the list and its screenshot side by side where the card is wide enough, one under the other in the four narrow columns -->
+                <div class="flex flex-col sm:flex-row xl:flex-col gap-4 flex-grow">
                 <ul class="space-y-2 text-gray-400 text-sm flex-grow">
                     <li class="flex items-start">
                         <i class="fas fa-check text-green-400 mr-2 mt-0.5"></i>
@@ -235,13 +240,14 @@
                     </li>
                 </ul>
                 <!-- Screenshot -->
-                <div class="mt-4 mx-auto w-full max-w-xs rounded-lg overflow-hidden border border-gray-700">
+                <div class="shrink-0 w-full max-w-xs mx-auto sm:w-48 lg:w-56 xl:w-full sm:mx-0 xl:mx-auto self-start rounded-lg overflow-hidden border border-gray-700">
                     <img src="{{ asset('images/screenshots/ModWizard1.webp') }}"
                          alt="{{ __('home.mod_screenshot_alt') }}"
                          class="w-full h-auto cursor-zoom-in"
                          width="519" height="396"
                          loading="lazy"
                          data-zoomable>
+                </div>
                 </div>
             </div>
 
@@ -316,6 +322,8 @@
                     <h3 class="text-xl font-bold text-white">{{ __('home.the_website') }}</h3>
                     <p class="text-sm text-purple-400">{{ __('home.website_subtitle') }}</p>
                 </div>
+                <!-- the list and its screenshot side by side where the card is wide enough, one under the other in the four narrow columns -->
+                <div class="flex flex-col sm:flex-row xl:flex-col gap-4 flex-grow">
                 <ul class="space-y-2 text-gray-400 text-sm flex-grow">
                     <li class="flex items-start">
                         <i class="fas fa-search text-blue-400 mr-2 mt-0.5"></i>
@@ -350,13 +358,14 @@
                     </li>
                 </ul>
                 <!-- Screenshot -->
-                <div class="mt-4 mx-auto w-full max-w-xs rounded-lg overflow-hidden border border-gray-700">
+                <div class="shrink-0 w-full max-w-xs mx-auto sm:w-48 lg:w-56 xl:w-full sm:mx-0 xl:mx-auto self-start rounded-lg overflow-hidden border border-gray-700">
                     <img src="{{ asset('images/screenshots/WebHumanEditAndValidation.webp') }}"
                          alt="{{ __('home.website_screenshot_alt') }}"
                          class="w-full h-auto cursor-zoom-in"
                          width="1421" height="1276"
                          loading="lazy"
                          data-zoomable>
+                </div>
                 </div>
             </div>
         </div>
