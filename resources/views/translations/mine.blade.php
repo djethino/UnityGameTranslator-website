@@ -40,7 +40,7 @@
                             {{ $t->game->titleWithOtherNames() }} — {{ $t->target_language }}
                         </a>
                         <span class="text-gray-500">
-                            ({{ __('my_translations.pending_lines', ['count' => number_format($t->capture_count)]) }})
+                            ({{ __('my_translations.pending_lines', ['count' => number_format($t->untranslated_lines)]) }})
                         </span>
                         {{-- The other honest way out, said plainly: somebody who published by
                              mistake should not have to hunt for the row among twenty to undo it.

@@ -34,8 +34,7 @@ class NotifyDelistedTranslations extends Command
 
         Translation::query()
             ->where('visibility', 'public')
-            ->whereRaw('(human_count + validated_count + ai_count) = 0')
-            ->where('capture_count', '>', 0)
+            ->captureOnly()
             ->where('created_at', '<=', now()->subDays(Translation::EMPTY_GRACE_DAYS))
             ->with(['user', 'game'])
             ->chunkById(100, function ($translations) use (&$notified, $dryRun) {

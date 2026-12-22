@@ -96,6 +96,42 @@ class EmptyTranslationGraceTest extends TestCase
         $this->assertStringNotContainsString(route('translations.download', $branch), $html);
     }
 
+    /**
+     * A file made only of lines kept as they are (S) hands the game's own text back exactly as a
+     * capture-only one does: same rule, from the front page to the author's banner.
+     */
+    public function test_a_file_of_kept_lines_alone_is_treated_like_a_capture_only_one(): void
+    {
+        $fresh = $this->makeTranslation([
+            'capture_count' => 0, 'skipped_count' => 196, 'created_at' => now()->subDay(),
+        ]);
+
+        $this->assertTrue($fresh->isCaptureOnly());
+
+        // Never put forward, even inside its grace period, and it stands for no progress
+        $this->get('/')->assertOk()->assertDontSee('Grace Game')
+            ->assertViewHas('stats', fn ($stats) => $stats['translations'] === 0 && $stats['games'] === 0);
+        $this->assertSame(0, Translation::maxResolvedLinesForGame($fresh->game_id));
+        $this->assertSame('capture', Translation::languageStatesForGames([$fresh->game_id])[$fresh->game_id]['French']);
+
+        $this->get(route('games.index'))->assertOk()->assertSee('Grace Game');
+        $this->actingAs($fresh->user)->get(route('translations.mine'))
+            ->assertOk()
+            ->assertSee(__('my_translations.empty_published_title'))
+            ->assertSee(__('my_translations.pending_lines', ['count' => '196']));
+
+        // The grace period over, it leaves the catalogue and its author is told
+        $fresh->forceFill(['created_at' => now()->subDays(Translation::EMPTY_GRACE_DAYS + 1)])->save();
+        $this->get(route('games.index'))->assertOk()->assertDontSee('Grace Game');
+        $this->artisan('translations:notify-delisted')->assertSuccessful();
+        $this->assertSame('translation_delisted', $fresh->user->notifications()->first()->data['type']);
+
+        // One translated line among the kept ones, and it is a translation again
+        $fresh->forceFill(['ai_count' => 1])->save();
+        $this->get(route('games.index'))->assertOk()->assertSee('Grace Game');
+        $this->get('/')->assertOk()->assertSee('Grace Game');
+    }
+
     /** Inside the grace period nothing happens: the author is being warned, not punished. */
     public function test_a_fresh_empty_translation_is_left_alone(): void
     {
@@ -178,6 +214,15 @@ class EmptyTranslationGraceTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('translations.store'), $payload + ['file' => $file()])
+            ->assertSessionHasErrors('file')
+            ->assertSessionHas('confirm_empty');
+
+        // Every line kept as it is: the same question, for the same reason.
+        $this->actingAs($user)
+            ->post(route('translations.store'), $payload + ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent(
+                'translations.json',
+                json_encode(['_uuid' => (string) \Illuminate\Support\Str::uuid(), 'Hello' => ['v' => 'Hello', 't' => 'S']])
+            )])
             ->assertSessionHasErrors('file')
             ->assertSessionHas('confirm_empty');
 

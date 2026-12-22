@@ -19,7 +19,7 @@
     // size, so it cannot claim to cover the game — but it CAN say nobody has gone further.
     // Meaningless when it is the only translation, where "furthest" is a race of one.
     $max = $gameMax ?? \App\Models\Translation::maxResolvedLinesForGame($translation->game_id);
-    $isFurthest = $peerCount > 1 && $max > 0 && $translation->resolved_lines >= $max;
+    $isFurthest = $peerCount > 1 && $max > 0 && !$translation->isCaptureOnly() && $translation->resolved_lines >= $max;
 @endphp
 
 @if($isNew)

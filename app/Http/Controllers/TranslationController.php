@@ -82,12 +82,15 @@ class TranslationController extends Controller
         $translatedLines = ($tagCounts['human_count'] ?? 0) + ($tagCounts['validated_count'] ?? 0)
             + ($tagCounts['ai_count'] ?? 0);
 
-        if ($translatedLines === 0 && ($tagCounts['capture_count'] ?? 0) > 0 && !$request->boolean('publish_empty')) {
+        // Lines kept as they are (S) hand the original text back just as captured ones do.
+        $untranslatedLines = ($tagCounts['capture_count'] ?? 0) + ($tagCounts['skipped_count'] ?? 0);
+
+        if ($translatedLines === 0 && $untranslatedLines > 0 && !$request->boolean('publish_empty')) {
             return back()
                 ->withInput()
                 ->with('confirm_empty', true)
                 ->withErrors(['file' => __('upload.empty_warning', [
-                    'count' => number_format($tagCounts['capture_count']),
+                    'count' => number_format($untranslatedLines),
                 ])]);
         }
 

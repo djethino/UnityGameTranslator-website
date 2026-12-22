@@ -949,7 +949,8 @@ class Translation extends Model
     /**
      * Translations that actually hold a translated line.
      *
-     * The SQL twin of resolved_lines > 0 — kept next to it so the two cannot drift. Anything the
+     * The SQL twin of effective_lines > 0 — a kept-as-is line (S) is a decision, not a
+     * translation, and a file made only of them hands the game's own text back. Anything the
      * site puts FORWARD has to pass through here: a file of captured-but-untranslated text is
      * legitimate work in progress, and the thirty-day grace protects its author from being
      * delisted while they get on with it, but that is not the same as being shown on the front
@@ -957,7 +958,14 @@ class Translation extends Model
      */
     public function scopeWithTranslatedLines($query)
     {
-        return $query->whereRaw('(human_count + validated_count + skipped_count + ai_count) > 0');
+        return $query->whereRaw('(human_count + validated_count + ai_count) > 0');
+    }
+
+    /** The SQL twin of isCaptureOnly(): lines in the file, and not one of them translated. */
+    public function scopeCaptureOnly($query)
+    {
+        return $query->whereRaw('(human_count + validated_count + ai_count) = 0')
+            ->whereRaw('(capture_count + skipped_count) > 0');
     }
 
     /**
@@ -1037,8 +1045,7 @@ class Translation extends Model
     {
         return $query->where('visibility', 'public')
             ->where(function ($q) {
-                $q->whereRaw('(human_count + validated_count + ai_count) > 0')
-                    ->orWhere('capture_count', 0)
+                $q->whereNot(fn ($empty) => $empty->captureOnly())
                     ->orWhere('created_at', '>', now()->subDays(self::EMPTY_GRACE_DAYS));
             });
     }
@@ -1269,6 +1276,12 @@ class Translation extends Model
         return $this->human_count + $this->validated_count + $this->ai_count;
     }
 
+    /** Lines the file holds without a translation: captured and waiting, or kept as they are. */
+    public function getUntranslatedLinesAttribute(): int
+    {
+        return $this->capture_count + $this->skipped_count;
+    }
+
     /**
      * Get quality score based on translation source quality.
      * Formula: (H*3 + V*2 + A*1) / effective_lines
@@ -1407,7 +1420,8 @@ class Translation extends Model
     }
 
     /**
-     * Nothing translated at all — only texts the mod met in game and nobody has written yet.
+     * Nothing translated at all — only texts the mod met in game, waiting (H, empty) or kept as
+     * they are (S). Both hand the game's own text back, so both are the same file to a player.
      *
      * Deliberately the strictest possible test rather than a threshold: zero is unambiguous and
      * cannot catch a work in progress by accident. A file at 15% is told so by completeness();
@@ -1416,7 +1430,7 @@ class Translation extends Model
      */
     public function isCaptureOnly(): bool
     {
-        return $this->resolved_lines === 0 && $this->capture_count > 0;
+        return $this->effective_lines === 0 && $this->untranslated_lines > 0;
     }
 
     /**
@@ -1952,7 +1966,8 @@ class Translation extends Model
      * people play further.
      *
      * Counts resolved lines, not the file's line count: five thousand captured-but-untranslated
-     * lines would otherwise claim to cover the whole game while translating none of it.
+     * lines would otherwise claim to cover the whole game while translating none of it. A file
+     * of kept-as-is lines alone covers nothing either, and never sets the yardstick.
      *
      * Pass $gameMax when several translations are being measured at once — the caller has them
      * all in hand, and asking the database once per card is how a game page ends up with fifty
@@ -1960,7 +1975,7 @@ class Translation extends Model
      */
     public function gameCoverage(?int $gameMax = null): ?float
     {
-        $mine = $this->resolved_lines;
+        $mine = $this->effective_lines > 0 ? $this->resolved_lines : 0;
         $max = $gameMax ?? $this->gameMaxHint ?? static::maxResolvedLinesForGame($this->game_id);
 
         if ($max <= 0) {
@@ -1980,6 +1995,7 @@ class Translation extends Model
     {
         return (int) static::where('game_id', $gameId)
             ->where('visibility', 'public')
+            ->withTranslatedLines()
             ->selectRaw('MAX(human_count + validated_count + skipped_count + ai_count) as m')
             ->value('m');
     }
@@ -1996,6 +2012,7 @@ class Translation extends Model
 
         return static::whereIn('game_id', $ids)
             ->where('visibility', 'public')
+            ->withTranslatedLines()
             ->groupBy('game_id')
             ->selectRaw('game_id, MAX(human_count + validated_count + skipped_count + ai_count) as m')
             ->pluck('m', 'game_id')
