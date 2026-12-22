@@ -601,6 +601,7 @@ class TranslationService
                 'disable_eventsystem_override',
                 'typewriting_detection',
                 'concat_detection',
+                'return_original_text',
                 'ui_font',
             ]));
             if (isset($known['ui_font'])) {

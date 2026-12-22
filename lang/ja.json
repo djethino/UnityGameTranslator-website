@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "作者がこのゲーム向けに変更した項目です。",
     "file_settings.setting.typewriting_off": "タイプライター演出の検出を無効化",
     "file_settings.setting.concat_off": "分割テキストの検出を無効化",
+    "file_settings.setting.original_text_on": "ゲームに原文を返す",
     "file_settings.setting.eventsystem_off": "入力処理に手を加えない",
     "file_settings.setting.ui_font": "Mod 画面のフォント: :font",
     "file_settings.resources": "外部リソース",

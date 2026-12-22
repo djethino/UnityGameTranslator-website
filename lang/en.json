@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Options the author changed for this game.",
     "file_settings.setting.typewriting_off": "Typewriter effect detection turned off",
     "file_settings.setting.concat_off": "Split-text detection turned off",
+    "file_settings.setting.original_text_on": "Original text returned to the game",
     "file_settings.setting.eventsystem_off": "Input handling left untouched",
     "file_settings.setting.ui_font": "Mod interface font: :font",
     "file_settings.resources": "External resources",

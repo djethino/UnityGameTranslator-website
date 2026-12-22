@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "作者为这款游戏修改过的选项。",
     "file_settings.setting.typewriting_off": "已关闭打字机效果检测",
     "file_settings.setting.concat_off": "已关闭拆分文本检测",
+    "file_settings.setting.original_text_on": "向游戏返回原文",
     "file_settings.setting.eventsystem_off": "保持输入处理不变",
     "file_settings.setting.ui_font": "模组界面字体：:font",
     "file_settings.resources": "外部资源",

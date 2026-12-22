@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Opciones que quien hizo la traducción cambió para este juego.",
     "file_settings.setting.typewriting_off": "Detección del efecto de máquina de escribir desactivada",
     "file_settings.setting.concat_off": "Detección de textos partidos desactivada",
+    "file_settings.setting.original_text_on": "Texto original devuelto al juego",
     "file_settings.setting.eventsystem_off": "Gestión de entrada sin modificar",
     "file_settings.setting.ui_font": "Fuente de la interfaz del mod: :font",
     "file_settings.resources": "Recursos externos",

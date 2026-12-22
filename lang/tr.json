@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Yazarın bu oyun için değiştirdiği seçenekler.",
     "file_settings.setting.typewriting_off": "Daktilo efekti algılama kapalı",
     "file_settings.setting.concat_off": "Bölünmüş metin algılama kapalı",
+    "file_settings.setting.original_text_on": "Oyuna özgün metin döndürülüyor",
     "file_settings.setting.eventsystem_off": "Girdi işleme olduğu gibi bırakıldı",
     "file_settings.setting.ui_font": "Mod arayüzü yazı tipi: :font",
     "file_settings.resources": "Dış kaynaklar",

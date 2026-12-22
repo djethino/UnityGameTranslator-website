@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "אפשרויות שהמחבר שינה עבור המשחק הזה.",
     "file_settings.setting.typewriting_off": "זיהוי אפקט מכונת כתיבה כובה",
     "file_settings.setting.concat_off": "זיהוי טקסטים מפוצלים כובה",
+    "file_settings.setting.original_text_on": "הטקסט המקורי מוחזר למשחק",
     "file_settings.setting.eventsystem_off": "טיפול בקלט נותר ללא שינוי",
     "file_settings.setting.ui_font": "גופן ממשק המוד: :font",
     "file_settings.resources": "משאבים חיצוניים",

@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Options modifiées pour ce jeu par la personne qui a publié la traduction.",
     "file_settings.setting.typewriting_off": "Détection de l'effet machine à écrire désactivée",
     "file_settings.setting.concat_off": "Détection des textes découpés désactivée",
+    "file_settings.setting.original_text_on": "Texte d'origine renvoyé au jeu",
     "file_settings.setting.eventsystem_off": "Gestion des entrées laissée intacte",
     "file_settings.setting.ui_font": "Police de l'interface du mod : :font",
     "file_settings.resources": "Ressources externes",

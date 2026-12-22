@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Opties die de auteur voor deze game heeft gewijzigd.",
     "file_settings.setting.typewriting_off": "Detectie van het typemachine-effect uitgeschakeld",
     "file_settings.setting.concat_off": "Detectie van opgesplitste tekst uitgeschakeld",
+    "file_settings.setting.original_text_on": "Oorspronkelijke tekst teruggegeven aan de game",
     "file_settings.setting.eventsystem_off": "Invoerafhandeling ongemoeid gelaten",
     "file_settings.setting.ui_font": "Lettertype van de mod-interface: :font",
     "file_settings.resources": "Externe bronnen",

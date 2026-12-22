@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "제작자가 이 게임을 위해 바꾼 항목입니다.",
     "file_settings.setting.typewriting_off": "타자기 효과 감지 끔",
     "file_settings.setting.concat_off": "분할된 텍스트 감지 끔",
+    "file_settings.setting.original_text_on": "게임에 원문 반환",
     "file_settings.setting.eventsystem_off": "입력 처리를 그대로 둠",
     "file_settings.setting.ui_font": "모드 인터페이스 글꼴: :font",
     "file_settings.resources": "외부 리소스",

@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Opcje zmienione przez autora dla tej gry.",
     "file_settings.setting.typewriting_off": "Wykrywanie efektu maszyny do pisania wyłączone",
     "file_settings.setting.concat_off": "Wykrywanie dzielonych tekstów wyłączone",
+    "file_settings.setting.original_text_on": "Oryginalny tekst zwracany grze",
     "file_settings.setting.eventsystem_off": "Obsługa wejścia pozostawiona bez zmian",
     "file_settings.setting.ui_font": "Czcionka interfejsu moda: :font",
     "file_settings.resources": "Zasoby zewnętrzne",

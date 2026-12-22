@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Optionen, die für dieses Spiel geändert wurden.",
     "file_settings.setting.typewriting_off": "Erkennung des Schreibmaschinen-Effekts deaktiviert",
     "file_settings.setting.concat_off": "Erkennung geteilter Texte deaktiviert",
+    "file_settings.setting.original_text_on": "Originaltext wird an das Spiel zurückgegeben",
     "file_settings.setting.eventsystem_off": "Eingabeverarbeitung unverändert gelassen",
     "file_settings.setting.ui_font": "Schriftart der Mod-Oberfläche: :font",
     "file_settings.resources": "Externe Ressourcen",

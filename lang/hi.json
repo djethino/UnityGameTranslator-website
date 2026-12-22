@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "इस गेम के लिए लेखक द्वारा बदले गए विकल्प।",
     "file_settings.setting.typewriting_off": "टाइपराइटर इफ़ेक्ट की पहचान बंद",
     "file_settings.setting.concat_off": "टूटे टेक्स्ट की पहचान बंद",
+    "file_settings.setting.original_text_on": "गेम को मूल पाठ लौटाया जाता है",
     "file_settings.setting.eventsystem_off": "इनपुट हैंडलिंग ज्यों की त्यों रखी गई",
     "file_settings.setting.ui_font": "मॉड इंटरफ़ेस फ़ॉन्ट: :font",
     "file_settings.resources": "बाहरी संसाधन",

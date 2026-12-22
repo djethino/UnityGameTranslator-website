@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Các tùy chọn mà tác giả đã thay đổi cho game này.",
     "file_settings.setting.typewriting_off": "Tắt nhận diện hiệu ứng máy đánh chữ",
     "file_settings.setting.concat_off": "Tắt nhận diện văn bản bị chia nhỏ",
+    "file_settings.setting.original_text_on": "Trả văn bản gốc về cho game",
     "file_settings.setting.eventsystem_off": "Giữ nguyên cách xử lý nhập liệu",
     "file_settings.setting.ui_font": "Phông chữ giao diện mod: :font",
     "file_settings.resources": "Tài nguyên bên ngoài",

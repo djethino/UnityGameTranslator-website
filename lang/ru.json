@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Параметры, изменённые автором для этой игры.",
     "file_settings.setting.typewriting_off": "Определение эффекта печатной машинки отключено",
     "file_settings.setting.concat_off": "Определение разбитых текстов отключено",
+    "file_settings.setting.original_text_on": "Игре возвращается исходный текст",
     "file_settings.setting.eventsystem_off": "Обработка ввода оставлена без изменений",
     "file_settings.setting.ui_font": "Шрифт интерфейса мода: :font",
     "file_settings.resources": "Внешние ресурсы",

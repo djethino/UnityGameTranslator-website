@@ -24,7 +24,12 @@
           { "kind": "label", "name": "TypewritingHint", "text": "Text that appears letter by letter (dialogues, cutscenes). Waits for the text to stabilize before translating.", "role": "Hint" },
           { "kind": "checkbox", "name": "ConcatToggle", "text": "Procedural text detection", "act": "concatChanged",
             "help": "Detects text assembled in parts, like tooltips or item stats, and translates each part for better cache reuse. Disable if it causes issues." },
-          { "kind": "label", "name": "ConcatHint", "text": "Text built in multiple steps (tooltips, item stats). Translates each part separately for better cache reuse.", "role": "Hint" }
+          { "kind": "label", "name": "ConcatHint", "text": "Text built in multiple steps (tooltips, item stats). Translates each part separately for better cache reuse.", "role": "Hint" },
+          { "kind": "spacer", "name": "CompatibilityGap", "height": 15 },
+          { "kind": "label", "name": "CompatibilityLabel", "text": "Compatibility", "role": "SectionTitle" },
+          { "kind": "checkbox", "name": "OriginalTextToggle", "text": "Return original text to the game", "act": "originalTextChanged",
+            "help": "Some games check the text on screen before they continue. The game reads its original text, the screen keeps the translation. Saved in the translation." },
+          { "kind": "label", "name": "OriginalTextHint", "text": "Enable if a dialogue does not move on when translated. Some text boxes may get the wrong size.", "role": "Hint" }
         ] },
         { "kind": "card", "name": "PacksCard", "children": [
           { "kind": "label", "name": "PacksLabel", "text": "Asset Packs", "role": "SectionTitle" },

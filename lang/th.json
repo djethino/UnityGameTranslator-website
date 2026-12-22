@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "ตัวเลือกที่ผู้เขียนปรับสำหรับเกมนี้",
     "file_settings.setting.typewriting_off": "ปิดการตรวจจับเอฟเฟกต์พิมพ์ดีด",
     "file_settings.setting.concat_off": "ปิดการตรวจจับข้อความที่ถูกตัดแบ่ง",
+    "file_settings.setting.original_text_on": "ส่งข้อความต้นฉบับคืนให้เกม",
     "file_settings.setting.eventsystem_off": "คงการจัดการอินพุตไว้ตามเดิม",
     "file_settings.setting.ui_font": "ฟอนต์หน้าต่างม็อด: :font",
     "file_settings.resources": "ทรัพยากรภายนอก",

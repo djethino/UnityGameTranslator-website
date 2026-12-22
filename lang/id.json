@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "Opsi yang diubah penulis untuk game ini.",
     "file_settings.setting.typewriting_off": "Deteksi efek mesin tik dimatikan",
     "file_settings.setting.concat_off": "Deteksi teks terpotong dimatikan",
+    "file_settings.setting.original_text_on": "Teks asli dikembalikan ke game",
     "file_settings.setting.eventsystem_off": "Penanganan masukan dibiarkan apa adanya",
     "file_settings.setting.ui_font": "Font antarmuka mod: :font",
     "file_settings.resources": "Sumber daya eksternal",

@@ -1479,6 +1479,7 @@
     "file_settings.game_settings_desc": "خيارات غيّرها المؤلف لهذه اللعبة.",
     "file_settings.setting.typewriting_off": "تعطيل اكتشاف تأثير الآلة الكاتبة",
     "file_settings.setting.concat_off": "تعطيل اكتشاف النصوص المجزّأة",
+    "file_settings.setting.original_text_on": "إعادة النص الأصلي إلى اللعبة",
     "file_settings.setting.eventsystem_off": "ترك معالجة الإدخال دون تغيير",
     "file_settings.setting.ui_font": "خط واجهة الإضافة: :font",
     "file_settings.resources": "موارد خارجية",

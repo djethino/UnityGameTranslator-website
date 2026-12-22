@@ -211,6 +211,9 @@
                 @if(($gameSettings['concat_detection'] ?? true) === false)
                     <li><i class="fas fa-circle text-[6px] align-middle mr-2 text-gray-500"></i>{{ __('file_settings.setting.concat_off') }}</li>
                 @endif
+                @if(($gameSettings['return_original_text'] ?? false) === true)
+                    <li><i class="fas fa-circle text-[6px] align-middle mr-2 text-gray-500"></i>{{ __('file_settings.setting.original_text_on') }}</li>
+                @endif
                 @if(($gameSettings['disable_eventsystem_override'] ?? false) === true)
                     <li><i class="fas fa-circle text-[6px] align-middle mr-2 text-gray-500"></i>{{ __('file_settings.setting.eventsystem_off') }}</li>
                 @endif

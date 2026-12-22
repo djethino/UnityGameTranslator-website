@@ -58,7 +58,7 @@ class SettingsSummaryTest extends TestCase
             '_variables' => [
                 ['id' => 0, 'name' => 'playerName', 'class' => 'Player', 'path' => 'displayName'],
             ],
-            '_settings' => ['typewriting_detection' => false, 'ui_font' => 'NotoSans'],
+            '_settings' => ['typewriting_detection' => false, 'return_original_text' => true, 'ui_font' => 'NotoSans'],
         ]);
 
         $this->assertSame(2, $summary['font_overrides']['count']);
@@ -79,6 +79,7 @@ class SettingsSummaryTest extends TestCase
         $this->assertSame('Player.displayName', $summary['variables']['items'][0]['source']);
 
         $this->assertFalse($summary['game_settings']['typewriting_detection']);
+        $this->assertTrue($summary['game_settings']['return_original_text']);
         $this->assertSame('NotoSans', $summary['game_settings']['ui_font']);
     }
 
