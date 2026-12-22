@@ -716,6 +716,7 @@
                     <li>{{ __('docs.manager.does_oneclick') }}</li>
                     <li>{{ __('docs.manager.does_ai') }}</li>
                     <li>{{ __('docs.manager.does_test') }}</li>
+                    <li>{{ __('docs.manager.does_smart') }}</li>
                     <li>{{ __('docs.manager.does_translations') }}</li>
                     <li>{{ __('docs.manager.does_standing') }}</li>
                     <li>{{ __('docs.manager.does_backup') }}</li>
@@ -1523,7 +1524,22 @@
                 <i class="fas fa-wand-magic-sparkles text-purple-400"></i>
                 {{ __('docs.smart.title') }}
             </h2>
-            <p class="text-gray-300 mb-6">{{ __('docs.smart.intro') }}</p>
+            <p class="text-gray-300 mb-4">{{ __('docs.smart.intro') }}</p>
+
+            {{-- Smart ships in the beta releases only, and this site has no channel: every reader sees this page. The two paths are the
+                 Manager's own labels, quoted and left-to-right in every language: the Manager is not translated.
+                 To remove, with home.blade.php's badge, the day Smart is in a stable release. --}}
+            <div class="callout callout-info mb-6">
+                <p class="text-sm text-gray-300 mb-2">
+                    <i class="fas fa-flask text-blue-400 mr-2"></i>
+                    <strong>{{ __('docs.smart.beta_title') }}</strong><br>
+                    {{ __('docs.smart.beta_desc') }}
+                </p>
+                <ul class="text-sm text-gray-300 space-y-1">
+                    <li><strong>UGT Manager</strong> – <bdi dir="ltr" class="text-white">Settings → Update channel → Beta (test releases) → Apply → Check now</bdi></li>
+                    <li><strong>UGT Mod</strong> – <bdi dir="ltr" class="text-white">Mod defaults → Update channel → Beta (test releases) → Apply</bdi></li>
+                </ul>
+            </div>
 
             <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">
                 <h3 id="smart-steps" data-nav-anchor class="scroll-mt-8 font-semibold mb-3 text-lg">{{ __('docs.smart.steps_title') }}</h3>

@@ -1,6 +1,6 @@
 # UnityGameTranslator Website
 
-Community platform for sharing Unity game translation files with API for mod synchronization.
+Community platform for sharing Unity game translation files, with the API the mod and UGT Manager use. The translations come from both ways of making one: while playing, with the mod, or before playing, with UGT Manager (Smart, in beta).
 
 **Live site:** [unitygametranslator.asymptomatikgames.com](https://unitygametranslator.asymptomatikgames.com) — [browse game translations](https://unitygametranslator.asymptomatikgames.com/games) · [user documentation](https://unitygametranslator.asymptomatikgames.com/docs)
 
@@ -12,11 +12,12 @@ Community platform for sharing Unity game translation files with API for mod syn
 - **Browse translations** by game, language, and popularity
 - **Upload translation files** with automatic game detection (Steam, Epic, GOG)
 - **Fork translations** to improve existing work
+- **Edit terms and linked sentences** — a name has one word, and every sentence that uses it follows when the word changes (translations made with Smart)
 - **Merge contributions** — Main owners review and merge Branches
 - **Branch rating** — Main owners rate contributor quality
 - **Inline editing** — edit translations directly on the website with tag selection
 - **Live edit sessions** — edit your LOCAL translation file in the browser while playing: search & replace, filters, quality bar, keyboard review; saves are hot-reloaded in-game via SSE, no account needed
-- **Private AI retranslation** — the browser asks the mod (through the session stream) to retranslate a line with the player's own backend; no API key or LLM config is ever stored on the site
+- **Private AI retranslation** — the browser asks the mod, or UGT Manager when the game is closed (through the session stream), to retranslate a line with the player's own backend; no API key or LLM config is ever stored on the site
 - **Merge preview** — visual diff between local (mod) and server translations
 - **Vote system** to highlight quality translations
 - **Report system** for moderation

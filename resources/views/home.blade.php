@@ -97,7 +97,8 @@
              without a word of explanation survives all nineteen. --}}
         <div class="max-w-3xl mx-auto mb-8 text-left grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,15rem)_1fr]">
             @foreach($sources as [$label, $detail, $linkLabel, $anchor])
-                <div class="text-white font-medium">{{ __($label) }}</div>
+                {{-- Smart ships in the beta releases only: said on its own row, where the reader compares the ways. --}}
+                <div class="text-white font-medium">{{ __($label) }}@if($label === 'home.source_prepared') <span class="ml-1 px-1.5 py-0.5 rounded text-xs font-medium bg-purple-900 text-purple-200 whitespace-nowrap">{{ __('docs.smart.beta_badge') }}</span>@endif</div>
                 <div class="text-sm text-gray-400 sm:pt-0.5">
                     {{ __($detail) }}@if($linkLabel)
                         <a href="{{ route('docs') }}{{ $anchor }}" class="text-purple-400 hover:text-purple-300 whitespace-nowrap">&rarr;&nbsp;{{ __($linkLabel) }}</a>
