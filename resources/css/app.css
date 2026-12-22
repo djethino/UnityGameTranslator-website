@@ -535,6 +535,44 @@ html {
     pointer-events: none;
 }
 
+/* An announcement's decor. The canvas of falling letters is resources/js/ambient/snow.js: same depth
+   as the field, so it is behind the whole page and never takes a click. */
+.snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.banner-gold {
+    border-color: rgba(251, 191, 36, 0.75);
+    box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.35), 0 4px 18px -8px rgba(251, 191, 36, 0.55);
+}
+
+.santa-hat {
+    position: absolute;
+    width: 25px;
+    height: 21px;
+    left: -2px;
+    top: -10px;
+    transform: rotate(-14deg);
+    pointer-events: none;
+}
+
+.candle-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: candle-flicker 1.9s ease-in-out infinite;
+}
+@keyframes candle-flicker {
+    0%, 100% { transform: scale(1, 1) rotate(0deg); }
+    25% { transform: scale(0.94, 1.08) rotate(-3deg); }
+    50% { transform: scale(1.05, 0.93) rotate(2deg); }
+    75% { transform: scale(0.96, 1.05) rotate(3deg); }
+}
+
 /* No WebGL on this machine — Firefox blocklists some drivers, and hardened profiles switch it off.
    The JS adds this class and removes its canvas; what is left is a still version of the same
    composition, in the same five hues.
@@ -701,6 +739,7 @@ body > main {
     .glitch-text:hover { text-shadow: none; }
     .glitching { animation: none; }
     .lingua-swap, .lingua-cue { animation: none; }
+    .candle-flame { animation: none; }
     .animated-bg::after { display: none; }
 }
 

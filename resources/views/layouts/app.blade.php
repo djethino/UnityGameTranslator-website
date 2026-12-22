@@ -78,6 +78,15 @@
      Why a whole page rather than the grid inside it: somebody arbitrating a translation must be
      able to trust every character on screen, and the language glitch works by inserting spans into
      the DOM, which has no business happening inside an Alpine-managed editor. --}}
+@php
+    // An admin looking at an announcement before it is shown gets the page a visitor would get
+    // (AdminController::previewAnnouncement), so that one admin route is not a quiet screen.
+    $previewedAnnouncement ??= null;
+    $siteBanner = $previewedAnnouncement ?? \App\Models\Announcement::currentBanner();
+    $quietScreen = ! $previewedAnnouncement && (request()->routeIs('admin.*') || View::hasSection('quiet-screen'));
+    // The decor belongs to the announcement, not to its banner on screen: closing the banner keeps it.
+    $siteDecor = $quietScreen ? null : $siteBanner?->decor;
+@endphp
 <body class="animated-bg text-gray-100 min-h-screen flex flex-col overflow-x-hidden"
       data-locales="{{ implode(',', array_keys(config('locales.supported'))) }}"
       {{-- 🔴 Which vintage of the language banks this page is asking for. It goes in the query
@@ -85,7 +94,10 @@
            never be paired with a fresh one — the failure that put the Hindi for "Do you want to
            change your username?" on a button labelled "Rapide". See App\Support\LanguageBank. --}}
       data-lang-bank="{{ \App\Support\LanguageBank::version() }}"
-      @if(request()->routeIs('admin.*') || View::hasSection('quiet-screen')) data-no-glitch @endif>
+      {{-- The languages' own names are what the letters of the decor's snow are taken from
+           (resources/js/ambient/snow.js): a locale added to the site falls with the others. --}}
+      @if($siteDecor) data-decor="{{ $siteDecor }}" data-decor-names="{{ implode('|', array_column(config('locales.supported'), 'native')) }}" @endif
+      @if($quietScreen) data-no-glitch @endif>
     {{-- data-site-bar: it rides along and steps aside while the reader goes down the page, and
          comes back the moment they scroll up (user, 2026-09-30) — resources/js/site-bar.js, which
          also says why it stays put in some cases. z-40: above the page's own sticky bars, below the
@@ -96,7 +108,7 @@
                 <!-- Logo + Desktop Nav -->
                 <div class="flex items-center">
                     <a href="{{ route('home') }}" class="text-xl font-bold text-purple-400 flex items-center">
-                        <img src="/logo.svg" alt="" class="w-8 h-8 mr-2"><span class="hidden sm:inline">UnityGameTranslator</span><span class="sm:hidden">UGT</span>
+                        <span class="relative shrink-0 mr-2"><img src="/logo.svg" alt="" class="w-8 h-8">@if($siteDecor === 'christmas')<x-decor.santa-hat />@endif</span><span class="hidden sm:inline">UnityGameTranslator</span><span class="sm:hidden">UGT</span>
                     </a>
                     {{-- Desktop Navigation
 
@@ -339,10 +351,17 @@
         </div>
     </nav>
 
-    @php $siteBanner = \App\Models\Announcement::currentBanner(); @endphp
+    @if($previewedAnnouncement)
+        <div class="bg-gray-800 border-b border-gray-700">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+                <span class="text-gray-300"><i class="fas fa-eye mr-2 text-gray-400"></i>Preview. Only admins can see this page.</span>
+                <a href="{{ route('admin.announcements') }}" class="text-purple-400 hover:text-purple-300">Back to Announcements</a>
+            </div>
+        </div>
+    @endif
     @if($siteBanner)
-    <div x-data="announceBanner" data-banner-id="{{ $siteBanner->id }}" x-show="visible" x-cloak
-         class="bg-purple-900/80 border-b border-purple-700">
+    <div x-data="announceBanner" data-banner-id="{{ $siteBanner->id }}" @if($previewedAnnouncement) data-banner-preview @endif x-show="visible" x-cloak
+         @class(['bg-purple-900/80 border-b', $siteBanner->decor ? 'banner-gold' : 'border-purple-700'])>
         {{-- items-start, not items-center: the message can now run to several lines, and centring
              floated the megaphone and the close button somewhere in the middle of the paragraph —
              a cross halfway down a banner does not read as "close this banner".
@@ -351,7 +370,11 @@
              icon's box exactly one line tall, so the glyph sits on the FIRST line rather than at
              the top of a box whose height nobody chose. --}}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-start gap-3 text-sm">
-            <i class="fas fa-bullhorn text-purple-300 leading-5"></i>
+            @if($siteBanner->decor === 'christmas')
+                <x-decor.candle :number="$siteBanner->anniversary()" />
+            @else
+                <i class="fas fa-bullhorn text-purple-300 leading-5"></i>
+            @endif
             <p class="flex-1 text-purple-100 min-w-0">
                 {{-- Title on its own line, message under it — the shape the notifications page
                      already gave this same announcement. It used to read "Title — first line",
@@ -362,9 +385,12 @@
                      whitespace-pre-line rather than nl2br + {!! !!}: the message comes from a
                      textarea, and CSS gets the breaks back without handing raw HTML to a field.
                      Long lines still wrap normally — pre-line keeps the breaks it is given without
-                     forbidding the ones the width imposes. --}}
-                <span class="block font-semibold">{{ $siteBanner->title }}</span>
-                <span class="block text-purple-200 whitespace-pre-line">{{ $siteBanner->body }}</span>
+                     forbidding the ones the width imposes.
+
+                     dir="auto": the message is in one language whatever the page is in, and on a
+                     right-to-left page an English sentence put its full stop first. --}}
+                <span class="block font-semibold rtl:text-right" dir="auto">{{ $siteBanner->title }}</span>
+                <span class="block text-purple-200 whitespace-pre-line rtl:text-right" dir="auto">{{ $siteBanner->body }}</span>
                 @if($siteBanner->link)
                     {{-- Its own line, ranged right: inline after the message it landed wherever the
                          body happened to stop, so on a long announcement it sat mid-sentence and

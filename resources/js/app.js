@@ -56,14 +56,21 @@ Alpine.data('announceBanner', () => ({
 
     init() {
         const id = this.$el.dataset.bannerId;
-        this.visible = id && localStorage.getItem('ugt_banner_dismissed') !== id;
+        // An admin's preview shows it even when this browser has already closed that banner
+        this.visible = 'bannerPreview' in this.$el.dataset ||
+            id && localStorage.getItem('ugt_banner_dismissed') !== id;
     },
 
     dismiss() {
-        localStorage.setItem('ugt_banner_dismissed', this.$el.dataset.bannerId);
+        const banner = this.$root.dataset;
+        if (!('bannerPreview' in banner)) localStorage.setItem('ugt_banner_dismissed', banner.bannerId);
         this.visible = false;
     },
 }));
+
+// Dates typed and read in the time zone of whoever is looking, kept in UTC by the server.
+import { startLocalDates } from './components/local-dates.js';
+startLocalDates();
 
 // Header notification bell: unread badge, light poll (count only, 60s,
 // paused while the tab is hidden). URLs come from data-attributes.

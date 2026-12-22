@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SendAnnouncementNotifications;
 use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsEvent;
 use App\Models\AnalyticsGame;
@@ -32,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -156,43 +156,125 @@ class AdminController extends Controller
 
     public function announcements()
     {
-        $announcements = Announcement::with('author')->latest('published_at')->paginate(15);
+        return $this->announcementsScreen(null);
+    }
 
-        return view('admin.announcements', compact('announcements'));
+    public function editAnnouncement(Announcement $announcement)
+    {
+        return $this->announcementsScreen($announcement);
+    }
+
+    private function announcementsScreen(?Announcement $editing)
+    {
+        return view('admin.announcements', [
+            'announcements' => Announcement::latest('id')->paginate(15)->withPath(route('admin.announcements')),
+            'editing' => $editing,
+            'showing' => Announcement::currentBanner(),
+        ]);
     }
 
     public function storeAnnouncement(Request $request)
+    {
+        $announcement = Announcement::create(
+            $this->announcementFields($request, null) + ['created_by' => $request->user()->id]
+        );
+
+        return $this->afterSavingAnnouncement($request, $announcement, 'Draft saved. Nobody sees it yet.');
+    }
+
+    public function updateAnnouncement(Request $request, Announcement $announcement)
+    {
+        $announcement->update($this->announcementFields($request, $announcement));
+        // An active one can be saved with the box ticked for the first time
+        $announcement->notifyIfDue();
+
+        return $this->afterSavingAnnouncement($request, $announcement, 'Announcement saved.');
+    }
+
+    private function afterSavingAnnouncement(Request $request, Announcement $announcement, string $message)
+    {
+        return $request->input('then') === 'preview' && $announcement->show_banner
+            ? redirect()->route('admin.announcements.preview', $announcement)
+            : redirect()->route('admin.announcements')->with('success', $message);
+    }
+
+    /** The dates arrive with their time zone: the screen converts them from the admin's own. */
+    private function announcementFields(Request $request, ?Announcement $announcement): array
     {
         $validated = $request->validate([
             'title' => 'required|string|max:150',
             'body' => 'required|string|max:2000',
             'link' => 'nullable|url|max:500',
             'show_banner' => 'nullable|boolean',
+            'decor' => ['nullable', Rule::in(array_keys(Announcement::DECORS)), 'exclude_unless:show_banner,1'],
+            'notify' => 'nullable|boolean',
+            // One that is active or scheduled has a start by definition
+            'starts_at' => [$announcement?->enabled ? 'required' : 'nullable', 'date'],
+            'ends_at' => array_filter(['nullable', 'date', $request->filled('starts_at') ? 'after:starts_at' : null]),
+        ], [
+            'starts_at.required' => 'Deactivate the announcement to remove its start date.',
         ]);
 
-        $announcement = Announcement::create([
+        $utc = fn (string $key) => isset($validated[$key]) ? Carbon::parse($validated[$key])->utc() : null;
+
+        return [
             'title' => $validated['title'],
             'body' => $validated['body'],
             'link' => $validated['link'] ?? null,
             'show_banner' => (bool) ($validated['show_banner'] ?? false),
-            'created_by' => $request->user()->id,
-            'published_at' => now(),
-        ]);
-        Announcement::clearBannerCache();
-
-        SendAnnouncementNotifications::dispatch($announcement);
-
-        return redirect()->route('admin.announcements')
-            ->with('success', 'Announcement published and sent to all users.');
+            'decor' => $validated['decor'] ?? null,
+            // Already sent: the box is gone from the screen, and what happened stays written
+            'notify' => $announcement?->notified_at !== null || (bool) ($validated['notify'] ?? false),
+            'published_at' => $utc('starts_at'),
+            'expires_at' => $utc('ends_at'),
+        ];
     }
 
-    public function expireAnnouncement(Announcement $announcement)
+    /** The home page as a visitor would get it with this announcement active. */
+    public function previewAnnouncement(Announcement $announcement)
     {
-        $announcement->update(['expires_at' => now()]);
-        Announcement::clearBannerCache();
+        abort_unless($announcement->show_banner, 404);
 
-        return redirect()->route('admin.announcements')
-            ->with('success', 'Announcement expired (banner hidden, notifications remain).');
+        return app(HomeController::class)->index()->with('previewedAnnouncement', $announcement);
+    }
+
+    public function activateAnnouncement(Announcement $announcement)
+    {
+        if ($announcement->hasEnded()) {
+            return redirect()->route('admin.announcements.edit', $announcement)
+                ->with('error', 'The end date has passed. Change it before you activate the announcement.');
+        }
+
+        $announcement->activate();
+
+        return redirect()->route('admin.announcements')->with('success', 'Announcement active.');
+    }
+
+    public function scheduleAnnouncement(Announcement $announcement)
+    {
+        if (! $announcement->startsLater()) {
+            return redirect()->route('admin.announcements.edit', $announcement)
+                ->with('error', 'Set a start date in the future to schedule the announcement.');
+        }
+
+        $announcement->schedule();
+
+        return redirect()->route('admin.announcements')->with('success', 'Announcement scheduled.');
+    }
+
+    public function deactivateAnnouncement(Announcement $announcement)
+    {
+        $announcement->deactivate();
+
+        return redirect()->route('admin.announcements')->with('success', 'Announcement deactivated. It is a draft again.');
+    }
+
+    public function deleteAnnouncement(Announcement $announcement)
+    {
+        abort_unless($announcement->state() === Announcement::DRAFT, 409);
+        $announcement->delete();
+
+        return redirect()->route('admin.announcements')->with('success', 'Draft deleted.');
     }
 
     public function reports(Request $request)

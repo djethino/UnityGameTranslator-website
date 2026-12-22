@@ -346,7 +346,13 @@ Route::get('/translations/{uuid}/merge/state', [MergeController::class, 'state']
         Route::post('/users/{user}/unban', [AdminController::class, 'unbanUser'])->name('users.unban');
         Route::get('/announcements', [AdminController::class, 'announcements'])->name('announcements');
         Route::post('/announcements', [AdminController::class, 'storeAnnouncement'])->name('announcements.store');
-        Route::post('/announcements/{announcement}/expire', [AdminController::class, 'expireAnnouncement'])->name('announcements.expire');
+        Route::get('/announcements/{announcement}/edit', [AdminController::class, 'editAnnouncement'])->name('announcements.edit');
+        Route::put('/announcements/{announcement}', [AdminController::class, 'updateAnnouncement'])->name('announcements.update');
+        Route::delete('/announcements/{announcement}', [AdminController::class, 'deleteAnnouncement'])->name('announcements.delete');
+        Route::get('/announcements/{announcement}/preview', [AdminController::class, 'previewAnnouncement'])->name('announcements.preview');
+        Route::post('/announcements/{announcement}/activate', [AdminController::class, 'activateAnnouncement'])->name('announcements.activate');
+        Route::post('/announcements/{announcement}/schedule', [AdminController::class, 'scheduleAnnouncement'])->name('announcements.schedule');
+        Route::post('/announcements/{announcement}/deactivate', [AdminController::class, 'deactivateAnnouncement'])->name('announcements.deactivate');
         Route::get('/translations', [AdminController::class, 'translations'])->name('translations.index');
         Route::get('/translations/{translation}', [AdminController::class, 'showTranslation'])->name('translations.show');
         // Moderation reads everything, branches included — a report an admin cannot open is a

@@ -21,6 +21,7 @@ import { startLingua, fireNow as fireLingua, bankStrings, warmBanks } from '../g
 import { startOrchestra } from '../glitch/orchestra.js';
 import { startMotionSettings, offerFigure } from './settings.js';
 import { warmGlyphs } from './glyphs.js';
+import { startSnow } from './snow.js';
 
 export function startAmbient() {
     // ⚠ Wired before the gate below: the profile screen must be able to turn the background back ON,
@@ -71,6 +72,10 @@ export function startAmbient() {
         // WebGL the slot stays empty and the card's Test button refuses instead of pretending.
         offerFigure((id) => conductor.play(id));
     }
+
+    // The announcement's decor, when the layout says one is on. After the engine on purpose: both
+    // canvases sit at the same depth, so the later one is painted over the field.
+    startSnow();
 
     // Decoration on top of a page that has to be usable first: deferred to idle so neither the DOM
     // scan nor the language fetch competes with the first render.

@@ -109,6 +109,9 @@ Schedule::command('games:rate-adult')->hourly()->withoutOverlapping();
 // by themselves. This is the one job that exists purely to create a moment.
 Schedule::command('translations:notify-delisted')->dailyAt('03:00');
 
+// Notifications of an announcement prepared in advance, the minute its start date comes.
+Schedule::command('announcements:notify-started')->everyMinute()->withoutOverlapping();
+
 // Purge expired temporary sessions and their content files. Both models also
 // clean up opportunistically on creation, but that depends on traffic — the
 // scheduler guarantees expired multi-MB files never linger on the disk.
