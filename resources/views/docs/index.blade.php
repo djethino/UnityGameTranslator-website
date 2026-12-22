@@ -2453,6 +2453,7 @@ c = 0.8 → 1.0</pre>
                     <li>{{ __('docs.external_resources.fonts_naming') }}</li>
                     <li>{{ __('docs.external_resources.fonts_usage') }}</li>
                 </ul>
+                <p class="text-sm text-gray-400 mb-4">{!! __('docs.external_resources.fonts_missing', ['tool' => '<a href="https://asymptomatik.com/fontazol" target="_blank" rel="noopener" class="text-purple-300 hover:text-purple-200 underline">Fontazol</a>']) !!}</p>
 
                 <h3 id="external-resources-images" data-nav-anchor class="scroll-mt-8 font-semibold text-purple-300 mb-2">{{ __('docs.external_resources.images_title') }}</h3>
                 <p class="text-gray-300 mb-2">{{ __('docs.external_resources.images_desc') }}</p>

@@ -239,6 +239,11 @@
                 "help": "Rescans the fonts the game uses and the fonts folder. A font file added now works right away." },
               { "kind": "label", "name": "FontsStatus", "text": { "bind": "fontsStatus" }, "role": "Small", "fill": "Stretch" }
             ] },
+            { "kind": "row", "name": "FontazolRow", "spacing": 5, "minHeight": "RowHeightNormal", "children": [
+              { "kind": "label", "name": "FontazolHint", "text": "Letters missing in your font? Fontazol shows which ones and lets you draw them. Free edition, by the same studio.", "role": "Small", "tone": "Muted", "fill": "Stretch" },
+              { "kind": "button", "name": "FontazolBtn", "text": "Fontazol", "size": "Compact", "minWidth": 80, "act": "openFontazol",
+                "help": "Opens asymptomatik.com/fontazol in your browser" }
+            ] },
             { "kind": "spacer", "name": "FontsGap3", "height": 10 },
             { "kind": "label", "name": "FontsListLabel", "text": "Detected Fonts:", "role": "Small" },
             { "kind": "row", "name": "RtlAllRow", "spacing": 5, "minHeight": "RowHeightNormal", "visible": false, "children": [

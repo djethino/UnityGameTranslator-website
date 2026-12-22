@@ -535,6 +535,7 @@
             <!-- Copyright -->
             <div class="border-t border-gray-700 mt-8 pt-6 text-center">
                 <p class="text-gray-400 text-sm">© {{ date('Y') }} <a href="https://asymptomatikgames.com" class="text-gray-400 hover:text-purple-400 transition-colors">ASymptOmatik Games</a>. {{ __('footer.rights') }}</p>
+                <p class="text-gray-400 text-sm mt-1"><a href="https://asymptomatik.com" target="_blank" rel="noopener" class="hover:text-purple-400 transition-colors">{{ __('footer.other_tools') }}</a></p>
             </div>
         </div>
     </footer>

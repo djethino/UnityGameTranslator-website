@@ -464,7 +464,9 @@
             "help": "ASymptOmatik Games — the studio behind UnityGameTranslator" },
           { "kind": "spacer", "name": "AboutGap9", "height": 8 },
           { "kind": "button", "name": "StudioBtn", "text": "ASymptOmatik Games", "act": "aboutStudio",
-            "help": "Opens asymptomatikgames.com in your browser" }
+            "help": "Opens asymptomatikgames.com in your browser" },
+          { "kind": "button", "name": "StudioToolsBtn", "text": "Other tools by ASymptOmatik", "act": "aboutStudioTools",
+            "help": "Opens asymptomatik.com in your browser" }
         ] }
       ] }
     ] }

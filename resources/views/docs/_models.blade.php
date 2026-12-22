@@ -100,6 +100,8 @@
                class="text-purple-300 hover:text-purple-200 underline">{{ __('docs.models.get_manager') }}</a>
         </p>
 
+        <p class="text-sm text-gray-400 mt-2">{!! __('docs.models.too_big', ['tool' => '<a href="https://asymptomatik.com/llemurazol" target="_blank" rel="noopener" class="text-purple-300 hover:text-purple-200 underline">Llemurazol</a>']) !!}</p>
+
         <p class="text-sm text-gray-400 mt-2">{{ __('docs.models.external_apis') }}</p>
         <x-docs.online-cost class="mt-3" />
     </div>
