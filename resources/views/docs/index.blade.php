@@ -1526,19 +1526,13 @@
             </h2>
             <p class="text-gray-300 mb-4">{{ __('docs.smart.intro') }}</p>
 
-            {{-- Smart ships in the beta releases only, and this site has no channel: every reader sees this page. The two paths are the
-                 Manager's own labels, quoted and left-to-right in every language: the Manager is not translated.
-                 To remove, with home.blade.php's badge, the day Smart is in a stable release. --}}
+            {{-- Smart is in every release, marked as beta itself. To remove, with home.blade.php's badge, the day it no longer is. --}}
             <div class="callout callout-info mb-6">
-                <p class="text-sm text-gray-300 mb-2">
+                <p class="text-sm text-gray-300">
                     <i class="fas fa-flask text-blue-400 mr-2"></i>
                     <strong>{{ __('docs.smart.beta_title') }}</strong><br>
                     {{ __('docs.smart.beta_desc') }}
                 </p>
-                <ul class="text-sm text-gray-300 space-y-1">
-                    <li><strong>UGT Manager</strong> – <bdi dir="ltr" class="text-white">Settings → Update channel → Beta (test releases) → Apply → Check now</bdi></li>
-                    <li><strong>UGT Mod</strong> – <bdi dir="ltr" class="text-white">Mod defaults → Update channel → Beta (test releases) → Apply</bdi></li>
-                </ul>
             </div>
 
             <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-4">
